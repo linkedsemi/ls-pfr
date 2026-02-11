@@ -1,0 +1,4 @@
+[submodule "zephyr"]
+	path = zephyr
+	url = http://10.10.20.8:8000/sw/zephyr.git
+	branch = linkedsemi
