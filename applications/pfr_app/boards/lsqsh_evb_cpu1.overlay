@@ -1,0 +1,7 @@
+/*
+ * PFR app overlay for lsqsh_evb cpu1 (Linkedsemi QSH)
+ * 在此添加板级/外设覆盖配置
+ */
+
+/ {
+};
