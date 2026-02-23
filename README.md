@@ -5,7 +5,7 @@
 This repository hosts **Platform Firmware Resilience (PFR)** and **Trusted Platform Module (TPM)** related development for our embedded platform.  
 It includes firmware source code, application examples and design documents used to build and validate secure boot and firmware protection features.
 
-The project is based on **Zephyr RTOS** (`linkedsedmi` branch) integrated as a git submodule.
+This project is intended to be used with **Zephyr RTOS** from a parent west workspace (e.g. `linkedsemi_zephyr_project`). Zephyr is no longer included as a submodule in this repository.
 
 ---
 
@@ -13,8 +13,6 @@ The project is based on **Zephyr RTOS** (`linkedsedmi` branch) integrated as a g
 
 ```text
 pfr_tpm_development/
-│
-├── zephyr/                # Zephyr RTOS (submodule, branch: linkedsedmi)
 │
 ├── modules/               # PFR / TPM custom modules and source
 │   ├── pfr/
@@ -33,27 +31,19 @@ pfr_tpm_development/
 
 ## Getting Started
 
-### 1️. Clone the repository (with submodule)
+### 1. Clone the repository
 
 ```bash
-git clone --recursive http://10.10.20.8:8000/sw/solutions/pfr_tpm_development.git
+git clone http://10.10.20.8:8000/sw/solutions/pfr_tpm_development.git
 ```
-
-If already cloned without `--recursive`, initialize the Zephyr submodule manually:
-
-```bash
-git submodule update --init --recursive
-```
-
-This will automatically fetch Zephyr RTOS (branch: linkedsemi) into /zephyr.
 
 ### 2. Build Environment Setup
 
-Please refer to the internal `Getting Started` document for detailed environment setup instructions.
+Use a west workspace that already contains Zephyr (e.g. `linkedsemi_zephyr_project`). Clone or place this repository inside that workspace as needed, then refer to the parent project’s documentation for toolchain and west setup.
 
 ### 3. Build Example Application
 
-You can build an example PFR or TPM application with Zephyr build system:
+From a west workspace that includes both Zephyr and this repo, you can build an example PFR or TPM application:
 
 ```bash
 cd applications/pfr_app
@@ -65,28 +55,6 @@ Replace `<board_name>` with your target platform identifier.
 Output build binaries will be generated under:
 
 > build/zephyr/
-
-## Submodule Management
-
-This repository uses Zephyr RTOS (branch: linkedsemi) as a submodule.
-All development relies on this base code.
-
-### Update Zephyr Submodule to Latest Commit
-
-To synchronize with the latest code in Zephyr’s linkedsemi branch:
-
-```bash
-git submodule update --remote --merge
-git add zephyr
-git commit -m "Update Zephyr submodule to latest linkedsemi"
-git push
-```
-
-Check Submodule Status
-
-```bash
-git submodule status
-```
 
 ## Development Workflow
 
@@ -148,7 +116,7 @@ Please keep documentation clear and versioned alongside your firmware updates.
 This repository follows company internal development compliance requirements.
 
 - Do not upload or include third-party confidential code.
-- Ensure all external dependencies (including Zephyr) remain under recognized open-source licenses.
+- Ensure all external dependencies (e.g. Zephyr from the parent workspace) remain under recognized open-source licenses.
 - Respect internal and external IP boundaries.
 
 
