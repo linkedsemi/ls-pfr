@@ -19,7 +19,8 @@
 
 #include "AspeedStateMachine.h"
 #include "common_smc.h"
-#include "../engineManager/engine_manager.h"
+#include "engineManager/engine_manager.h"
+#include "manifestProcessor/manifestProcessor.h"
 
 #if WAIT_FOR_DO_FULL
 #include <zephyr/shell/shell.h>
@@ -52,7 +53,7 @@
 #include "pfr/pfr_util.h"
 #include "gpio/gpio_aspeed.h"
 #include "logging/logging_wrapper.h"
-#include "manifestProcessor/manifestProcessor.h"
+
 #include "pfr/pfr_recovery.h"
 #include "pfr/pfr_verification.h"
 #include "platform_monitor/platform_monitor.h"
@@ -298,8 +299,9 @@ void do_init(void *o)
 #endif
 #endif
 	initializeEngines();
-#if WAIT_FOR_DO_FULL
+
 	initializeManifestProcessor();
+#if WAIT_FOR_DO_FULL
 	debug_log_init();
 	spim_irq_init();
 

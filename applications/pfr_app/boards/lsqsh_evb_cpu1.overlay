@@ -3,5 +3,20 @@
  * 在此添加板级/外设覆盖配置
  */
 
-/ {
+&otbn {
+	status = "okay";
+
+	ecc_p384: otbn-p384 {
+		compatible = "linkedsemi,otbn-ecc-p384";
+		otbn-parent = <&otbn>;
+		status = "okay";
+	};
+};
+
+&sha256 {
+	status = "okay";
+};
+
+&sha512 {
+	status = "okay";
 };

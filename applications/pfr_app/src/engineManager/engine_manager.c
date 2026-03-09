@@ -19,11 +19,11 @@
 #include <zephyr/device.h>
 
 #include "engine_manager.h"
+#include "common/common.h"
 
 #if WAIT_FOR_DO_CRYPTO || WAIT_FOR_DO_FLASH
 #include <zephyr/drivers/i2c/pfr/i2c_filter.h>
 #include "Smbus_mailbox/Smbus_mailbox.h"
-#include "common/common.h"
 #if defined(CONFIG_INTEL_PFR)
 #include "intel_pfr/intel_pfr_verification.h"
 #include "intel_pfr/intel_pfr_pfm_manifest.h"
@@ -39,9 +39,9 @@
 #include "gpio/gpio_aspeed.h"
 #include "pfr/pfr_util.h"
 #endif
-#if WAIT_FOR_DO_CRYPTO
+
 #include "crypto/hash_wrapper.h"
-#endif
+
 #if WAIT_FOR_DO_FLASH
 #include "flash/flash_wrapper.h"
 #endif
@@ -50,9 +50,10 @@ LOG_MODULE_REGISTER(engine, CONFIG_LOG_DEFAULT_LEVEL);
 
 static int initialize_crypto(void)
 {
-#if WAIT_FOR_DO_CRYPTO
+
 	int status = 0;
 
+	// status = hash_wrapper_init(get_hash_engine_instance());
 	status = hash_wrapper_init(get_hash_engine_instance());
 	if (status)
 		return status;
@@ -61,10 +62,6 @@ static int initialize_crypto(void)
 #endif
 
 	return status;
-#else
-	LOG_DBG("WAIT_FOR_DO: initialize_crypto (stub)");
-	return 0;
-#endif
 }
 
 static int initialize_flash(void)
@@ -94,4 +91,3 @@ int initializeEngines(void)
 
 	return status;
 }
-
