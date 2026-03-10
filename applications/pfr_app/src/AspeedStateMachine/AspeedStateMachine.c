@@ -21,6 +21,7 @@
 #include "common_smc.h"
 #include "engineManager/engine_manager.h"
 #include "manifestProcessor/manifestProcessor.h"
+#include "platform_monitor/spim_monitor.h"
 
 #if WAIT_FOR_DO_FULL
 #include <zephyr/shell/shell.h>
@@ -57,7 +58,7 @@
 #include "pfr/pfr_recovery.h"
 #include "pfr/pfr_verification.h"
 #include "platform_monitor/platform_monitor.h"
-#include "platform_monitor/spim_monitor.h"
+
 #include "spi_filter/spim_util.h"
 #include "pfr/pfr_ufm.h"
 #include "flash/flash_aspeed.h"
@@ -303,8 +304,10 @@ void do_init(void *o)
 	initializeManifestProcessor();
 #if WAIT_FOR_DO_FULL
 	debug_log_init();
+#endif
 	spim_irq_init();
 
+#if WAIT_FOR_DO_FULL
 #if defined(CONFIG_SPI_DMA_SUPPORT_ASPEED) || defined(CONFIG_SPI_WRITE_DMA_SUPPORT_ASPEED)
 	init_flash_rw_buf_mutex();
 #endif

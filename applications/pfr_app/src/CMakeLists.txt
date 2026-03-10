@@ -11,6 +11,8 @@ add_subdirectory(common)
 add_subdirectory(engineManager)
 add_subdirectory(include)
 add_subdirectory(manifestProcessor)
+add_subdirectory(platform_monitor)
+add_subdirectory(spi_filter)
 
 # Vendor specific layer
 add_subdirectory_ifdef(CONFIG_INTEL_PFR intel_pfr)
