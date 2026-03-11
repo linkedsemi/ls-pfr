@@ -1,7 +1,89 @@
 /*
  * PFR app overlay for lsqsh_evb cpu1 (Linkedsemi QSH)
  * 在此添加板级/外设覆盖配置
+ *
+ * 注意：暂不 include lsqsh_pinctrl_pfr_tpm.dtsi（会引入大量节点导致 ordinal 问题）。
+ * 另：去掉 spi3/spi4 的 dmas，避免 spi_dw 在静态初始化中引用 dmac2 设备（__device_dts_ord_174）
+ * 导致“undeclared”编译错误（跨 TU 无 extern 声明）。SPI 仍可用，仅不走 DMA。
  */
 
-/ {
+/* 从 boards/ 到工作区根需 5 级 ..，再进 modules/lib/pfr_tpm/include */
+#include "../../../../../modules/lib/pfr_tpm/include/lsqsh_pinctrl_pfr_tpm.dtsi"
+
+
+&otbn {
+	status = "okay";
+
+	ecc_p384: otbn-p384 {
+		compatible = "linkedsemi,otbn-ecc-p384";
+		otbn-parent = <&otbn>;
+		status = "okay";
+	};
+};
+
+&sha256 {
+	status = "okay";
+};
+
+&sha512 {
+	status = "okay";
+};
+
+
+/* 去掉 dmas，避免 spi_filter 在静态初始化中引用 DMA 设备导致 __device_dts_ord_276 undeclared */
+&spif1 {
+	label = "spim@1";
+	status = "okay";
+};
+&spif2 {
+	label = "spim@2";
+	status = "okay";
+};
+&spif3 {
+	label = "spim@3";
+	status = "okay";
+};
+&spif4 {
+	label = "spim@4";
+	status = "okay";
+};
+
+&i2c1 {
+    status = "okay";
+};
+
+&i2c2 {
+    status = "okay";
+};
+
+&i2cf1 {
+    status = "okay";
+};
+
+&i2cf2 {
+    status = "okay";
+};
+
+
+&spi3 {
+	/delete-property/ dmas;
+	/delete-property/ dma-names;
+	cs-gpios = <&gpioi 8 GPIO_ACTIVE_LOW>,
+		   <&gpiog 2 GPIO_ACTIVE_LOW>;
+	status = "okay";
+};
+
+&spi4 {
+	/delete-property/ dmas;
+	/delete-property/ dma-names;
+	cs-gpios = <&gpioi 0 GPIO_ACTIVE_LOW>,
+		   <&gpioq 0 GPIO_ACTIVE_LOW>;
+	status = "okay";
+};
+
+&dmac1 {
+	status = "okay";
+};
+&dmac2 {
+	status = "okay";
 };
