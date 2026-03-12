@@ -7,13 +7,15 @@ set(CERBERUS_CORE_DIR ${CERBERUS_ROOT}/core)
 set(CERBERUS_PLATFORM_DIR ${CERBERUS_ROOT}/projects/zephyr)
 
 zephyr_interface_library_named(cerberus)
+# 使用 CERBERUS_ROOT 保证 core 与 projects/zephyr 路径正确，供 ecc.h 等找到 platform_config.h
 target_include_directories(cerberus INTERFACE
-	${CMAKE_CURRENT_SOURCE_DIR}
-	${CMAKE_CURRENT_SOURCE_DIR}/core
-	${CMAKE_CURRENT_SOURCE_DIR}/project/zephyr
+	${CERBERUS_ROOT}/core
+	${CERBERUS_ROOT}/projects/zephyr
 )
-zephyr_library()
-zephyr_library_link_libraries(mbedTLS)
+# 显式命名为 middlewares，便于 app 通过 zephyr_link_libraries(middlewares) 链接
+zephyr_library_named(middlewares)
+# 不链接 mbedTLS：Zephyr 中 mbedTLS 为 INTERFACE 库，会变成 -lmbedTLS 导致 ld 报错。
+# 若后续加入需 mbedtls 的 cerberus 源（如 hash_mbedtls.c），请在 app 中 zephyr_link_libraries(mbedTLSBase mbedTLSCrypto mbedTLSX509) 等实现库。
 zephyr_library_link_libraries(hrot_hal)
 zephyr_library_include_directories(
 	${CERBERUS_ROOT}/core
@@ -33,9 +35,9 @@ zephyr_library_sources(
 	# crypto
 	${CERBERUS_CORE_DIR}/crypto/hash.c
 	# flash
-	# ${CERBERUS_CORE_DIR}/flash/flash_common.c
-	# ${CERBERUS_CORE_DIR}/flash/flash_util.c
-	# ${CERBERUS_CORE_DIR}/flash/spi_flash.c
+	${CERBERUS_CORE_DIR}/flash/flash_common.c
+	${CERBERUS_CORE_DIR}/flash/flash_util.c
+	${CERBERUS_CORE_DIR}/flash/spi_flash.c
 
 	# logging
 	# ${CERBERUS_CORE_DIR}/logging/debug_log.c

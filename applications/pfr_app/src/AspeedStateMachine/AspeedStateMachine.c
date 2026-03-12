@@ -22,6 +22,7 @@
 #include "engineManager/engine_manager.h"
 #include "manifestProcessor/manifestProcessor.h"
 #include "platform_monitor/spim_monitor.h"
+#include "gpio/gpio_aspeed.h"
 
 #if WAIT_FOR_DO_FULL
 #include <zephyr/shell/shell.h>
@@ -52,7 +53,7 @@
 #include "common/common.h"
 #include "Smbus_mailbox/Smbus_mailbox.h"
 #include "pfr/pfr_util.h"
-#include "gpio/gpio_aspeed.h"
+
 #include "logging/logging_wrapper.h"
 
 #include "pfr/pfr_recovery.h"
@@ -307,7 +308,7 @@ void do_init(void *o)
 #endif
 	spim_irq_init();
 
-#if WAIT_FOR_DO_FULL
+
 #if defined(CONFIG_SPI_DMA_SUPPORT_ASPEED) || defined(CONFIG_SPI_WRITE_DMA_SUPPORT_ASPEED)
 	init_flash_rw_buf_mutex();
 #endif
@@ -338,8 +339,9 @@ void do_init(void *o)
 	state->cpld_active_object.RecoveryImageStatus = Failure;
 	state->cpld_active_object.RestrictActiveUpdate = 0;
 #endif
-
+#if WAIT_FOR_DO_FULL
 	enum boot_indicator rot_boot_from = get_boot_indicator();
+
 
 	disable_abr_wdt();
 
