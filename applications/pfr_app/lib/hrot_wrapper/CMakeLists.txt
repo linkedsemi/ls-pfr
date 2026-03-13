@@ -12,6 +12,7 @@ set(WRAPPER_DIR ${CMAKE_CURRENT_LIST_DIR})
 
 # Collect the Source Build Files
 file(GLOB_RECURSE WRAPPER_SOURCES "${WRAPPER_DIR}/*.c")
+
 set(WRAPPER_INCLUDES ${WRAPPER_DIR})
 # cerberus 在应用目录 pfr_app/middlewares/cerberus，用应用根目录定位
 set(CERBERUS_ROOT ${CMAKE_SOURCE_DIR}/middlewares/cerberus)

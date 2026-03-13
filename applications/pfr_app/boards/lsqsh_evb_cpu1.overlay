@@ -21,6 +21,11 @@
 	};
 };
 
+&uart1 {
+    current-speed = <921600>;
+    status = "okay";
+};
+
 &sha256 {
 	status = "okay";
 };
@@ -35,6 +40,29 @@
 	label = "spim@1";
 	status = "okay";
 };
+
+/ {
+	pfr_gpio_common: pfr_gpio_common {
+		compatible = "linkedsemi,pfr-gpio-common";
+		status = "okay";
+		bmc-srst-ctrl-out-gpios = <&gpioa 9 GPIO_ACTIVE_LOW>;
+		bmc-extrst-ctrl-out-gpios = <&gpioh 5 GPIO_ACTIVE_LOW>;
+		bmc-rst-ind-in-gpios = <&gpiog 2 GPIO_ACTIVE_LOW>;
+		bmc-cpu1-mux-sel-out-gpios = <&gpiog 6 GPIO_ACTIVE_LOW>;
+		bic-rst-ind-in-gpios = <&gpiod 13 GPIO_ACTIVE_LOW>;
+		pch-rst-ctrl-out-gpios = <&gpiod 14 GPIO_ACTIVE_LOW>;
+
+		platform-state-out-gpios =
+			<&gpioa 5 GPIO_ACTIVE_LOW>, <&gpioa 15 GPIO_ACTIVE_LOW>,
+			<&gpioc 0 GPIO_ACTIVE_LOW>, <&gpioc 1 GPIO_ACTIVE_LOW>,
+			<&gpiog 0 GPIO_ACTIVE_LOW>, <&gpion 11 GPIO_ACTIVE_LOW>,
+			<&gpion 12 GPIO_ACTIVE_LOW>, <&gpion 13 GPIO_ACTIVE_LOW>;
+
+		rst-srst-bmc-in-gpios = <&gpioa 6 GPIO_ACTIVE_HIGH>;
+		rst-rsmrst-in-gpios = <&gpioa 7 GPIO_ACTIVE_HIGH>;
+	};
+};
+
 &spif2 {
 	label = "spim@2";
 	status = "okay";
@@ -66,19 +94,54 @@
 
 
 &spi3 {
-	/delete-property/ dmas;
-	/delete-property/ dma-names;
-	cs-gpios = <&gpioi 8 GPIO_ACTIVE_LOW>,
-		   <&gpiog 2 GPIO_ACTIVE_LOW>;
-	status = "okay";
+    cs-gpios = <&gpioi 8 GPIO_ACTIVE_LOW>,
+                <&gpiog 2 GPIO_ACTIVE_LOW>;
+    pinctrl-0 = <>;
+    pinctrl-names = "default";
+    timing-calibration-disabled;
+    dmas =<&dmac2 6 DMA_SPI3_RX>,<&dmac2 6 DMA_SPI3_TX>;
+    dma-names ="rx","tx";
+    status = "okay";
+
+    flash3_0: spi1@0 {
+        compatible = "jedec,spi-nor";
+        reg = <0>;
+        spi-max-frequency = <DT_FREQ_M(10)>;
+        spi-max-buswidth = <4>;
+        re-init-support;
+    };
+    flash3_1: spi1@1 {
+        compatible = "jedec,spi-nor";
+        reg = <1>;
+        spi-max-frequency = <DT_FREQ_M(10)>;
+        spi-max-buswidth = <4>;
+        re-init-support;
+    };
 };
 
 &spi4 {
-	/delete-property/ dmas;
-	/delete-property/ dma-names;
-	cs-gpios = <&gpioi 0 GPIO_ACTIVE_LOW>,
-		   <&gpioq 0 GPIO_ACTIVE_LOW>;
-	status = "okay";
+    cs-gpios = <&gpioi 0 GPIO_ACTIVE_LOW>,
+                <&gpioq 0 GPIO_ACTIVE_LOW>;
+    pinctrl-0 = <>;
+    pinctrl-names = "default";
+    dmas =<&dmac2 7 DMA_SPI4_RX>,<&dmac2 7 DMA_SPI4_TX>;
+    dma-names ="rx","tx";
+    status = "okay";
+
+    flash4_0: spi2@0 {
+        compatible = "jedec,spi-nor";
+        reg = <0>;
+        spi-max-frequency = <DT_FREQ_M(10)>;
+        spi-max-buswidth = <4>;
+        re-init-support;
+    };
+    flash4_1: spi2@1 {
+        compatible = "jedec,spi-nor";
+        reg = <1>;
+        spi-max-frequency = <DT_FREQ_M(10)>;
+        spi-max-buswidth = <4>;
+        re-init-support;
+    };
 };
 
 &dmac1 {

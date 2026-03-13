@@ -11,6 +11,8 @@ project(hello_pfr)
 
 zephyr_link_libraries(hrot_hal)
 zephyr_link_libraries(hrot_wrapper)
+# hrot_wrapper 的 flash_wrapper_init 等会调用 platform_mutex_init，其实现于 middlewares 的 platform.c
+zephyr_link_libraries(middlewares)
 
 # 显式添加 i2c_filter 头文件路径，确保 #include <i2c_filter.h> 可找到
 target_include_directories(app PRIVATE
@@ -23,6 +25,7 @@ target_include_directories(app PRIVATE
 target_include_directories(app PRIVATE
 	${CMAKE_CURRENT_SOURCE_DIR}/src
 	${CMAKE_CURRENT_SOURCE_DIR}/middlewares/cerberus/core
+	${CMAKE_CURRENT_SOURCE_DIR}/middlewares/cerberus/projects/zephyr
 )
 add_subdirectory(src)
 add_subdirectory(lib)

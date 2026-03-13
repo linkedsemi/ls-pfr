@@ -15,6 +15,9 @@ set(HROT_MIDDLEWARE_ROOT ${CMAKE_CURRENT_LIST_DIR} CACHE INTERNAL "HROT_MIDDLEWA
 zephyr_library_sources(
 	${HROT_MIDDLEWARE_ROOT}/crypto/hash_aspeed.c
 	${HROT_MIDDLEWARE_ROOT}/crypto/ecdsa_aspeed.c
+	${HROT_MIDDLEWARE_ROOT}/flash/flash_aspeed.c
+	${HROT_MIDDLEWARE_ROOT}/gpio/gpio_aspeed.c
+	${HROT_MIDDLEWARE_ROOT}/gpio/platform/gpio_egs.c
 )
 
 zephyr_library_sources_ifdef(CONFIG_CERBERUS_PFR ${HROT_MIDDLEWARE_ROOT}/crypto/rsa_aspeed.c)

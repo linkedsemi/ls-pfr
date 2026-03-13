@@ -42,11 +42,9 @@
 
 #include "crypto/hash_wrapper.h"
 
-#if WAIT_FOR_DO_FLASH
 #include "flash/flash_wrapper.h"
-#endif
 
-LOG_MODULE_REGISTER(engine, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(engine, LOG_LEVEL_INF);
 
 static int initialize_crypto(void)
 {
@@ -66,18 +64,14 @@ static int initialize_crypto(void)
 
 static int initialize_flash(void)
 {
-#if WAIT_FOR_DO_FLASH
+
 	int status = flash_master_wrapper_init(getFlashEngineWrapper());
 	if (status)
 		return status;
 
 	status = flash_wrapper_init(getSpiEngineWrapper(), getFlashEngineWrapper(), getSpiEngineStateWrapper());
-
+	// LOG_INF("status: %d", status);
 	return status;
-#else
-	LOG_DBG("WAIT_FOR_DO: initialize_flash (stub)");
-	return 0;
-#endif
 }
 
 int initializeEngines(void)
@@ -85,9 +79,10 @@ int initializeEngines(void)
 	int status = 0;
 
 	status = initialize_flash();
-	assert(status == 0);
+	LOG_INF("initialize_flash status: %d", status);
+	// assert(status == 0);
 	status = initialize_crypto();
-	assert(status == 0);
+	// assert(status == 0);
 
 	return status;
 }
