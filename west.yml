@@ -1,0 +1,59 @@
+manifest:
+
+  self:
+    path: pfr_tpm_development
+
+  # remotes:
+  #   - name: linkedsemi
+  #     url-base: https://github.com/linkedsemi
+
+  # data : 2024-06-11
+  remotes:
+    - name: zephyr-openbmc
+      url-base: http://10.10.20.8:8000/zephyr-openbmc
+
+  projects:
+    # Zephyr RTOS 源码
+    - name: zephyr
+      remote: zephyr-openbmc
+      # revision: linkedsemi
+      revision: 9e67b57af27415651559ef1e47d5f0a0609db732
+      import:
+        name-allowlist:
+          - fatfs
+          - littlefs
+
+    # LinkedSemi SoC HAL
+    - name: ls_sdk
+      remote: zephyr-openbmc
+      # revision: qsh
+      revision: c799c4631ddb89e129fbeb34b74ee6c3b9aa9331
+      path: modules/hal/linkedsemi
+      groups:
+        - hal
+
+    # mbedTLS 库
+    - name: mbedtls
+      remote: zephyr-openbmc
+      revision: e7bc3febf6f555787398e72696e140b63bf8bea6
+      path: modules/crypto/mbedtls
+      groups:
+        - crypto
+
+    # wolfSSL / wolfSSH（可选 TLS/SSH 库）
+    - name: wolfssl
+      remote: zephyr-openbmc
+      # revision: linkedsemi
+      revision: 9def566ec2d85d8aa59cfa9c18b22f9b16ab0ee3
+      path: modules/lib/wolfssl
+
+    # - name: wolfssh
+    #   remote: zephyr-openbmc
+    #   path: modules/lib/wolfssh
+
+    # PFR / TPM 上层模块仓库
+    - name: zephyr_pfr_tpm
+      url: http://10.10.20.8:8000/zephyr/zephyr_pfr_tpm
+      # revision: master
+      revision: 0679486bf529c942613bc3447a725fb956cb059e
+      path: modules/zephyr_pfr_tpm

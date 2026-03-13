@@ -2,8 +2,8 @@
 
 cmake_minimum_required(VERSION 3.20.0)
 
-# 必须在 find_package(Zephyr) 之前设置，否则 pfr_tpm 模块不会被加载
-get_filename_component(PFR_TPM_MODULE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../../modules/lib/pfr_tpm ABSOLUTE)
+# 必须在 find_package(Zephyr) 之前设置；工作区根为 new_tpmpfr_poject 时模块在 modules/zephyr_pfr_tpm
+get_filename_component(PFR_TPM_MODULE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../modules/zephyr_pfr_tpm ABSOLUTE)
 set(EXTRA_ZEPHYR_MODULES ${PFR_TPM_MODULE_DIR})
 
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})

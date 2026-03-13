@@ -7,8 +7,8 @@
  * 导致“undeclared”编译错误（跨 TU 无 extern 声明）。SPI 仍可用，仅不走 DMA。
  */
 
-/* 从 boards/ 到工作区根需 5 级 ..，再进 modules/lib/pfr_tpm/include */
-#include "../../../../../modules/lib/pfr_tpm/include/lsqsh_pinctrl_pfr_tpm.dtsi"
+/* 从 boards/ 到工作区根需 4 级 ..，再进 modules/zephyr_pfr_tpm/include */
+#include "../../../../modules/zephyr_pfr_tpm/include/lsqsh_pinctrl_pfr_tpm.dtsi"
 
 
 &otbn {
