@@ -31,7 +31,7 @@ zephyr_library_sources(
 	# cmd_interface
 	# ${CERBERUS_CORE_DIR}/cmd_interface/cmd_interface_system.c
 	# common
-	# ${CERBERUS_CORE_DIR}/common/buffer_util.c
+	${CERBERUS_CORE_DIR}/common/buffer_util.c
 	# crypto
 	${CERBERUS_CORE_DIR}/crypto/hash.c
 	# flash
@@ -43,8 +43,8 @@ zephyr_library_sources(
 	# ${CERBERUS_CORE_DIR}/logging/debug_log.c
 	# ${CERBERUS_CORE_DIR}/logging/logging_memory.c
 	# manifest
-	# ${CERBERUS_CORE_DIR}/manifest/manifest_flash.c
-	# ${CERBERUS_CORE_DIR}/manifest/pfm/pfm_flash.c
+	${CERBERUS_CORE_DIR}/manifest/manifest_flash.c
+	${CERBERUS_CORE_DIR}/manifest/pfm/pfm_flash.c
 
 )
 

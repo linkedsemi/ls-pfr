@@ -20,7 +20,7 @@
 #define NON_CACHED_SRAM_END        (NON_CACHED_SRAM_START + NON_CACHED_SRAM_SIZE)
 
 #include <zephyr/logging/log.h>
-LOG_MODULE_REGISTER(LOG_MODULE_NAME, LOG_LEVEL_DBG);
+LOG_MODULE_REGISTER(LOG_MODULE_NAME, LOG_LEVEL_INF);
 
 static char *Flash_Devices_List[6] = {
 	"spi1@0",
@@ -295,11 +295,13 @@ int rot_flash_read(uint8_t device_id, uint32_t address, uint32_t data_length, ui
 {
 	int ret = 0;
 	const struct flash_area *fa;
-
+	LOG_INF("rot_flash_read: device_id=%d, address=0x%x, data_length=%d", device_id, address, data_length);
 	ret = get_rot_region(device_id, &fa);
 	if (ret)
 		return ret;
-
+	LOG_INF("rot_flash_read: fa->fa_size=%d", fa->fa_size);
+	flash_area_open(FIXED_PARTITION_ID(a_app_image_partition), &fa);
+	LOG_INF("rot_flash_read: fa->fa_size=%d", fa->fa_size);
 	if (address + data_length > fa->fa_size) {
 		LOG_ERR("Address out of range, address=0x%x, length=0x%x", address, data_length);
 		return -1;
@@ -318,7 +320,7 @@ int rot_flash_read(uint8_t device_id, uint32_t address, uint32_t data_length, ui
 #else
 	ret = flash_area_read(fa, address, data, data_length);
 #endif
-
+	LOG_INF("rot_flash_read: ret=%d", ret);
 	return ret;
 }
 

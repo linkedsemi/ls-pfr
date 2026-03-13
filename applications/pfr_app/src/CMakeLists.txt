@@ -9,9 +9,14 @@ target_sources(app PRIVATE main.c)
 add_subdirectory(AspeedStateMachine)
 add_subdirectory(common)
 add_subdirectory(engineManager)
+add_subdirectory(i2c)
+add_subdirectory(i3c)
 add_subdirectory(include)
+
 add_subdirectory(manifestProcessor)
+add_subdirectory(pfr)
 add_subdirectory(platform_monitor)
+add_subdirectory(Smbus_mailbox)
 add_subdirectory(spi_filter)
 
 # Vendor specific layer

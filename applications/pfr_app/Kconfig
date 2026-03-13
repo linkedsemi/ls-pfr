@@ -1,0 +1,60 @@
+# PFR application options
+# SPDX-License-Identifier: MIT
+
+config INTEL_PFR
+	bool "Enable Intel PFR support"
+	default y
+	help
+	  Enable Intel PFR support.
+
+config INTEL_PFR_CPLD_UPDATE
+	bool "Enable Intel PFR CPLD update"
+	default n
+	depends on INTEL_PFR
+	help
+	  Enable CPLD update support under Intel PFR.
+
+config BMC_STAGING_SIZE
+	  default 0x03DE0000
+	  hex "BMC staging region size in BMC flash"
+	  help
+		The max size of BMC staging area for putting signed BMC capsule.
+
+config BMC_PFR_STAGING_SIZE
+	default 0x100000
+	hex "PFR staging region size in BMC flash"
+	help
+	The max size of PFR staging area for putting signed ROT capsule.
+
+config BMC_CPLD_STAGING_SIZE
+	default 0x400000
+	hex "Platform CPLD staging region size in BMC flash"
+	help
+	The max size of platform CPLD staging area for putting signed CPLD capsule.
+
+config PCH_STAGING_SIZE
+	default 0x1000000
+	hex "PCH staging region size in PCH flash"
+	help
+	The max size of PCH staging area for putting signed PCH capsule.
+
+config BMC_PFR_STAGING_OFFSET
+	default 0xbde0000
+	hex "PFR staging region offset in BMC flash"
+	help
+	The starting offset of PFR staging region, and this is also for Cerberus PFR provisioning.
+
+config SECURE_LOCK_MODE
+	default 0
+	int "lock mode for secure connection, 0:disbale, 1:loose mode, 2:restrict mode"
+	help
+	  loose mode means to block the non-secure connection when provision mode is locked, restrict mode means to block the non-secure connection when provision data is presented
+
+config LMS_SIGN_SERIAL_OFFSET
+	default 4
+	int "LMS Public key and Signature have the serial number or not"
+	help
+	If there is no serial number, to set it to 0. Otherwise, to set it to 4.
+
+# 必须 source Zephyr 主 Kconfig，否则板级 defconfig 中的 MINIMAL_LIBC、NUM_USE_CPU 等符号未定义
+source "${ZEPHYR_BASE}/Kconfig.zephyr"
