@@ -34,7 +34,6 @@ LOG_MODULE_DECLARE(pfr, CONFIG_LOG_DEFAULT_LEVEL);
 
 int recover_image(void *AoData, void *EventContext)
 {
-#ifdef WAIT_FOR_FULL_PFR
 	int status = 0;
 	AO_DATA *ActiveObjectData = (AO_DATA *) AoData;
 	EVENT_CONTEXT *EventData = (EVENT_CONTEXT *) EventContext;
@@ -189,20 +188,12 @@ int recover_image(void *AoData, void *EventContext)
 	}
 #endif
 #endif
-
-#endif
-#ifdef WAIT_FOR_FULL_PFR
 	return Success;
-#else
-	return Failure;
-#endif
 }
 
 void init_recovery_manifest(struct recovery_image *image)
 {
-#ifdef WAIT_FOR_FULL_PFR
 	image->verify = recovery_verify;
-#endif
 }
 
 int pfr_recover_recovery_region(int image_type, uint32_t source_address, uint32_t target_address)

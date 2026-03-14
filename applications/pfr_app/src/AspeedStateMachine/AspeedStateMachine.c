@@ -709,6 +709,8 @@ void handle_image_verification(void *o)
 
 	byte provision_state = GetUfmStatusValue();
 
+	/* 因为配置需要bmc作为i2c主机配合，所以目前默认配置完成， */
+	provision_state |= UFM_PROVISIONED;
 	LOG_INF("provision_state: %x", provision_state);
 	if (!(provision_state & UFM_PROVISIONED)) {
 		// Unprovisioned, populate INIT_UNPROVISIONED event will enter UNPROVISIONED state
@@ -732,6 +734,13 @@ void handle_image_verification(void *o)
 
 		/* No pending update, verify images */
 		LOG_INF("update_reset: %d", update_reset);
+		LOG_INF("evt_ctx->data.bit8[2]: %d %p", evt_ctx->data.bit8[2], evt_ctx->data.ptr_u8);
+		if (evt_ctx->data.ptr_u8 == NULL) {
+			LOG_INF("evt_ctx->data.ptr_u8 is NULL");
+		}
+		else {
+			LOG_INF("evt_ctx->data.ptr_u8 is not NULL");
+		}
 		if (update_reset == false) {
 			if (evt_ctx->data.bit8[2] & BmcOnlyReset) {
 				verify_image(BMC_EVENT, VERIFY_BACKUP, SECONDARY_FLASH_REGION, state);

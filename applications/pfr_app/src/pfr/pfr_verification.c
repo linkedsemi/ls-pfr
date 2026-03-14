@@ -30,7 +30,6 @@ LOG_MODULE_DECLARE(pfr, CONFIG_LOG_DEFAULT_LEVEL);
 int authentication_image(void *AoData, void *EventContext)
 {
 	int status = 0;
-#ifdef WARI_FOR_FULL
 	EVENT_CONTEXT *EventData = (EVENT_CONTEXT *) EventContext;
 
 	struct pfr_manifest *pfr_manifest = get_pfr_manifest();
@@ -112,7 +111,6 @@ int authentication_image(void *AoData, void *EventContext)
 	} else if (EventData->operation == VERIFY_ACTIVE) {
 		status = pfr_manifest->active_image_base->verify(pfr_manifest);
 	}
-#endif
 	return status;
 }
 
@@ -222,7 +220,6 @@ int is_manifest_empty(struct manifest *manifest)
 
 void init_manifest(struct manifest *manifest)
 {
-#ifdef WARI_FOR_FULL
 	manifest->verify = manifest_verify;
 	manifest->get_id = manifest_get_id;
 	manifest->get_platform_id = manifest_get_platform_id;
@@ -230,13 +227,10 @@ void init_manifest(struct manifest *manifest)
 	manifest->get_hash = manifest_get_hash;
 	manifest->get_signature = manifest_get_signature;
 	manifest->is_empty = is_manifest_empty;
-#endif
 }
 
 
 void init_signature_verification(struct signature_verification *signature_verification)
 {
-#ifdef WARI_FOR_FULL
 	signature_verification->verify_signature = verify_signature;
-#endif
 }

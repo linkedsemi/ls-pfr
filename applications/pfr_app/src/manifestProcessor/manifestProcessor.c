@@ -8,7 +8,7 @@
 #include <assert.h>
 
 // #include "manifestProcessor.h"
-// #include "pfr/pfr_common.h"
+#include "pfr/pfr_common.h"
 // #include "common/common.h"
 // #include "firmware/app_image.h"
 
@@ -18,7 +18,7 @@ int initializeManifestProcessor(void)
 {
 	int status = 0;
 
-	//init_pfr_bases();
+	init_pfr_bases();
 
 	return status;
 }

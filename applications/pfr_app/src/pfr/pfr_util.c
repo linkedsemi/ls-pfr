@@ -247,7 +247,7 @@ static int mbedtls_ecdsa_verify_middlelayer(struct pfr_pubkey *pubkey,
  *
  * @return 0 if the digest matches the signature or an error code.
  */
-int verify_signature(struct signature_verification *verification, const uint8_t *digest,
+int verify_signature(const struct signature_verification *verification, const uint8_t *digest,
 		     size_t length, const uint8_t *signature, size_t sig_length)
 {
 	struct pfr_manifest *manifest = (struct pfr_manifest *)verification;

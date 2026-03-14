@@ -36,7 +36,7 @@
 // #include "SPDM/Certificates/certificate_utils.h"
 // #include "aspeed_zephyr_project_version.h"
 
-LOG_MODULE_REGISTER(mailbox, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(mailbox, LOG_LEVEL_INF);
 
 #ifdef WAIT_FOR_DO_FULL
 #define SWMBX_SLAVE_BMC DEVICE_DT_NAME(DT_NODELABEL(swmbx1))
@@ -1079,7 +1079,6 @@ uint8_t GetUfmStatusValue(void)
 
 	get_provision_data_in_flash(UFM_STATUS, (uint8_t *)&UfmStatus, sizeof(UfmStatus));
 	swmbx_read(gSwMbxDev, false, UfmStatusValue, &data);
-
 	// set bit4 ~ bit7 status from UFM flash status
 	data = data & 0x0f;
 

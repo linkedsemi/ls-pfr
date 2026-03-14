@@ -165,7 +165,7 @@ int intel_pfr_pit_level2_verify(void)
 #endif
 
 int intel_pfr_manifest_verify(struct manifest *manifest, struct hash_engine *hash,
-			      struct signature_verification *verification, uint8_t *hash_out, uint32_t hash_length)
+			      const struct signature_verification *verification, uint8_t *hash_out, uint32_t hash_length)
 {
 	struct pfr_manifest *pfr_manifest = (struct pfr_manifest *) manifest;
 	uint32_t pc_type = 0;
@@ -1163,7 +1163,7 @@ void init_pfr_authentication(struct pfr_authentication *pfr_authentication)
  * @return 0 if the manifest is valid or an error code.
  */
 int manifest_verify(struct manifest *manifest, struct hash_engine *hash,
-		    struct signature_verification *verification, uint8_t *hash_out,
+		    const struct signature_verification *verification, uint8_t *hash_out,
 		    size_t hash_length)
 {
 	return intel_pfr_manifest_verify(manifest, hash, verification, hash_out, hash_length);
