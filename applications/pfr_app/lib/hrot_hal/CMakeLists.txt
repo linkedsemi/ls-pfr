@@ -15,7 +15,7 @@ set(HROT_MIDDLEWARE_ROOT ${CMAKE_CURRENT_LIST_DIR} CACHE INTERNAL "HROT_MIDDLEWA
 zephyr_library_sources(
 	${HROT_MIDDLEWARE_ROOT}/crypto/hash_aspeed.c
 	${HROT_MIDDLEWARE_ROOT}/crypto/ecdsa_aspeed.c
-	${HROT_MIDDLEWARE_ROOT}/flash/flash_aspeed.c
+	# ${HROT_MIDDLEWARE_ROOT}/flash/flash_aspeed.c  # 暂不编译：依赖 Aspeed 分区/DT 与 flash_get_flash_size
 	${HROT_MIDDLEWARE_ROOT}/gpio/gpio_aspeed.c
 	${HROT_MIDDLEWARE_ROOT}/gpio/platform/gpio_egs.c
 )

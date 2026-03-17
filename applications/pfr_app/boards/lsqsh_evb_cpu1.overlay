@@ -8,9 +8,9 @@
  */
 
 /* 从 boards/ 到工作区根需 4 级 ..，再进 modules/zephyr_pfr_tpm/include */
-#include "../../../../modules/zephyr_pfr_tpm/include/lsqsh_pinctrl_pfr_tpm.dtsi"
+#include "../../../../modules/lib/zephyr_pfr_tpm/include/lsqsh_pinctrl_pfr_tpm.dtsi"
 
-
+#if 0
 &otbn {
 	status = "okay";
 
@@ -150,3 +150,5 @@
 &dmac2 {
 	status = "okay";
 };
+
+#endif

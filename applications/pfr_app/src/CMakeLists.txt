@@ -6,14 +6,14 @@
 target_sources(app PRIVATE main.c)
 
 # Common layer
-add_subdirectory(AspeedStateMachine)
-add_subdirectory(common)
-add_subdirectory(engineManager)
-add_subdirectory(include)
-add_subdirectory(manifestProcessor)
-add_subdirectory(platform_monitor)
-add_subdirectory(spi_filter)
+# add_subdirectory(AspeedStateMachine)
+# add_subdirectory(common)
+# add_subdirectory(engineManager)
+# add_subdirectory(include)
+# add_subdirectory(manifestProcessor)
+# add_subdirectory(platform_monitor)
+# add_subdirectory(spi_filter)
 
 # Vendor specific layer
-add_subdirectory_ifdef(CONFIG_INTEL_PFR intel_pfr)
-add_subdirectory_ifdef(CONFIG_CERBERUS_PFR cerberus_pfr)
+# add_subdirectory_ifdef(CONFIG_INTEL_PFR intel_pfr)
+# add_subdirectory_ifdef(CONFIG_CERBERUS_PFR cerberus_pfr)
