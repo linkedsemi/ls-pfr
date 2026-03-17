@@ -22,7 +22,7 @@
 #include "intel_pfr_cpld_utils.h"
 #include "Smbus_mailbox/Smbus_mailbox.h"
 
-LOG_MODULE_DECLARE(pfr, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(pfr_intel_pfr_verification, LOG_LEVEL_INF);
 
 #if defined(CONFIG_PIT_PROTECTION)
 int intel_pfr_pit_level1_verify(void)
@@ -176,6 +176,7 @@ int intel_pfr_manifest_verify(struct manifest *manifest, struct hash_engine *has
 	ARG_UNUSED(hash_out);
 	ARG_UNUSED(hash_length);
 
+	LOG_INF("pfr_manifest->image_type=%d address=0x%08x", pfr_manifest->image_type, pfr_manifest->address + BLOCK0_PCTYPE_ADDRESS);
 	status = pfr_spi_read(pfr_manifest->image_type, pfr_manifest->address + BLOCK0_PCTYPE_ADDRESS, sizeof(pc_type), (uint8_t *)&pc_type);
 	if (status != Success) {
 		LOG_INF("pfr_manifest->image_type=%d address=0x%08x", pfr_manifest->image_type, pfr_manifest->address + BLOCK0_PCTYPE_ADDRESS);
@@ -1168,4 +1169,3 @@ int manifest_verify(struct manifest *manifest, struct hash_engine *hash,
 {
 	return intel_pfr_manifest_verify(manifest, hash, verification, hash_out, hash_length);
 }
-

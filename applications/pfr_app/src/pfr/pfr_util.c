@@ -50,7 +50,7 @@ volatile uint8_t buffer[PAGE_SIZE] __aligned(16);
 int pfr_spi_read(uint8_t device_id, uint32_t address, uint32_t data_length, uint8_t *data)
 {
 	int status = 0;
-
+	// printk("pfr_spi_read device_id=%d address=0x%08x data_length=0x%08x\n", device_id, address, data_length);
 	if (device_id <= PCH_SPI) {
 		status = bmc_pch_flash_read(device_id, address, data_length, data);
 	} else {

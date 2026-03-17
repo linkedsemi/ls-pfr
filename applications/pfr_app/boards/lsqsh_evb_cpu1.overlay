@@ -37,7 +37,6 @@
 
 /* 去掉 dmas，避免 spi_filter 在静态初始化中引用 DMA 设备导致 __device_dts_ord_276 undeclared */
 &spif1 {
-	label = "spim@1";
 	status = "okay";
 };
 
@@ -46,16 +45,18 @@
 		compatible = "linkedsemi,pfr-gpio-common";
 		status = "okay";
 		bmc-srst-ctrl-out-gpios = <&gpioa 9 GPIO_ACTIVE_LOW>;
-		bmc-extrst-ctrl-out-gpios = <&gpioh 5 GPIO_ACTIVE_LOW>;
-		bmc-rst-ind-in-gpios = <&gpiog 2 GPIO_ACTIVE_LOW>;
-		bmc-cpu1-mux-sel-out-gpios = <&gpiog 6 GPIO_ACTIVE_LOW>;
+		/* 避开 SPI/I2C 已占用的 PH05 / PG02 / PG06 */
+		bmc-extrst-ctrl-out-gpios = <&gpioc 2 GPIO_ACTIVE_LOW>;
+		bmc-rst-ind-in-gpios = <&gpioc 3 GPIO_ACTIVE_LOW>;
+		bmc-cpu1-mux-sel-out-gpios = <&gpioc 4 GPIO_ACTIVE_LOW>;
 		bic-rst-ind-in-gpios = <&gpiod 13 GPIO_ACTIVE_LOW>;
 		pch-rst-ctrl-out-gpios = <&gpiod 14 GPIO_ACTIVE_LOW>;
 
 		platform-state-out-gpios =
 			<&gpioa 5 GPIO_ACTIVE_LOW>, <&gpioa 15 GPIO_ACTIVE_LOW>,
 			<&gpioc 0 GPIO_ACTIVE_LOW>, <&gpioc 1 GPIO_ACTIVE_LOW>,
-			<&gpiog 0 GPIO_ACTIVE_LOW>, <&gpion 11 GPIO_ACTIVE_LOW>,
+			/* 避开 SPI1 master/filter 使用的 PG00 */
+			<&gpioc 5 GPIO_ACTIVE_LOW>, <&gpion 11 GPIO_ACTIVE_LOW>,
 			<&gpion 12 GPIO_ACTIVE_LOW>, <&gpion 13 GPIO_ACTIVE_LOW>;
 
 		rst-srst-bmc-in-gpios = <&gpioa 6 GPIO_ACTIVE_HIGH>;
@@ -64,15 +65,12 @@
 };
 
 &spif2 {
-	label = "spim@2";
 	status = "okay";
 };
 &spif3 {
-	label = "spim@3";
 	status = "okay";
 };
 &spif4 {
-	label = "spim@4";
 	status = "okay";
 };
 
@@ -106,14 +104,14 @@
     flash3_0: spi1@0 {
         compatible = "jedec,spi-nor";
         reg = <0>;
-        spi-max-frequency = <DT_FREQ_M(10)>;
+        spi-max-frequency = <DT_FREQ_M(1)>;
         spi-max-buswidth = <4>;
         re-init-support;
     };
     flash3_1: spi1@1 {
         compatible = "jedec,spi-nor";
         reg = <1>;
-        spi-max-frequency = <DT_FREQ_M(10)>;
+        spi-max-frequency = <DT_FREQ_M(1)>;
         spi-max-buswidth = <4>;
         re-init-support;
     };
@@ -131,14 +129,14 @@
     flash4_0: spi2@0 {
         compatible = "jedec,spi-nor";
         reg = <0>;
-        spi-max-frequency = <DT_FREQ_M(10)>;
+        spi-max-frequency = <DT_FREQ_M(1)>;
         spi-max-buswidth = <4>;
         re-init-support;
     };
     flash4_1: spi2@1 {
         compatible = "jedec,spi-nor";
         reg = <1>;
-        spi-max-frequency = <DT_FREQ_M(10)>;
+        spi-max-frequency = <DT_FREQ_M(1)>;
         spi-max-buswidth = <4>;
         re-init-support;
     };
