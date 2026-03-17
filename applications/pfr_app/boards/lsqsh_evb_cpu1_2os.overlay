@@ -9,7 +9,7 @@
 
 &qspi1 {
     /delete-property/ addr4b;
-    flash1_pfrPartitions: pfrPartitions {
+    flash1_partitions: partitions {
         compatible = "fixed-partitions";
         #address-cells = <1>;
         #size-cells = <1>;

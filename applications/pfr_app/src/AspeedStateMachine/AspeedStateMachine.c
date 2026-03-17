@@ -24,12 +24,12 @@
 #include "platform_monitor/spim_monitor.h"
 #include "gpio/gpio_aspeed.h"
 
-#if WAIT_FOR_DO_FULL
+
 #include <zephyr/shell/shell.h>
 #include <zephyr/logging/log_ctrl.h>
-#include <zephyr/drivers/i2c/pfr/swmbx.h>
-#include <zephyr/drivers/i2c/pfr/i2c_filter.h>
-#include <zephyr/drivers/misc/aspeed/abr_aspeed.h>
+// #include <zephyr/drivers/i2c/pfr/swmbx.h>
+// #include <zephyr/drivers/i2c/pfr/i2c_filter.h>
+// #include <zephyr/drivers/misc/aspeed/abr_aspeed.h>
 #include <zephyr/drivers/flash.h>
 #include "include/SmbusMailBoxCom.h"
 #if defined(CONFIG_INTEL_PFR)
@@ -54,7 +54,7 @@
 #include "Smbus_mailbox/Smbus_mailbox.h"
 #include "pfr/pfr_util.h"
 
-#include "logging/logging_wrapper.h"
+// #include "logging/logging_wrapper.h"
 
 #include "pfr/pfr_recovery.h"
 #include "pfr/pfr_verification.h"
@@ -64,7 +64,7 @@
 #include "pfr/pfr_ufm.h"
 #include "flash/flash_aspeed.h"
 #include "flash/flash_wrapper.h"
-#include "watchdog_timer/wdt_utils.h"
+// #include "watchdog_timer/wdt_utils.h"
 #include "i2c/i2c_util.h"
 #include "i3c/i3c_util.h"
 
@@ -100,23 +100,29 @@ extern uint32_t otp_key_len;
 extern const uint8_t otp_pub_key[];
 #endif
 #endif
-#endif /* WAIT_FOR_DO_FULL */
 
 #if !WAIT_FOR_DO_FULL
-/* Placeholder update intent / region bits for state-machine skeleton only (full defs in PFR headers) */
-#define BmcUpdateIntent        0
-#define BmcUpdateIntent2       1
-#define PchUpdateIntent       2
-#define HROTActiveUpdate                    (1 << 0)
-#define PchBmcHROTActiveAndRecoveryUpdate   (1 << 1)
-#define UpdateAtReset                       (1 << 2)
-#define DynamicUpdate                      (1 << 3)
-#define PchRecoveryUpdate                   (1 << 4)
-#define PchActiveUpdate                    (1 << 5)
-#define AfmActiveAndRecoveryUpdate         (1 << 6)
-#define CPLDUpdate                         (1 << 7)
-#define SeamlessUpdate                     (1 << 8)
-#define PchActiveRecoveryDynamicUpdateAtReset (1 << 9)
+enum boot_indicator {
+	BOOT_FROM_PRIMARY_PART,
+	BOOT_FROM_ALTERNATE_PART,
+};
+
+enum boot_indicator get_boot_indicator(void)
+{
+	return BOOT_FROM_PRIMARY_PART;
+}
+
+void disable_abr_wdt(void)
+{
+}
+
+void clear_abr_event_count(void)
+{
+}
+
+void clear_abr_indicator(void)
+{
+}
 #endif
 
 #define MAX_UPD_FAILED_ALLOWED 10
@@ -135,7 +141,7 @@ static const struct smf_state state_table[];
 
 enum aspeed_pfr_event event_log[128] = {START_STATE_MACHINE};
 
-#if WAIT_FOR_DO_FULL
+
 uint8_t last_afm_active_verify_status = Failure;
 uint8_t last_afm_recovery_verify_status = Failure;
 static uint8_t last_bmc_active_verify_status = Failure;
@@ -145,7 +151,6 @@ static uint8_t last_pch_recovery_verify_status = Failure;
 #if defined(CONFIG_INTEL_PFR_CPLD_UPDATE)
 static uint8_t last_cpld_active_verify_status = Failure;
 static uint8_t last_cpld_recovery_verify_status = Failure;
-#endif
 #endif
 
 static bool reset_from_unprovision_state = false;
@@ -279,7 +284,7 @@ void do_init(void *o)
 {
 	struct smf_context *state = (struct smf_context *)o;
 
-	LOG_DBG("Start");
+	LOG_DBG("do_init Start");
 
 #if WAIT_FOR_DO_FULL
 #if defined(CONFIG_OTP_ASPEED) || defined(CONFIG_OTP_SIM)
@@ -339,7 +344,7 @@ void do_init(void *o)
 	state->cpld_active_object.RecoveryImageStatus = Failure;
 	state->cpld_active_object.RestrictActiveUpdate = 0;
 #endif
-#if WAIT_FOR_DO_FULL
+
 	enum boot_indicator rot_boot_from = get_boot_indicator();
 
 
@@ -381,11 +386,7 @@ void do_init(void *o)
 #endif
 	}
 
-	LOG_DBG("End");
-#else
-	ARG_UNUSED(state);
-	LOG_DBG("WAIT_FOR_DO: do_init");
-#endif
+	LOG_INF("do_init End");
 }
 
 void enter_tmin1(void *o)
@@ -501,6 +502,7 @@ void enter_tmin1(void *o)
 	SetPlatformState(ENTER_T_MINUS_1);
 	show_provision_info();
 	power_btn(false);
+#endif
 	LOG_DBG("End");
 }
 
@@ -699,6 +701,7 @@ bool has_pending_update(uint8_t *update_intent_src, uint8_t *intent, uint8_t res
 	return true;
 }
 
+
 void handle_image_verification(void *o)
 {
 	struct smf_context *state = (struct smf_context *)o;
@@ -706,6 +709,9 @@ void handle_image_verification(void *o)
 
 	byte provision_state = GetUfmStatusValue();
 
+	/* 因为配置需要bmc作为i2c主机配合，所以目前默认配置完成， */
+	provision_state |= UFM_PROVISIONED;
+	LOG_INF("provision_state: %x", provision_state);
 	if (!(provision_state & UFM_PROVISIONED)) {
 		// Unprovisioned, populate INIT_UNPROVISIONED event will enter UNPROVISIONED state
 		GenerateStateMachineEvent(VERIFY_UNPROVISIONED, evt_ctx->data.ptr);
@@ -727,6 +733,14 @@ void handle_image_verification(void *o)
 		}
 
 		/* No pending update, verify images */
+		LOG_INF("update_reset: %d", update_reset);
+		LOG_INF("evt_ctx->data.bit8[2]: %d %p", evt_ctx->data.bit8[2], evt_ctx->data.ptr_u8);
+		if (evt_ctx->data.ptr_u8 == NULL) {
+			LOG_INF("evt_ctx->data.ptr_u8 is NULL");
+		}
+		else {
+			LOG_INF("evt_ctx->data.ptr_u8 is not NULL");
+		}
 		if (update_reset == false) {
 			if (evt_ctx->data.bit8[2] & BmcOnlyReset) {
 				verify_image(BMC_EVENT, VERIFY_BACKUP, SECONDARY_FLASH_REGION, state);
@@ -890,15 +904,11 @@ void handle_image_verification(void *o)
 			}
 		}
 	}
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: enter_tmin1");
-#endif
 }
 
 void do_verify(void *o)
 {
-#if WAIT_FOR_DO_FULL
+
 	LOG_DBG("Start");
 #if defined(CONFIG_PIT_PROTECTION)
 	if (handle_pit_verification(o))
@@ -915,10 +925,6 @@ void do_verify(void *o)
 	handle_image_verification(o);
 exit:
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: do_verify");
-#endif
 }
 
 void handle_recovery(void *o)
@@ -2299,8 +2305,10 @@ void AspeedStateMachine(void)
 	while (1) {
 		struct event_context *fifo_in = (struct event_context *)k_fifo_get(&aspeed_sm_fifo, K_FOREVER);
 
-		if (fifo_in == NULL)
+		if (fifo_in == NULL){
+			LOG_INF("fifo_in is NULL");
 			continue;
+		}
 
 		s_obj.event_ctx = fifo_in;
 

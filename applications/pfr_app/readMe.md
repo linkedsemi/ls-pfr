@@ -71,6 +71,20 @@ static inline size_t z_impl_flash_get_flash_size(const struct device *dev)
 }
 ```
 
----
+删除文件中，关于flash_copy的内联定义:
+__syscall int flash_copy(const struct device *src_dev, off_t src_offset,
+			 const struct device *dst_dev, off_t dst_offset, off_t size, uint8_t *buf,
+			 size_t buf_size);
 
-完成以上三步后即可进行编译。
+同时删除zephyr/drivers/flash/flash_util.c 路径下,syscalls的z_vrfy_flash_copy的调用：
+
+```c
+int z_vrfy_flash_copy(const struct device *src_dev, off_t src_offset, const struct device *dst_dev,
+		      off_t dst_offset, off_t size, uint8_t *buf, size_t buf_size)
+{
+	K_OOPS(K_SYSCALL_MEMORY_WRITE(buf, buf_size));
+	return z_impl_flash_copy(src_dev, src_offset, dst_dev, dst_offset, size, buf, buf_size);
+}
+#include <zephyr/syscalls/flash_copy_mrsh.c>
+```
+---
