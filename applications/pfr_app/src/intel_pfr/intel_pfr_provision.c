@@ -14,7 +14,7 @@
 #include "intel_pfr_provision.h"
 #include "intel_pfr_verification.h"
 
-LOG_MODULE_DECLARE(pfr, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(intel_pfr_provision, LOG_LEVEL_INF);
 
 int verify_root_key_hash(struct pfr_manifest *manifest, uint8_t *pubkey_x, uint8_t *pubkey_y)
 {
@@ -39,7 +39,8 @@ int verify_root_key_hash(struct pfr_manifest *manifest, uint8_t *pubkey_x, uint8
 		root_public_key[i] = pubkey_x[digest_length - 1 - i];
 		root_public_key[i + digest_length] = pubkey_y[digest_length - 1 - i];
 	}
-
+	LOG_HEXDUMP_INF(root_public_key, digest_length * 2, "root_public_key:");
+	LOG_INF("hash curve = %x", manifest->hash_curve);
 	if (manifest->hash_curve == secp256r1) {
 		manifest->hash->start_sha256(manifest->hash);
 		manifest->hash->calculate_sha256(manifest->hash, root_public_key, digest_length * 2, sha_buffer, digest_length);
@@ -124,7 +125,7 @@ int verify_root_key_entry(struct pfr_manifest *manifest, PFR_AUTHENTICATION_BLOC
 		LOG_ERR("Block1 Root Entry: Magic/Tag not matched, %x", block1_buffer->RootEntry.Tag);
 		return Failure;
 	}
-
+	LOG_INF("block1_buffer->RootEntry.Tag = %x", block1_buffer->RootEntry.Tag);
 	// Update root key entry curve type to validate csk/b0 entry
 	if (block1_buffer->RootEntry.PubCurveMagic == PUBLIC_SECP256_TAG)
 		manifest->hash_curve = secp256r1;
@@ -146,6 +147,7 @@ int verify_root_key_entry(struct pfr_manifest *manifest, PFR_AUTHENTICATION_BLOC
 	}
 
 	// Key Cancellation
+	LOG_INF("block1_buffer->RootEntry.KeyId = %x", block1_buffer->RootEntry.KeyId);
 	if (block1_buffer->RootEntry.KeyId != root_key_permission) {
 		LOG_ERR("Block1 Root Entry: key id not matched, %x", block1_buffer->RootEntry.KeyId);
 		return Failure;
@@ -167,4 +169,3 @@ int verify_root_key_entry(struct pfr_manifest *manifest, PFR_AUTHENTICATION_BLOC
 
 	return Success;
 }
-

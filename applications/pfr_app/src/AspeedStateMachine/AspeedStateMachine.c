@@ -709,7 +709,7 @@ void handle_image_verification(void *o)
 
 	byte provision_state = GetUfmStatusValue();
 
-	/* 因为配置需要bmc作为i2c主机配合，所以目前默认配置完成， */
+	/* WAIT_FOR_PROVISIONED 因为配置需要bmc作为i2c主机配合，所以目前默认配置完成， */
 	provision_state |= UFM_PROVISIONED;
 	LOG_INF("provision_state: %x", provision_state);
 	if (!(provision_state & UFM_PROVISIONED)) {

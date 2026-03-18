@@ -14,7 +14,7 @@
 #include "intel_pfr_key_cancellation.h"
 #include "AspeedStateMachine/common_smc.h"
 
-LOG_MODULE_DECLARE(pfr, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(intel_pfr_key_cancellation, LOG_LEVEL_INF);
 
 int get_cancellation_policy_offset(uint32_t pc_type)
 {
@@ -74,7 +74,7 @@ int validate_key_cancellation_flag(struct pfr_manifest *manifest)
 			LOG_ERR("Flash read block1 CSK key Id failed");
 			return Failure;
 		}
-
+		LOG_INF("key_id = %d", key_id);
 		status = manifest->keystore->kc_flag->verify_kc_flag(manifest, key_id);
 		if (status != Success)
 			return Failure;
@@ -239,4 +239,3 @@ int cancel_csk_key_id(struct pfr_manifest *manifest, uint8_t key_id)
 
 	return Success;
 }
-
