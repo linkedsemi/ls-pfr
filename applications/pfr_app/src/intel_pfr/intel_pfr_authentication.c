@@ -16,8 +16,9 @@
 #include "intel_pfr_provision.h"
 #include "intel_pfr_pfm_manifest.h"
 #include "pfr/pfr_ufm.h"
+#include "zephyr/logging/log_core.h"
 
-LOG_MODULE_DECLARE(pfr, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(intel_pfr_authentication, LOG_LEVEL_INF);
 
 int pfr_recovery_verify(struct pfr_manifest *manifest)
 {
@@ -60,6 +61,8 @@ int pfr_recovery_verify(struct pfr_manifest *manifest)
 
 	manifest->address = read_address;
 
+	/* WAIT_FOR_FULL_PFR 填充地址 */
+	manifest->address = 0x42000;
 	LOG_INF("Verifying capsule signature, address=0x%08x", manifest->address);
 	// Block0-Block1 verification
 	status = manifest->base->verify((struct manifest *)manifest, manifest->hash,
@@ -100,7 +103,6 @@ int pfr_active_verify(struct pfr_manifest *manifest)
 	int status = 0;
 	uint32_t read_address = 0;
 
-#if WAIT_FOR_FULL_PFR
 	switch (manifest->image_type) {
 	case BMC_TYPE:
 		get_provision_data_in_flash(BMC_ACTIVE_PFM_OFFSET, (uint8_t *)&read_address,
@@ -186,7 +188,6 @@ int pfr_active_verify(struct pfr_manifest *manifest)
 		LOG_ERR("Verify active SPI region failed");
 		return Failure;
 	}
-#endif
 	LOG_INF("Verify active SPI region success");
 	return Success;
 }

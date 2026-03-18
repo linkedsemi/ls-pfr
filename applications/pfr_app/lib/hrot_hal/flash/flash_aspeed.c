@@ -287,6 +287,14 @@ int bmc_pch_flash_read(uint8_t device_id, uint32_t address, uint32_t data_length
 		return -1;
 	}
 	spif_switch_to_master(spim_dev);
+	LOG_INF("device id = %d", device_id);
+
+	ret = spi_nor_re_init(flash_dev);
+    if (ret < 0) {
+        LOG_ERR("flash3_0 re-init failed: %d\n", ret);
+        return ret;
+    }
+	LOG_INF("spi re init success\r\n");
 
 	uint8_t jedec_id[3] = {0};
 	ret = flash_read_jedec_id(flash_dev, jedec_id);
@@ -297,17 +305,11 @@ int bmc_pch_flash_read(uint8_t device_id, uint32_t address, uint32_t data_length
         LOG_ERR("flash3_0 JEDEC ID read failed: %d\n", ret);
     }
 
-	ret = spi_nor_re_init(flash_dev);
-    if (ret < 0) {
-        LOG_ERR("flash3_0 re-init failed: %d\n", ret);
-        return ret;
-    }
-	LOG_INF("spi re init success\r\n");
+
 	if (address + data_length > flash_get_flash_size(flash_dev)) {
 		LOG_ERR("Address out of range, address=0x%x, length=0x%x", address, data_length);
 		return -1;
 	}
-	LOG_INF("flash size normol\r\n");
 #if defined(CONFIG_SPI_DMA_SUPPORT_ASPEED)
 	if (data >= (uint8_t *)NON_CACHED_SRAM_START && data < (uint8_t *)NON_CACHED_SRAM_END) {
 		ret = flash_read(flash_dev, address, data, data_length);

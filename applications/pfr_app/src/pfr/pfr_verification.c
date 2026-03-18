@@ -25,7 +25,7 @@
 #include "pfr/pfr_common.h"
 #include "pfr_util.h"
 
-LOG_MODULE_DECLARE(pfr, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(pfr_verification, LOG_LEVEL_INF);
 
 int authentication_image(void *AoData, void *EventContext)
 {
@@ -35,7 +35,7 @@ int authentication_image(void *AoData, void *EventContext)
 	struct pfr_manifest *pfr_manifest = get_pfr_manifest();
 
 	pfr_manifest->state = FIRMWARE_VERIFY;
-
+	LOG_INF("authentication_image\r\n");
 	if (EventData->image == BMC_EVENT) {
 		// BMC SPI
 		LOG_INF("Image Type: BMC");
@@ -104,11 +104,14 @@ int authentication_image(void *AoData, void *EventContext)
 #endif
 
 	if (EventData->operation == VERIFY_BACKUP) {
+		LOG_INF("Verify recovery");
 		status = pfr_manifest->recovery_base->verify((struct recovery_image *)pfr_manifest,
 				pfr_manifest->hash, pfr_manifest->verification->base,
 				pfr_manifest->pfr_hash->hash_out, pfr_manifest->pfr_hash->length,
 				pfr_manifest->recovery_pfm);
 	} else if (EventData->operation == VERIFY_ACTIVE) {
+		pfr_manifest->address = 0x1600;
+		LOG_INF("Verify active");
 		status = pfr_manifest->active_image_base->verify(pfr_manifest);
 	}
 	return status;

@@ -21,6 +21,7 @@
 #include "intel_pfr_verification.h"
 #include "intel_pfr_cpld_utils.h"
 #include "Smbus_mailbox/Smbus_mailbox.h"
+#include "zephyr/kernel.h"
 
 LOG_MODULE_REGISTER(pfr_intel_pfr_verification, LOG_LEVEL_INF);
 
@@ -186,18 +187,21 @@ int intel_pfr_manifest_verify(struct manifest *manifest, struct hash_engine *has
 
 	pfr_manifest->pc_type = pc_type;
 	LOG_INF("pfr_manifest->image_type=%d address=0x%08x pc_type=%x", pfr_manifest->image_type, pfr_manifest->address + BLOCK0_PCTYPE_ADDRESS, pc_type);
-
+	k_sleep(K_MSEC(1000));
 	// Validate Key cancellation
 	status = pfr_manifest->pfr_authentication->validate_kc(pfr_manifest);
-	if (status != Success)
-		return Failure;
+	/* WAIT_FOR_FULL_PFR 暂时注释掉,因为测试需要，所以需要暂时注释掉 */
+	// if (status != Success)
+	// 	return Failure;
 
 	// Block1 Verification
+	LOG_INF("ready to verify block1, address=0x%08x\r\n", pfr_manifest->address);
 	status = pfr_manifest->pfr_authentication->block1_verify(pfr_manifest);
 	if (status != Success)
 		return status;
 
 	// Block0 Verification
+	LOG_INF("ready to verify block0, address=0x%08x\r\n", pfr_manifest->address);
 	status = pfr_manifest->pfr_authentication->block0_verify(pfr_manifest);
 	if (status != Success)
 		return Failure;

@@ -19,8 +19,16 @@
 
 #define LOG_MODULE_NAME gpio_api
 
-#if !DT_NODE_HAS_STATUS(DT_INST(0, linkedsemi_pfr_gpio_common), okay)
-#error "no correct pfr gpio device"
+/*
+ * Board devicetree may provide either linkedsemi or aspeed compatible for the
+ * PFR GPIO common node. Select the first "okay" node we can find.
+ */
+#if DT_HAS_COMPAT_STATUS_OKAY(linkedsemi_pfr_gpio_common)
+#define PFR_GPIO_COMMON_NODE DT_COMPAT_GET_ANY_STATUS_OKAY(linkedsemi_pfr_gpio_common)
+#elif DT_HAS_COMPAT_STATUS_OKAY(aspeed_pfr_gpio_common)
+#define PFR_GPIO_COMMON_NODE DT_COMPAT_GET_ANY_STATUS_OKAY(aspeed_pfr_gpio_common)
+#else
+#error "no correct pfr gpio device (need linkedsemi_pfr_gpio_common or aspeed_pfr_gpio_common)"
 #endif
 
 LOG_MODULE_REGISTER(LOG_MODULE_NAME);
@@ -45,7 +53,7 @@ static void bmc_srst_enable_ctrl(bool enable)
 {
 	int ret;
 	const struct gpio_dt_spec srst_gpio =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_common),
+		GPIO_DT_SPEC_GET_BY_IDX(PFR_GPIO_COMMON_NODE,
 						bmc_srst_ctrl_out_gpios, 0);
 
 	if (enable) {
@@ -67,7 +75,7 @@ static void bmc_extrst_enable_ctrl(bool enable)
 {
 	int ret;
 	const struct gpio_dt_spec extrst_gpio =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_common),
+		GPIO_DT_SPEC_GET_BY_IDX(PFR_GPIO_COMMON_NODE,
 						bmc_extrst_ctrl_out_gpios, 0);
 
 	if (enable) {
