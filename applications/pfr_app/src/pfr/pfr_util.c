@@ -44,7 +44,8 @@
 #define NON_CACHED_SRAM_SIZE       DT_REG_SIZE_BY_IDX(DT_NODELABEL(sram0), 1)
 #define NON_CACHED_SRAM_END        (NON_CACHED_SRAM_START + NON_CACHED_SRAM_SIZE)
 
-LOG_MODULE_DECLARE(pfr, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(pfr_util, LOG_LEVEL_INF);
+
 volatile uint8_t buffer[PAGE_SIZE] __aligned(16);
 
 int pfr_spi_read(uint8_t device_id, uint32_t address, uint32_t data_length, uint8_t *data)

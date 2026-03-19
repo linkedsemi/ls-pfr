@@ -119,21 +119,3 @@ typedef enum{
 ```
 
 modules/hal/linkedsemi/hal_driver/src/otbn/ls_otbn_ecc.c 这个路径下，用到这个枚举的，同步修改，增加LS_HAL_的前缀
-
-1. 加密驱动的适配
-
-5.1 路径zephyr/drivers/crypto/crypto_linkedsemi_sha512.h 的宏定义重新定义，并且增加头文件
-
-```cpp
-#include <zephyr/kernel.h>
-#include <zephyr/crypto/crypto.h>
-#define SHA512_LINKEDSEMI_HASH_CAPS   (CAP_RAW_KEY | CAP_SEPARATE_IO_BUFS | CAP_SYNC_OPS)
-```
-
-5.2 路径zephyr/drivers/crypto/crypto_linkedsemi_sha256.h 的宏定义重新定义，并且增加头文件
-
-```cpp
-#include <zephyr/kernel.h>
-#include <zephyr/crypto/crypto.h>
-#define SHA256_LINKEDSEMI_HASH_CAPS   (CAP_RAW_KEY | CAP_SEPARATE_IO_BUFS | CAP_SYNC_OPS)
-```
