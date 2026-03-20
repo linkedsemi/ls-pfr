@@ -29,10 +29,10 @@ void apply_pfm_protection(int spi_device_id)
 	int status = 0;
 	int spi_id = spi_device_id;
 	const char *spim_devs[SPIM_NUM] = {
-		"spim@1",
-		"spim@2",
-		"spim@3",
-		"spim@4"
+		"spif@40070000",
+		"spif@40072000",
+		"spif@40074000",
+		"spif@40076000"
 	};
 
 	char bus_dev_name[] = "i2cfilterx";
@@ -267,8 +267,8 @@ void apply_fvm_spi_protection(uint32_t fvm_addr, int offset)
 #endif
 	int spi_id = 0;
 	char *pch_spim_devs[2] = {
-		"spim@3",
-		"spim@4"
+		"spif@40074000",
+		"spif@40076000"
 	};
 
 	pfr_spi_read(PCH_SPI, fvm_offset, sizeof(FVM_STRUCTURE), (uint8_t *)&fvm);

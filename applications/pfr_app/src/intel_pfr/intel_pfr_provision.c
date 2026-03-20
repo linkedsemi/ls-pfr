@@ -39,7 +39,7 @@ int verify_root_key_hash(struct pfr_manifest *manifest, uint8_t *pubkey_x, uint8
 		root_public_key[i] = pubkey_x[digest_length - 1 - i];
 		root_public_key[i + digest_length] = pubkey_y[digest_length - 1 - i];
 	}
-	LOG_HEXDUMP_INF(root_public_key, digest_length * 2, "root_public_key:");
+	// LOG_HEXDUMP_INF(root_public_key, digest_length * 2, "root_public_key:");
 	LOG_INF("hash curve = %x", manifest->hash_curve);
 	if (manifest->hash_curve == secp256r1) {
 		manifest->hash->start_sha256(manifest->hash);
@@ -61,9 +61,9 @@ int verify_root_key_hash(struct pfr_manifest *manifest, uint8_t *pubkey_x, uint8
 
 	if (memcmp(sha_buffer, ufm_sha_data, digest_length)) {
 		LOG_ERR("Block1 Root Entry: hash not matched");
-		LOG_HEXDUMP_INF(root_public_key, digest_length * 2, "Public key:");
-		LOG_HEXDUMP_INF(sha_buffer, digest_length, "Calculated hash:");
-		LOG_HEXDUMP_INF(ufm_sha_data, digest_length, "Expected hash:");
+		// LOG_HEXDUMP_INF(root_public_key, digest_length * 2, "Public key:");
+		// LOG_HEXDUMP_INF(sha_buffer, digest_length, "Calculated hash:");
+		// LOG_HEXDUMP_INF(ufm_sha_data, digest_length, "Expected hash:");
 		return Failure;
 	}
 

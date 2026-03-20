@@ -97,8 +97,8 @@ static void demo_spim_log_bmc_rst_work(struct k_work *item)
 	int i;
 	const struct device *spim_dev;
 	static char *spim_dev_names[2] = {
-		"spim@1",
-		"spim@2",
+		"spif@40070000",
+		"spif@40072000",
 	};
 
 	for (i = 0; i < 2; i++) {
@@ -122,10 +122,10 @@ void spim_irq_init(void)
 {
 	uint32_t i;
 	static char *spim_dev_names[4] = {
-		"spim@1",
-		"spim@2",
-		"spim@3",
-		"spim@4"
+		"spif@40070000",
+		"spif@40072000",
+		"spif@40074000",
+		"spif@40076000"
 	};
 	if (IS_ENABLED(CONFIG_MULTITHREADING))
 		k_sem_init(&sem_demo_log_op, 1, 1);

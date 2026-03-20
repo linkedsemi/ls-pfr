@@ -15,9 +15,9 @@ manifest:
   projects:
     # Zephyr RTOS
     - name: zephyr
-      remote: zephyr-openbmc
+      url: http://10.10.20.8:8000/sw/zephyr
       # revision: linkedsemi
-      revision: 9e67b57af27415651559ef1e47d5f0a0609db732
+      revision: 9b68c64000ebcf7eb817ef673fb1ba487df82ba3
       import:
         name-allowlist:
           - fatfs
@@ -25,26 +25,26 @@ manifest:
 
     # LinkedSemi SoC HAL
     - name: ls_sdk
-      remote: zephyr-openbmc
+      url: http://10.10.20.8:8000/sw/ls_sdk
       # revision: qsh
-      revision: c799c4631ddb89e129fbeb34b74ee6c3b9aa9331
+      revision: f9702a0e4d783905bea7f2407a4a1f1ecdb43504
       path: modules/hal/linkedsemi
       groups:
         - hal
 
     # mbedTLS
     - name: mbedtls
-      remote: zephyr-openbmc
-      revision: e7bc3febf6f555787398e72696e140b63bf8bea6
+      url: http://10.10.20.8:8000/sw/mbedtls
+      revision: 2557565462470c5c040c2be91cb6caa2c962126c
       path: modules/crypto/mbedtls
       groups:
         - crypto
 
     # wolfSSL
     - name: wolfssl
-      remote: zephyr-openbmc
+      url: http://10.10.20.8:8000/sw/wolfssl
       # revision: linkedsemi
-      revision: 9def566ec2d85d8aa59cfa9c18b22f9b16ab0ee3
+      revision: c34e6ab8d9515dc9791da7829e725d1ae1f7e1c6
       path: modules/lib/wolfssl
 
     # - name: wolfssh

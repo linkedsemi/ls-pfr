@@ -104,14 +104,14 @@
         compatible = "jedec,spi-nor";
         reg = <0>;
         spi-max-frequency = <DT_FREQ_M(1)>;
-        spi-max-buswidth = <4>;
+        spi-max-buswidth = <1>;
         re-init-support;
     };
     flash3_1: spi1@1 {
         compatible = "jedec,spi-nor";
         reg = <1>;
         spi-max-frequency = <DT_FREQ_M(1)>;
-        spi-max-buswidth = <4>;
+        spi-max-buswidth = <1>;
         re-init-support;
     };
 };
@@ -129,14 +129,14 @@
         compatible = "jedec,spi-nor";
         reg = <0>;
         spi-max-frequency = <DT_FREQ_M(1)>;
-        spi-max-buswidth = <4>;
+        spi-max-buswidth = <1>;
         re-init-support;
     };
     flash4_1: spi2@1 {
         compatible = "jedec,spi-nor";
         reg = <1>;
         spi-max-frequency = <DT_FREQ_M(1)>;
-        spi-max-buswidth = <4>;
+        spi-max-buswidth = <1>;
         re-init-support;
     };
 };
