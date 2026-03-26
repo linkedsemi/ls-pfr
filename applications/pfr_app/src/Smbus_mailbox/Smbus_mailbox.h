@@ -255,6 +255,32 @@ int ProvisionAFMOffset(uint8_t *DataBuffer, uint32_t length);
 bool IsSpdmAttestationEnabled();
 #endif
 
+/* 软件实现的 swmbx 接口（由 swmbx_soft.c 提供） */
+#define SWMBX_PROTECT 0x1
+#define SWMBX_NOTIFY 0x2
+#define SWMBX_FIFO 0x4
+
+#define SWMBX_FIFO_NOTIFY_START 0x1
+#define SWMBX_FIFO_NOTIFY_STOP 0x2
+
+void swmbx_send_start(uint8_t port, uint8_t addr);
+void swmbx_send_msg(uint8_t port, uint8_t addr, uint8_t *val);
+void swmbx_get_msg(uint8_t port, uint8_t addr, uint8_t *val);
+void swmbx_send_stop(uint8_t port);
+int swmbx_write(const struct device *dev, uint8_t fifo, uint8_t addr, uint8_t *val);
+int swmbx_read(const struct device *dev, uint8_t fifo, uint8_t addr, uint8_t *val);
+int swmbx_enable_behavior(const struct device *dev, uint32_t item_flag, uint8_t enable);
+int swmbx_update_fifo(const struct device *dev, struct k_sem *sem,
+		      uint8_t idx, uint8_t addr, uint8_t depth,
+		      uint8_t notify, uint8_t enable);
+int swmbx_apply_protect(const struct device *dev, uint8_t port,
+			uint32_t *bitmap, uint8_t start_idx, uint8_t num);
+int swmbx_update_protect(const struct device *dev, uint8_t port, uint8_t addr, uint8_t enable);
+int swmbx_update_notify(const struct device *dev, uint8_t port,
+			struct k_sem *sem, uint8_t addr, uint8_t enable);
+int swmbx_flush_fifo(const struct device *dev, uint8_t index);
+uint8_t is_timed_boot_done(void);
+
 #define UFM_STATUS_LOCK_BIT_MASK                      0b1
 #define UFM_STATUS_PROVISIONED_ROOT_KEY_HASH_BIT_MASK 0b10
 #define UFM_STATUS_PROVISIONED_PCH_OFFSETS_BIT_MASK   0b100

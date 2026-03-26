@@ -92,73 +92,6 @@ enum _pfr_timer {
 	ME_TIMER,
 };
 
-
-int swmbx_write(const struct device *dev, uint8_t fifo, uint8_t addr, uint8_t *val)
-{
-	ARG_UNUSED(dev);
-	ARG_UNUSED(fifo);
-	ARG_UNUSED(addr);
-	ARG_UNUSED(val);
-
-	return 0;
-}
-
-int swmbx_read(const struct device *dev, uint8_t fifo, uint8_t addr, uint8_t *val)
-{
-	ARG_UNUSED(dev);
-	ARG_UNUSED(fifo);
-	ARG_UNUSED(addr);
-
-	if (val != NULL) {
-		*val = 0;
-	}
-
-	return 0;
-}
-
-int swmbx_update_fifo(const struct device *dev, struct k_sem *sem,
-	uint8_t idx, uint8_t addr, uint8_t depth, uint8_t notify, uint8_t enable)
-{
-	ARG_UNUSED(dev);
-	ARG_UNUSED(sem);
-	ARG_UNUSED(idx);
-	ARG_UNUSED(addr);
-	ARG_UNUSED(depth);
-	ARG_UNUSED(notify);
-	ARG_UNUSED(enable);
-
-	return 0;
-}
-
-int swmbx_apply_protect(const struct device *dev, uint8_t port,
-	uint32_t *bitmap, uint8_t start_idx, uint8_t num)
-{
-	ARG_UNUSED(dev);
-	ARG_UNUSED(port);
-	ARG_UNUSED(bitmap);
-	ARG_UNUSED(start_idx);
-	ARG_UNUSED(num);
-
-	return 0;
-}
-
-int swmbx_update_notify(const struct device *dev, uint8_t port,
-	struct k_sem *sem, uint8_t addr, uint8_t enable)
-{
-	ARG_UNUSED(dev);
-	ARG_UNUSED(port);
-	ARG_UNUSED(sem);
-	ARG_UNUSED(addr);
-	ARG_UNUSED(enable);
-
-	return 0;
-}
-
-uint8_t is_timed_boot_done(void)
-{
-	return 0;
-}
-
 void bmc_wdt_handler(uint8_t cmd)
 {
 	ARG_UNUSED(cmd);
@@ -1607,6 +1540,18 @@ void UpdateBiosCheckpoint(byte Data)
 	}
 }
 
+/**
+ * @brief 设置SMBus Mailbox（软件邮箱）的安全模式状态。
+ *
+ * 该函数用于切换SMBus Mailbox的安全状态（例如restrict或loose模式），并根据目标安全状态配置相关寄存器的访问权限。
+ * 
+ * - 如果目标安全状态与当前状态相同，则无需进行任何操作。
+ * - 如果两者不同，则更新当前状态，并进行寄存器保护设置：
+ *   - 在安全（restrict）模式下，使所有邮箱相关寄存器只读，提升安全性；
+ *   - 在非安全（loose）模式下，设置邮箱寄存器为可读写。
+ *
+ * @param value 目标安全状态，true表示restrict（只读/受限）模式，false表示loose（可读写）模式。
+ */
 void set_swmbx_state(bool value)
 {
 	if (curr_secure_state == (uint8_t)value) {
