@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include <zephyr/kernel.h>
+#include <zephyr/irq.h>
 #include <zephyr/logging/log.h>
 #include <string.h>
 #include "Smbus_mailbox.h"
@@ -16,32 +17,32 @@ LOG_MODULE_REGISTER(swmbx_soft, LOG_LEVEL_INF);
 #define FIFO_NOTIFY_MASK (SWMBX_FIFO_NOTIFY_START | SWMBX_FIFO_NOTIFY_STOP)
 
 struct swmbx_node {
-	struct k_sem *sem_notify;
-	uint8_t enable;
+	struct k_sem *sem_notify;  /* 地址命中时触发的通知信号量 */
+	uint8_t enable;            /* 当前地址功能位（PROTECT/NOTIFY） */
 };
 
 struct swmbx_fifo_data {
-	struct k_sem *sem_fifo;
-	uint8_t *buffer;
-	uint16_t head;
-	uint16_t tail;
-	uint16_t count;
-	uint16_t max_msg_count;
-	uint8_t fifo_offset;
-	uint8_t enable;
-	uint8_t notify_flag;
-	bool notify_start;
-	bool fifo_write;
+	struct k_sem *sem_fifo;    /* FIFO 边界事件信号量（满/空） */
+	uint8_t *buffer;           /* FIFO 数据缓冲区 */
+	uint16_t head;             /* 写指针 */
+	uint16_t tail;             /* 读指针 */
+	uint16_t count;            /* 当前已存字节数 */
+	uint16_t max_msg_count;    /* FIFO 深度（容量） */
+	uint8_t fifo_offset;       /* 绑定的 mailbox 地址 */
+	uint8_t enable;            /* FIFO 使能标志 */
+	uint8_t notify_flag;       /* FIFO 通知策略（start/stop） */
+	bool notify_start;         /* 是否已发过 start 通知 */
+	bool fifo_write;           /* 本事务是否有写入 FIFO */
 };
 
 struct swmbx_soft_ctx {
-	uint8_t regs[PFR_MBX_REG_SPACE];
-	uint8_t mbx_en;
-	struct swmbx_node node[SWMBX_DEV_COUNT][SWMBX_NODE_COUNT];
-	struct swmbx_fifo_data fifo[SWMBX_FIFO_COUNT];
-	bool mbx_fifo_execute[SWMBX_DEV_COUNT];
-	uint8_t mbx_fifo_addr[SWMBX_DEV_COUNT];
-	uint8_t mbx_fifo_idx[SWMBX_DEV_COUNT];
+	uint8_t regs[PFR_MBX_REG_SPACE];                        /* mailbox 寄存器镜像空间 */
+	uint8_t mbx_en;                                         /* 全局行为开关位（FIFO/NOTIFY/PROTECT） */
+	struct swmbx_node node[SWMBX_DEV_COUNT][SWMBX_NODE_COUNT];  /* 各端口各地址策略表 */
+	struct swmbx_fifo_data fifo[SWMBX_FIFO_COUNT];         /* FIFO 通道配置与运行态 */
+	bool mbx_fifo_execute[SWMBX_DEV_COUNT];                /* 当前端口事务是否命中 FIFO */
+	uint8_t mbx_fifo_addr[SWMBX_DEV_COUNT];                /* 当前端口命中的 FIFO 地址 */
+	uint8_t mbx_fifo_idx[SWMBX_DEV_COUNT];                 /* 当前端口命中的 FIFO 索引 */
 };
 
 static struct swmbx_soft_ctx g_swmbx;

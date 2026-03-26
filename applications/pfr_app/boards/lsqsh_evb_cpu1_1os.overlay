@@ -58,16 +58,32 @@
 
 / {
 	aliases {
-		pfrmbx = &pfr_mailbox;
+		pfrmbx0 = &pfr_mailbox0;
+		pfrmbx1 = &pfr_mailbox1;
 	};
 };
 
-/* 软 mailbox 从机：父总线为 i2c5（SoC 上多为 PJ10=SCL、PJ11=SDA，以合并后 zephyr.dts 为准） */
+/* 软 mailbox 从机：pfr_mailbox0 挂在 i2c5，pfr_mailbox1 挂在 i2c6 */
 &i2c5 {
 	status = "okay";
 
-	pfr_mailbox: pfr-mailbox@40 {
+	pfr_mailbox0: pfr-mailbox@40 {
 		compatible = "linkedsemi,pfr-mailbox-soft";
 		reg = <0x40>;
-	};
+		size = <256>;
+		port = <0>;
+		status = "okay";
+	    };
+};
+
+&i2c6 {
+	status = "okay";
+
+	pfr_mailbox1: pfr-mailbox@48 {
+		compatible = "linkedsemi,pfr-mailbox-soft";
+		reg = <0x48>;
+		size = <256>;
+		port = <1>;
+		status = "okay";
+	    };
 };
