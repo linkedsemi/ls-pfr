@@ -44,6 +44,9 @@
 #define WOLFSSL_ZEPHYR
 #endif
 
+/* Non-test builds rely on Zephyr's inet_addr declaration. */
+#define WOLFSSL_NO_TEST_INET_ADDR_STUB
+
 #define NO_FILESYSTEM
 
 /* Remove the automatic setting of the default I/O functions EmbedSend()
@@ -61,6 +64,10 @@
 #define TFM_TIMING_RESISTANT
 
 /* Expose direct encryption functions */
+#define HAVE_AES_ECB
+#define HAVE_AESGCM
+#define WOLFSSL_AES_SMALL_TABLES
+#define WOLFSSL_AES_COUNTER
 #define WOLFSSL_AES_DIRECT
 
 /*
@@ -72,7 +79,8 @@
  * Ideally, Kconfig could be used to configure TPM and select needed options in
  * WolfSSL.
  */
-#define WOLFSSL_SHA256
+#define WOLFSSL_SHA224
+// #define WOLFSSL_SHA256
 #define WOLFSSL_SHA384
 #define WOLFSSL_SHA512
 #define WOLFSSL_KEY_GEN

@@ -60,7 +60,8 @@ manifest:
     - name: wolfssl
       path: modules/lib/wolfssl
       url: http://10.10.20.8:8000/sw/wolfssl.git
-      revision: linkedsemi
+      # revision: linkedsemi
+      revision: 89450e806ffa6cedd4f12fbf725acd990ac38320
 
     - name: ms-tpm-20-ref
       path: modules/ms-tpm-20-ref
