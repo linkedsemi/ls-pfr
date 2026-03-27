@@ -356,9 +356,8 @@ void do_init(void *o)
 		GenerateStateMachineEvent(INIT_ROT_SECONDARY_BOOTED, NULL);
 	} else {
 		/* ABR primary booted */
-#if defined(CONFIG_PFR_SW_MAILBOX)
+		/* Enable mailbox init unconditionally for current sw mailbox test flow. */
 		InitializeSmbusMailbox();
-#endif
 		util_init_I2C();
 		util_init_I3C();
 #if defined(CONFIG_PFR_MCTP)

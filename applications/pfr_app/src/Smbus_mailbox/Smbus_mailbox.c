@@ -38,6 +38,14 @@
 
 LOG_MODULE_REGISTER(mailbox, LOG_LEVEL_INF);
 
+/*
+ * 测试版默认开启 mailbox 事件线程（k_poll + GenerateStateMachineEvent）。
+ * 不依赖完整 WAIT_FOR_DO_FULL 流程，避免牵出未移植的 Aspeed 依赖。
+ */
+#ifndef WAIT_FOR_MBX_EVENT_THREAD
+#define WAIT_FOR_MBX_EVENT_THREAD 1
+#endif
+
 #ifdef WAIT_FOR_DO_FULL
 #define SWMBX_SLAVE_BMC DEVICE_DT_NAME(DT_NODELABEL(swmbx1))
 #define SWMBX_SLAVE_CPU DEVICE_DT_NAME(DT_NODELABEL(swmbx0))
@@ -91,6 +99,17 @@ enum _pfr_timer {
 	BIOS_TIMER,
 	ME_TIMER,
 };
+
+static inline int pfr_timer_remaining_get(uint8_t timer_id)
+{
+	ARG_UNUSED(timer_id);
+	return 0;
+}
+
+static inline void pfr_stop_timer(uint8_t timer_id)
+{
+	ARG_UNUSED(timer_id);
+}
 
 void bmc_wdt_handler(uint8_t cmd)
 {
@@ -385,6 +404,7 @@ error:
 void swmbx_notifyee_main(void *a, void *b, void *c)
 {
 	struct k_poll_event events[TOTAL_MBOX_EVENT];
+	LOG_INF("mbx event thread started");
 
 	k_poll_event_init(&events[0], K_POLL_TYPE_SEM_AVAILABLE, K_POLL_MODE_NOTIFY_ONLY, &ufm_write_fifo_data_sem);
 	k_poll_event_init(&events[1], K_POLL_TYPE_SEM_AVAILABLE, K_POLL_MODE_NOTIFY_ONLY, &ufm_read_fifo_state_sem);
@@ -402,7 +422,7 @@ void swmbx_notifyee_main(void *a, void *b, void *c)
 
 	int ret, status;
 
-#ifdef WAIT_FOR_DO_FULL
+#if WAIT_FOR_DO_FULL || WAIT_FOR_MBX_EVENT_THREAD
 	while (1) {
 		ret = k_poll(events, TOTAL_MBOX_EVENT, K_FOREVER);
 
@@ -443,6 +463,7 @@ void swmbx_notifyee_main(void *a, void *b, void *c)
 			k_sem_take(events[2].sem, K_NO_WAIT);
 			data.bit8[0] = UfmCmdTriggerValue;
 			swmbx_get_msg(0, UfmCmdTriggerValue, &data.bit8[1]);
+			LOG_INF("mbx evt: PROVISION_CMD addr=0x%02x val=0x%02x", data.bit8[0], data.bit8[1]);
 
 			GenerateStateMachineEvent(PROVISION_CMD, data.ptr);
 		} else if (events[3].state == K_POLL_STATE_SEM_AVAILABLE) {
@@ -450,6 +471,8 @@ void swmbx_notifyee_main(void *a, void *b, void *c)
 			k_sem_take(events[3].sem, K_NO_WAIT);
 			data.bit8[0] = BmcUpdateIntent;
 			swmbx_get_msg(0, BmcUpdateIntent, &data.bit8[1]);
+			LOG_INF("mbx evt: UPDATE_REQUESTED(BMC) addr=0x%02x val=0x%02x", data.bit8[0],
+				data.bit8[1]);
 
 			GenerateStateMachineEvent(UPDATE_REQUESTED, data.ptr);
 		} else if (events[4].state == K_POLL_STATE_SEM_AVAILABLE) {
@@ -463,13 +486,18 @@ void swmbx_notifyee_main(void *a, void *b, void *c)
 			data.bit8[1] &= PchActiveRecoveryDynamicUpdateAtReset;
 			swmbx_write(gSwMbxDev, false, PchUpdateIntent, &data.bit8[1]);
 
-			if (data.bit8[1] & PchActiveRecoveryDynamicUpdateAtReset)
+			if (data.bit8[1] & PchActiveRecoveryDynamicUpdateAtReset) {
+				LOG_INF("mbx evt: UPDATE_REQUESTED(PCH) addr=0x%02x val=0x%02x", data.bit8[0],
+					data.bit8[1]);
 				GenerateStateMachineEvent(UPDATE_REQUESTED, data.ptr);
+			}
 		} else if (events[5].state == K_POLL_STATE_SEM_AVAILABLE) {
 			/* BMC Checkpoint */
 			k_sem_take(events[5].sem, K_NO_WAIT);
 			data.bit8[0] = BmcCheckpoint;
 			swmbx_get_msg(0, BmcCheckpoint, &data.bit8[1]);
+			LOG_INF("mbx evt: WDT_CHECKPOINT(BMC) addr=0x%02x val=0x%02x", data.bit8[0],
+				data.bit8[1]);
 
 			GenerateStateMachineEvent(WDT_CHECKPOINT, data.ptr);
 		} else if (events[6].state == K_POLL_STATE_SEM_AVAILABLE) {
@@ -477,6 +505,8 @@ void swmbx_notifyee_main(void *a, void *b, void *c)
 			k_sem_take(events[6].sem, K_NO_WAIT);
 			data.bit8[0] = AcmCheckpoint;
 			swmbx_get_msg(0, AcmCheckpoint, &data.bit8[1]);
+			LOG_INF("mbx evt: WDT_CHECKPOINT(ACM) addr=0x%02x val=0x%02x", data.bit8[0],
+				data.bit8[1]);
 
 			GenerateStateMachineEvent(WDT_CHECKPOINT, data.ptr);
 		} else if (events[7].state == K_POLL_STATE_SEM_AVAILABLE) {
@@ -484,6 +514,8 @@ void swmbx_notifyee_main(void *a, void *b, void *c)
 			k_sem_take(events[7].sem, K_NO_WAIT);
 			data.bit8[0] = BiosCheckpoint;
 			swmbx_get_msg(0, BiosCheckpoint, &data.bit8[1]);
+			LOG_INF("mbx evt: WDT_CHECKPOINT(BIOS) addr=0x%02x val=0x%02x", data.bit8[0],
+				data.bit8[1]);
 
 			GenerateStateMachineEvent(WDT_CHECKPOINT, data.ptr);
 		}
@@ -551,15 +583,20 @@ void swmbx_notifyee_main(void *a, void *b, void *c)
 void InitializeSoftwareMailbox(void)
 {
 	/* Top level mailbox device driver */
-#ifdef WAIT_FOR_DO_FULL
+#if WAIT_FOR_DO_FULL || WAIT_FOR_MBX_EVENT_THREAD
 	const struct device *swmbx_dev = NULL;
 
 	int status;
 
 	swmbx_dev = device_get_binding("swmbx-ctrl");
 	if (swmbx_dev == NULL) {
+#if WAIT_FOR_MBX_EVENT_THREAD && !WAIT_FOR_DO_FULL
+		LOG_WRN("%s: fail to bind %s, continue with swmbx_soft test mode", __func__,
+			"SWMBX");
+#else
 		LOG_ERR("%s: fail to bind %s", __func__, "SWMBX");
 		return;
+#endif
 	}
 	gSwMbxDev = swmbx_dev;
 
@@ -579,6 +616,7 @@ void InitializeSoftwareMailbox(void)
 			SWMBX_READ_FIFO_SIZE, SWMBX_FIFO_NOTIFY_STOP, true);
 
 	set_secure_connection_state(false);
+#if WAIT_FOR_DO_FULL
 	/* Register slave device to bus device */
 	const struct device *dev = NULL;
 
@@ -590,6 +628,7 @@ void InitializeSoftwareMailbox(void)
 	dev = device_get_binding(SWMBX_SLAVE_CPU);
 	if (dev)
 		i2c_target_driver_register(dev);
+#endif
 #endif
 
 	k_tid_t swmbx_tid = k_thread_create(
