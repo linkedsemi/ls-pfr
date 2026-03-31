@@ -713,8 +713,6 @@ void handle_image_verification(void *o)
 
 	byte provision_state = GetUfmStatusValue();
 
-	/* WAIT_FOR_PROVISIONED 因为配置需要bmc作为i2c主机配合，所以目前默认配置完成， */
-	provision_state |= UFM_PROVISIONED;
 	LOG_INF("provision_state: %x", provision_state);
 	if (!(provision_state & UFM_PROVISIONED)) {
 		// Unprovisioned, populate INIT_UNPROVISIONED event will enter UNPROVISIONED state
@@ -933,7 +931,6 @@ exit:
 
 void handle_recovery(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	struct smf_context *state = (struct smf_context *)o;
 	struct event_context *evt_ctx = state->event_ctx;
 	union aspeed_event_data data;
@@ -1091,22 +1088,13 @@ void handle_recovery(void *o)
 		GenerateStateMachineEvent(RECOVERY_DONE, data.ptr);
 	else
 		GenerateStateMachineEvent(RECOVERY_FAILED, NULL);
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: handle_recovery");
-#endif
 }
 
 void do_recovery(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	LOG_DBG("Start");
 	handle_recovery(o);
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: do_recovery");
-#endif
 }
 
 void do_rot_recovery(void *o)
@@ -1153,7 +1141,6 @@ void do_rot_recovery(void *o)
 
 void enter_tzero(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	LOG_DBG("Start");
 	SetPlatformState(ENTER_T0);
 #if defined(CONFIG_PFR_MCTP_I3C)
@@ -1241,6 +1228,7 @@ void enter_tzero(void *o)
 		}
 
 		/* Releasing I2C Filter */
+#if WAIT_FOR_DO_FULL
 		const struct device *dev = NULL;
 		if ((dev = device_get_binding("i2cfilter0")) != NULL) {
 			ast_i2c_filter_init(dev);
@@ -1271,6 +1259,7 @@ void enter_tzero(void *o)
 			ast_i2c_filter_en(dev, true, false, false, false);
 			LOG_INF("Bypass %s", dev->name);
 		}
+#endif
 
 #if defined(CONFIG_INTEL_PFR_CPLD_UPDATE)
 		intel_rsu_unhide_rsu();
@@ -1287,27 +1276,20 @@ void enter_tzero(void *o)
 	}
 
 enter_tzero_end:
+	dump_spif_rules_for_all_instances();
 	power_btn(true);
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: enter_tzero");
-#endif
 }
 
 void exit_tzero(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	ARG_UNUSED(o);
 	LOG_DBG("Start");
 	/* Disarm reset monitor */
 	bmc_reset_monitor_remove();
 	platform_monitor_remove();
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: exit_tzero");
-#endif
+
 }
 
 extern struct device *gSwMbxDev;
@@ -2186,44 +2168,32 @@ void do_seamless_verify(void *o)
 
 void enter_lockdown(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	ARG_UNUSED(o);
 	LOG_DBG("Start");
 	BMCBootHold();
 	PCHBootHold();
 	SetPlatformState(LOCKDOWN_ON_AUTH_FAIL);
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: enter_lockdown");
-#endif
 }
 
 void do_lockdown(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	ARG_UNUSED(o);
 	LOG_DBG("Start");
-	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: do_lockdown");
-#endif
+	LOG_DBG("End\r\n\r\n\r\n");
+	/* WAIT_FOR_DO_FULL: do nothing */
+	enter_tzero(o);
 }
 
 void do_reboot(void *o)
 {
-#if WAIT_FOR_DO_FULL
+
 	ARG_UNUSED(o);
 	LOG_DBG("Start");
 	LOG_PANIC();
 	pfr_cpld_update_reboot();
 	/* Should never reach here? */
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: do_reboot");
-#endif
 }
 
 static const struct smf_state state_table[] = {

@@ -19,7 +19,7 @@
 #include "Smbus_mailbox/Smbus_mailbox.h"
 #include "intel_pfr_svn.h"
 
-LOG_MODULE_REGISTER(intel_pfr_pfm_manifest, LOG_LEVEL_INF);
+LOG_MODULE_REGISTER(intel_pfr_pfm_manifest, LOG_LEVEL_WRN);
 
 bool validate_region_data(struct pfr_manifest *pfr_manifest, uint32_t address)
 {

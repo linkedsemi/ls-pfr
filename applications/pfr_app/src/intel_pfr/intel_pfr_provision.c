@@ -61,9 +61,9 @@ int verify_root_key_hash(struct pfr_manifest *manifest, uint8_t *pubkey_x, uint8
 
 	if (memcmp(sha_buffer, ufm_sha_data, digest_length)) {
 		LOG_ERR("Block1 Root Entry: hash not matched");
-		// LOG_HEXDUMP_INF(root_public_key, digest_length * 2, "Public key:");
-		// LOG_HEXDUMP_INF(sha_buffer, digest_length, "Calculated hash:");
-		// LOG_HEXDUMP_INF(ufm_sha_data, digest_length, "Expected hash:");
+		LOG_HEXDUMP_INF(root_public_key, digest_length * 2, "Public key:");
+		LOG_HEXDUMP_INF(sha_buffer, digest_length, "Calculated hash:");
+		LOG_HEXDUMP_INF(ufm_sha_data, digest_length, "Expected hash:");
 		return Failure;
 	}
 
@@ -125,7 +125,6 @@ int verify_root_key_entry(struct pfr_manifest *manifest, PFR_AUTHENTICATION_BLOC
 		LOG_ERR("Block1 Root Entry: Magic/Tag not matched, %x", block1_buffer->RootEntry.Tag);
 		return Failure;
 	}
-	LOG_INF("block1_buffer->RootEntry.Tag = %x", block1_buffer->RootEntry.Tag);
 	// Update root key entry curve type to validate csk/b0 entry
 	if (block1_buffer->RootEntry.PubCurveMagic == PUBLIC_SECP256_TAG)
 		manifest->hash_curve = secp256r1;

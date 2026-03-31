@@ -178,7 +178,6 @@ int BMCBootRelease(void)
 
 
 	dev_m = device_get_binding(BMC_SPI_MONITOR);
-	linkedsemi_spi_filter_cold_reset(dev_m);
 	/* config spi monitor as monitor mode */
 	switch_spim_mux(BMC_SPI_MONITOR, SPIM_EXT_MUX_BMC_PCH);
 #if defined(CONFIG_BMC_DUAL_FLASH)
@@ -191,7 +190,6 @@ int BMCBootRelease(void)
 	}
 
 	dev_m = device_get_binding(BMC_SPI_MONITOR_2);
-	linkedsemi_spi_filter_cold_reset(dev_m);
 	/* config spi monitor as monitor mode */
 	switch_spim_mux(BMC_SPI_MONITOR_2, SPIM_EXT_MUX_BMC_PCH);
 #endif
@@ -202,6 +200,7 @@ int BMCBootRelease(void)
 
 	bmc_extrst_enable_ctrl(false);
 	LOG_INF("release BMC");
+
 	return 0;
 }
 
@@ -220,10 +219,8 @@ int PCHBootRelease(void)
 	}
 
 	dev_m = device_get_binding(PCH_SPI_MONITOR);
-	linkedsemi_spi_filter_cold_reset(dev_m);
 	/* config spi monitor as monitor mode */
 	switch_spim_mux(PCH_SPI_MONITOR, SPIM_EXT_MUX_BMC_PCH);
-
 
 #if defined(CONFIG_CPU_DUAL_FLASH)
 	flash_dev = device_get_binding("spi2@1");
@@ -235,7 +232,6 @@ int PCHBootRelease(void)
 	}
 
 	dev_m = device_get_binding(PCH_SPI_MONITOR_2);
-	linkedsemi_spi_filter_cold_reset(dev_m);
 	/* config spi monitor as monitor mode */
 	switch_spim_mux(PCH_SPI_MONITOR_2, SPIM_EXT_MUX_BMC_PCH);
 #endif
@@ -303,6 +299,8 @@ int switch_spim_mux(const char *dev_name, enum spim_ext_mux_sel mux_sel)
 	}
 	if (mux_sel == SPIM_EXT_MUX_BMC_PCH) {
 		spif_switch_to_filter(dev);
+		spif_operation_mode_config(dev, true);
+		spif_passthrough_analog_mux_enable(dev, true);
 	} else {
 		spif_switch_to_master(dev);
 	}

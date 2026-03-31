@@ -23,7 +23,7 @@
 #include "Smbus_mailbox/Smbus_mailbox.h"
 #include "zephyr/kernel.h"
 
-LOG_MODULE_REGISTER(pfr_intel_pfr_verification, LOG_LEVEL_INF);
+LOG_MODULE_REGISTER(pfr_intel_pfr_verification, LOG_LEVEL_WRN);
 
 #if defined(CONFIG_PIT_PROTECTION)
 int intel_pfr_pit_level1_verify(void)
@@ -658,11 +658,10 @@ int intel_block1_verify(struct pfr_manifest *manifest)
 	}
 
 	status = verify_root_key_entry(manifest, block1_buffer);
-	/* WAIT_FOR_FULL_PFR 暂时注释掉,因为测试需要，所以需要暂时注释掉 */
-	// if (status != Success) {
-	// 	LOG_ERR("Block1 Root Entry: Validation failed");
-	// 	return Failure;
-	// }
+	if (status != Success) {
+		LOG_ERR("Block1 Root Entry: Validation failed");
+		return Failure;
+	}
 
 	LOG_INF("Block1 Root Entry: Validation success\r\n");
 

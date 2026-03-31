@@ -286,7 +286,6 @@ int bmc_pch_flash_read(uint8_t device_id, uint32_t address, uint32_t data_length
 #else
 	ret = flash_read(flash_dev, address, data, data_length);
 #endif
-	LOG_INF("flash_read ret = %d, address = 0x%x, data_length = 0x%x\r\n", ret, address, data_length);
 	return ret;
 }
 
@@ -340,8 +339,8 @@ int bmc_pch_flash_write(uint8_t device_id, uint32_t address, uint32_t data_lengt
 	} else {
 		if (k_mutex_lock(&flash_rw_mutex, K_MSEC(1000)))
 			return -1;
+		memcpy(flash_rw_buf, data, data_length);
 		ret = flash_write(flash_dev, address, flash_rw_buf, data_length);
-		memcpy(data, flash_rw_buf, data_length);
 		k_mutex_unlock(&flash_rw_mutex);
 	}
 #else
@@ -371,8 +370,8 @@ int rot_flash_write(uint8_t device_id, uint32_t address, uint32_t data_length, u
 	} else {
 		if (k_mutex_lock(&flash_rw_mutex, K_MSEC(1000)))
 			return -1;
+		memcpy(flash_rw_buf, data, data_length);
 		ret = flash_area_write(fa, address, flash_rw_buf, data_length);
-		memcpy(data, flash_rw_buf, data_length);
 		k_mutex_unlock(&flash_rw_mutex);
 	}
 #else
@@ -412,15 +411,13 @@ int bmc_pch_flash_erase(uint8_t device_id, uint32_t address, uint32_t size, bool
 int rot_flash_erase(uint8_t device_id, uint32_t address, uint32_t size, bool sector_erase)
 {
 	const struct flash_area *fa;
-	const struct device *flash_dev;
 	int ret = 0;
 
 	ret = get_rot_region(device_id, &fa);
 	if (ret)
 		return ret;
 
-	flash_dev = fa->fa_dev;
-	if (!flash_dev)
+	if (!fa->fa_dev)
 		return -1;
 
 	if (address + size > fa->fa_size) {
@@ -431,17 +428,12 @@ int rot_flash_erase(uint8_t device_id, uint32_t address, uint32_t size, bool sec
 	if (sector_erase) {
 		if (size % SECTOR_SIZE)
 			return -1;
-		ret = spi_nor_erase_by_cmd(flash_dev, fa->fa_off + address, size,
-				MIDLEY_FLASH_CMD_4K_ERASE);
 	} else {
 		if (size % BLOCK_SIZE)
 			return -1;
-		ret = spi_nor_erase_by_cmd(flash_dev, fa->fa_off + address, size,
-				MIDLEY_FLASH_CMD_BLOCK_ERASE);
 	}
 
-
-	return ret;
+	return flash_area_erase(fa, address, size);
 }
 
 int bmc_pch_get_flash_size(uint8_t device_id)

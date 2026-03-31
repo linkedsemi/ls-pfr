@@ -137,6 +137,10 @@ void spim_irq_init(void)
 			LOG_ERR("Cannot get device, %s, skipped.", spim_dev_names[i]);
 			continue;
 		}
+		linkedsemi_spi_filter_cold_reset(spim_devs[i]);
+		spif_memset_addr_whitelist(spim_devs[i], 1);
+		spim_dump_rw_addr_privilege_table(spim_devs[i]);
+		spif_flash_size_set(spim_devs[i], MB(32));
 		log_ctrls[i].dev = spim_devs[i];
 		k_work_init(&log_ctrls[i].log_work, demo_spim_log_work);
 		spim_isr_callback_install(spim_devs[i], demo_spim_isr_callback);
