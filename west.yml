@@ -9,13 +9,13 @@ manifest:
 
   # data : 2024-06-11
   remotes:
-    - name: zephyr-openbmc
-      url-base: http://10.10.20.8:8000/zephyr-openbmc
+    - name: linkedsemi_zephyr
+      url-base: http://10.10.20.8:8000/sw
 
   projects:
     # Zephyr RTOS
     - name: zephyr
-      url: http://10.10.20.8:8000/sw/zephyr
+      remote: linkedsemi_zephyr
       # revision: linkedsemi
       revision: 9b68c64000ebcf7eb817ef673fb1ba487df82ba3
       import:
@@ -25,7 +25,7 @@ manifest:
 
     # LinkedSemi SoC HAL
     - name: ls_sdk
-      url: http://10.10.20.8:8000/sw/ls_sdk
+      remote: linkedsemi_zephyr
       # revision: qsh
       revision: f9702a0e4d783905bea7f2407a4a1f1ecdb43504
       path: modules/hal/linkedsemi
@@ -34,18 +34,18 @@ manifest:
 
     # mbedTLS
     - name: mbedtls
-      url: http://10.10.20.8:8000/sw/mbedtls
-      revision: 2557565462470c5c040c2be91cb6caa2c962126c
+      remote: linkedsemi_zephyr
+      revision: e7bc3febf6f555787398e72696e140b63bf8bea6
       path: modules/crypto/mbedtls
       groups:
         - crypto
 
     # wolfSSL
-    - name: wolfssl
-      url: http://10.10.20.8:8000/sw/wolfssl
-      # revision: linkedsemi
-      revision: c34e6ab8d9515dc9791da7829e725d1ae1f7e1c6
-      path: modules/lib/wolfssl
+    # - name: wolfssl
+    #   remote: zephyr-openbmc
+    #   # revision: linkedsemi
+    #   revision: 9def566ec2d85d8aa59cfa9c18b22f9b16ab0ee3
+    #   path: modules/lib/wolfssl
 
     # - name: wolfssh
     #   remote: zephyr-openbmc
@@ -56,3 +56,14 @@ manifest:
       # revision: master
       revision: 0679486bf529c942613bc3447a725fb956cb059e
       path: modules/lib/zephyr_pfr_tpm
+
+    - name: wolfssl
+      path: modules/lib/wolfssl
+      url: http://10.10.20.8:8000/sw/wolfssl.git
+      # revision: linkedsemi
+      revision: 89450e806ffa6cedd4f12fbf725acd990ac38320
+
+    - name: ms-tpm-20-ref
+      path: modules/ms-tpm-20-ref
+      url: https://github.com/Dasharo/ms-tpm-20-ref.git 
+      revision: 5878ec1e26bace3960d62468f4740d1c08394f1c
