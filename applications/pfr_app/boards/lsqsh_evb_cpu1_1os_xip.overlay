@@ -1,0 +1,98 @@
+/*
+ * PFR app overlay for lsqsh_evb_cpu1_1os_xip
+ * 覆盖板级 qspi1 分区为 PFR 分区布局（active/recovery/state 等）
+ * 先删除板级默认分区并重建 PFR 分区，保持与 1os overlay 一致
+ */
+
+&qspi1 {
+	/delete-property/ addr4b;
+
+	flash1_partitions: partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		active_partition: partition@500000 {
+			label = "active";
+			reg = <0x500000 DT_SIZE_K(384)>;
+			attr = <(PMP_R | PMP_W)>;
+		};
+
+		recovery_partition: partition@560000 {
+			label = "recovery";
+			reg = <0x560000 DT_SIZE_K(384)>;
+			attr = <(PMP_R | PMP_W)>;
+		};
+
+		state_partition: partition@5c0000 {
+			label = "state";
+			reg = <0x5c0000 DT_SIZE_K(64)>;
+			attr = <(PMP_R | PMP_W)>;
+		};
+
+		intel_state_partition: partition@5d0000 {
+			label = "intel_state";
+			reg = <0x5d0000 DT_SIZE_K(64)>;
+			attr = <(PMP_R | PMP_W)>;
+		};
+
+		key_partition: partition@5e0000 {
+			label = "key";
+			reg = <0x5e0000 DT_SIZE_K(64)>;
+			attr = <(PMP_R | PMP_W)>;
+		};
+
+		afm_act_1_partition: partition@5f0000 {
+			label = "afm_act_1";
+			reg = <0x5f0000 DT_SIZE_K(64)>;
+			attr = <(PMP_R | PMP_W)>;
+		};
+	};
+};
+
+&chosen {
+	zephyr,flash = &flash_xip_partition;
+};
+
+&flash_xip_partition {
+	compatible = "soc-nv-flash";
+	reg = <0x8010100 DT_SIZE_M(12)>;
+	erase-block-size = <4096>;
+	write-block-size = <4>;
+};
+
+&flash1 {
+	reg = <0x8000000 DT_SIZE_M(32)>;
+};
+
+/ {
+	aliases {
+		pfrmbx0 = &pfr_mailbox0;
+		pfrmbx1 = &pfr_mailbox1;
+	};
+};
+
+/* 软 mailbox 从机：pfr_mailbox0 挂在 i2c5，pfr_mailbox1 挂在 i2c6 */
+&i2c5 {
+	status = "okay";
+
+	pfr_mailbox0: pfr-mailbox@40 {
+		compatible = "linkedsemi,pfr-mailbox-soft";
+		reg = <0x40>;
+		size = <256>;
+		port = <0>;
+		status = "okay";
+	};
+};
+
+&i2c6 {
+	status = "okay";
+
+	pfr_mailbox1: pfr-mailbox@48 {
+		compatible = "linkedsemi,pfr-mailbox-soft";
+		reg = <0x48>;
+		size = <256>;
+		port = <1>;
+		status = "okay";
+	};
+};
