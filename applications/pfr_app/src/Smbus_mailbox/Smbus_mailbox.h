@@ -16,121 +16,121 @@
 #pragma pack(1)
 
 typedef enum _SMBUS_MAILBOX_RF_ADDRESS_READONLY {
-	CpldIdentifier = 0x00,
-	CpldReleaseVersion = 0x01,
-	CpldRotSvn = 0x02,
-	PlatformState = 0x03,
-	RecoveryCount = 0x04,
-	LastRecoveryReason = 0x05,
-	PanicEventCount = 0x06,
-	LastPanicReason = 0x07,
-	MajorErrorCode = 0x08,
-	MinorErrorCode = 0x09,
-	UfmStatusValue = 0x0a,
-	UfmCommand = 0x0b,
-	UfmCmdTriggerValue = 0x0c,
-	UfmWriteFIFO = 0x0d,
-	UfmReadFIFO = 0x0e,
-	MCTPWriteFIFO = 0x0f,
-	AcmCheckpoint = 0x10,
-	BiosCheckpoint = 0x11,
-	PchUpdateIntent = 0x12,
-	BmcUpdateIntent = 0x13,
-	PchPfmActiveSvn = 0x14,
-	PchPfmActiveMajorVersion = 0x15,
-	PchPfmActiveMinorVersion = 0x16,
-	BmcPfmActiveSvn = 0x17,
-	BmcPfmActiveMajorVersion = 0x18,
-	BmcPfmActiveMinorVersion = 0x19,
-	PchPfmRecoverSvn = 0x1a,
-	PchPfmRecoverMajorVersion = 0x1b,
-	PchPfmRecoverMinorVersion = 0x1c,
-	BmcPfmRecoverSvn = 0x1d,
-	BmcPfmRecoverMajorVersion = 0x1e,
-	BmcPfmRecoverMinorVersion = 0x1f,
-	CpldFPGARoTHash = 0x20, /* 0x20 - 0x5f */
-	BmcCheckpoint = 0x60,
-	PchUpdateIntent2        = 0x61,
-	BmcUpdateIntent2        = 0x62,
-	UfmSmbusOwnership       = 0x63,
+	CpldIdentifier              = 0x00,  /* CPLD 标识 */
+	CpldReleaseVersion          = 0x01,  /* CPLD 发布版本 */
+	CpldRotSvn                  = 0x02,  /* RoT SVN */
+	PlatformState               = 0x03,  /* 平台状态 */
+	RecoveryCount               = 0x04,  /* 恢复计数 */
+	LastRecoveryReason          = 0x05,  /* 最近一次恢复原因 */
+	PanicEventCount             = 0x06,  /* panic 计数 */
+	LastPanicReason             = 0x07,  /* 最近一次 panic 原因 */
+	MajorErrorCode              = 0x08,  /* 主错误码 */
+	MinorErrorCode              = 0x09,  /* 次错误码 */
+	UfmStatusValue              = 0x0a,  /* UFM 状态值 */
+	UfmCommand                  = 0x0b,  /* UFM 命令 */
+	UfmCmdTriggerValue          = 0x0c,  /* UFM 命令触发 */
+	UfmWriteFIFO                = 0x0d,  /* UFM 写 FIFO */
+	UfmReadFIFO                 = 0x0e,  /* UFM 读 FIFO */
+	MCTPWriteFIFO               = 0x0f,  /* MCTP 写 FIFO */
+	AcmCheckpoint               = 0x10,  /* ACM 检查点 */
+	BiosCheckpoint              = 0x11,  /* BIOS 检查点 */
+	PchUpdateIntent             = 0x12,  /* PCH 更新意图 */
+	BmcUpdateIntent             = 0x13,  /* BMC 更新意图 */
+	PchPfmActiveSvn             = 0x14,  /* PCH Active PFM SVN */
+	PchPfmActiveMajorVersion    = 0x15,  /* PCH Active PFM 主版本 */
+	PchPfmActiveMinorVersion    = 0x16,  /* PCH Active PFM 次版本 */
+	BmcPfmActiveSvn             = 0x17,  /* BMC Active PFM SVN */
+	BmcPfmActiveMajorVersion    = 0x18,  /* BMC Active PFM 主版本 */
+	BmcPfmActiveMinorVersion    = 0x19,  /* BMC Active PFM 次版本 */
+	PchPfmRecoverSvn            = 0x1a,  /* PCH Recovery PFM SVN */
+	PchPfmRecoverMajorVersion   = 0x1b,  /* PCH Recovery PFM 主版本 */
+	PchPfmRecoverMinorVersion   = 0x1c,  /* PCH Recovery PFM 次版本 */
+	BmcPfmRecoverSvn            = 0x1d,  /* BMC Recovery PFM SVN */
+	BmcPfmRecoverMajorVersion   = 0x1e,  /* BMC Recovery PFM 主版本 */
+	BmcPfmRecoverMinorVersion   = 0x1f,  /* BMC Recovery PFM 次版本 */
+	CpldFPGARoTHash             = 0x20,  /* CPLD RoT Hash 起始地址（0x20 - 0x5f） */
+	BmcCheckpoint               = 0x60,  /* BMC 检查点 */
+	PchUpdateIntent2            = 0x61,  /* PCH 更新意图 2 */
+	BmcUpdateIntent2            = 0x62,  /* BMC 更新意图 2 */
+	UfmSmbusOwnership           = 0x63,  /* UFM SMBus 所有权 */
 #if defined(CONFIG_PFR_SPDM_ATTESTATION)
-	AfmActiveSvn            = 0x74,
-	AfmActiveMajorVersion   = 0x75,
-	AfmActiveMinorVersion   = 0x76,
-	AfmRecoverSvn           = 0x77,
-	AfmRecoverMajorVersion  = 0x78,
-	AfmRecoverMinorVersion  = 0x79,
-	ProvisionStatus2        = 0x7a,
+	AfmActiveSvn                = 0x74,  /* AFM Active SVN */
+	AfmActiveMajorVersion       = 0x75,  /* AFM Active 主版本 */
+	AfmActiveMinorVersion       = 0x76,  /* AFM Active 次版本 */
+	AfmRecoverSvn               = 0x77,  /* AFM Recovery SVN */
+	AfmRecoverMajorVersion      = 0x78,  /* AFM Recovery 主版本 */
+	AfmRecoverMinorVersion      = 0x79,  /* AFM Recovery 次版本 */
+	ProvisionStatus2            = 0x7a,  /* Provision 状态 2 */
 #endif
 #if defined(CONFIG_INTEL_PFR_CPLD_UPDATE)
-	IntelCpldActiveSvn          = 0x7b,
-	IntelCpldActiveMajorVersion = 0x7c,
-	IntelCpldActiveMinorVersion = 0x7d,
+	IntelCpldActiveSvn          = 0x7b,  /* Intel CPLD Active SVN */
+	IntelCpldActiveMajorVersion = 0x7c,  /* Intel CPLD Active 主版本 */
+	IntelCpldActiveMinorVersion = 0x7d,  /* Intel CPLD Active 次版本 */
 #endif
-	PfrActivityInfo1        = 0x7e,
-	PfrActivityInfo2        = 0x7f,
-	AcmBiosScratchPad       = 0x80,
-	BmcResetCommunication   = 0xc0,
-	BmcScratchPad           = 0xc1,
+	PfrActivityInfo1            = 0x7e,  /* PFR 活动信息 1 */
+	PfrActivityInfo2            = 0x7f,  /* PFR 活动信息 2 */
+	AcmBiosScratchPad           = 0x80,  /* ACM/BIOS ScratchPad 起始 */
+	BmcResetCommunication       = 0xc0,  /* BMC 通信复位请求 */
+	BmcScratchPad               = 0xc1,  /* BMC ScratchPad */
 } SMBUS_MAILBOX_RF_ADDRESS;
 
 typedef enum _EXECUTION_CHECKPOINT {
-	ExecutionBlockStrat = 0x01,
-	NextExeBlockAuthenticationPass,
-	NextExeBlockAuthenticationFail,
-	ExitingPlatformManufacturerAuthority,
-	StartExternalExecutionBlock,
-	ReturnedFromExternalExecutionBlock,
-	PausingExecutionBlock,
-	ResumedExecutionBlock,
-	CompletingExecutionBlock,
-	EnteredManagementMode,
-	LeavingManagementMode,
-	ReadyToBootOS = 0x80
+	ExecutionBlockStrat                 = 0x01,  /* 执行块开始 */
+	NextExeBlockAuthenticationPass,              /* 下一个执行块认证通过 */
+	NextExeBlockAuthenticationFail,              /* 下一个执行块认证失败 */
+	ExitingPlatformManufacturerAuthority,        /* 退出平台厂商授权阶段 */
+	StartExternalExecutionBlock,                 /* 开始外部执行块 */
+	ReturnedFromExternalExecutionBlock,          /* 从外部执行块返回 */
+	PausingExecutionBlock,                       /* 执行块暂停 */
+	ResumedExecutionBlock,                       /* 执行块恢复 */
+	CompletingExecutionBlock,                    /* 执行块完成 */
+	EnteredManagementMode,                       /* 进入管理模式 */
+	LeavingManagementMode,                       /* 离开管理模式 */
+	ReadyToBootOS                       = 0x80   /* 准备引导 OS */
 } EXECUTION_CHECKPOINT;
 
 typedef enum _UPDATE_INTENT {
-	PchActiveUpdate                         = 0x01,
-	PchRecoveryUpdate,
-	PchActiveAndRecoveryUpdate,
-	HROTActiveUpdate,
-	BmcActiveUpdate                         = 0x08,
-	BmcRecoveryUpdate                       = 0x10,
-	HROTRecoveryUpdate                      = 0x20,
-	DynamicUpdate                           = 0x40,
-	UpdateAtReset                           = 0x80,
-	PchActiveAndRecoveryUpdateAtReset       = 0x83,
-	PchActiveDynamicUpdate                  = 0x41,
-	PchActiveAndDynamicUpdateAtReset        = 0xc1,
-	PchActiveRecoveryDynamicUpdateAtReset   = 0xc3,
-	HROTActiveAndRecoveryUpdate             = 0x24,
-	BmcActiveAndRecoveryUpdate              = 0x18,
-	PchActiveAndBmcActiveUpdate             = 0x09,
-	PchRecoveryAndBmcRecvoeryUpdate         = 0x12,
-	PchFwAndBmcFwUpdate                     = 0x1B,
-	PchBmcHROTActiveAndRecoveryUpdate       = 0x3f,
-	BmcActiveAndDynamicUpdate               = 0x48,
-	ExceptBmcActiveUpdate                   = 0x37,
-	ExceptPchActiveUpdate                   = 0x3E,
+	PchActiveUpdate                       = 0x01,  /* PCH Active 更新 */
+	PchRecoveryUpdate,                              /* PCH Recovery 更新 */
+	PchActiveAndRecoveryUpdate,                     /* PCH Active + Recovery 更新 */
+	HROTActiveUpdate,                               /* HROT Active 更新 */
+	BmcActiveUpdate                       = 0x08,  /* BMC Active 更新 */
+	BmcRecoveryUpdate                     = 0x10,  /* BMC Recovery 更新 */
+	HROTRecoveryUpdate                    = 0x20,  /* HROT Recovery 更新 */
+	DynamicUpdate                         = 0x40,  /* 动态更新 */
+	UpdateAtReset                         = 0x80,  /* 复位时更新 */
+	PchActiveAndRecoveryUpdateAtReset     = 0x83,  /* PCH Active+Recovery@Reset */
+	PchActiveDynamicUpdate                = 0x41,  /* PCH Active + 动态更新 */
+	PchActiveAndDynamicUpdateAtReset      = 0xc1,  /* PCH Active+动态@Reset */
+	PchActiveRecoveryDynamicUpdateAtReset = 0xc3,  /* PCH Active+Recovery+动态@Reset */
+	HROTActiveAndRecoveryUpdate           = 0x24,  /* HROT Active + Recovery 更新 */
+	BmcActiveAndRecoveryUpdate            = 0x18,  /* BMC Active + Recovery 更新 */
+	PchActiveAndBmcActiveUpdate           = 0x09,  /* PCH Active + BMC Active 更新 */
+	PchRecoveryAndBmcRecvoeryUpdate       = 0x12,  /* PCH Recovery + BMC Recovery 更新 */
+	PchFwAndBmcFwUpdate                   = 0x1B,  /* PCH FW + BMC FW 更新 */
+	PchBmcHROTActiveAndRecoveryUpdate     = 0x3f,  /* PCH/BMC/HROT 全量更新 */
+	BmcActiveAndDynamicUpdate             = 0x48,  /* BMC Active + 动态更新 */
+	ExceptBmcActiveUpdate                 = 0x37,  /* 除 BMC Active 外更新 */
+	ExceptPchActiveUpdate                 = 0x3E,  /* 除 PCH Active 外更新 */
 } UPDATE_INTENT;
 
 typedef enum _UPDATE_INTENT_2 {
-	SeamlessUpdate                          = 0x01,
-	AfmActiveUpdate                         = 0x02,
-	AfmRecoveryUpdate                       = 0x04,
-	AfmActiveAndRecoveryUpdate              = 0x06,
-	AfmActiveAddToUpdate                    = 0x08,
-	CPLDUpdate                              = 0x10,
-	SeamlessUpdateAck                       = 0x80,
+	SeamlessUpdate              = 0x01,  /* 无缝更新请求 */
+	AfmActiveUpdate             = 0x02,  /* AFM Active 更新 */
+	AfmRecoveryUpdate           = 0x04,  /* AFM Recovery 更新 */
+	AfmActiveAndRecoveryUpdate  = 0x06,  /* AFM Active + Recovery 更新 */
+	AfmActiveAddToUpdate        = 0x08,  /* 将 AFM Active 加入更新集合 */
+	CPLDUpdate                  = 0x10,  /* CPLD 更新 */
+	SeamlessUpdateAck           = 0x80,  /* 无缝更新应答 */
 } UPDATE_INTENT_2;
 
 // EVT_DATA_0 : Update Intent(e.g. PchUpdateIntent)
 // EVT_DATA_1 : Value of Update Intent(e.g. BmcActiveUpdate)
 // EVT_DATA_2 : Other information
 typedef enum _EVT_DATA_2 {
-	BmcOnlyReset                            = 0x01,
-	PchOnlyReset                            = 0x02,
-	BootDoneRecovery                        = 0x04,
+	BmcOnlyReset      = 0x01,  /* 仅 BMC 复位 */
+	PchOnlyReset      = 0x02,  /* 仅 PCH 复位 */
+	BootDoneRecovery  = 0x04,  /* BootDone 恢复场景 */
 } EVT_DATA_2;
 
 #pragma pack()
@@ -254,6 +254,32 @@ void log_t0_timed_boot_complete_if_ready(const PLATFORM_STATE_VALUE current_boot
 int ProvisionAFMOffset(uint8_t *DataBuffer, uint32_t length);
 bool IsSpdmAttestationEnabled();
 #endif
+
+/* 软件实现的 swmbx 接口（由 swmbx_soft.c 提供） */
+#define SWMBX_PROTECT 0x1
+#define SWMBX_NOTIFY 0x2
+#define SWMBX_FIFO 0x4
+
+#define SWMBX_FIFO_NOTIFY_START 0x1
+#define SWMBX_FIFO_NOTIFY_STOP 0x2
+
+void swmbx_send_start(uint8_t port, uint8_t addr);
+void swmbx_send_msg(uint8_t port, uint8_t addr, uint8_t *val);
+void swmbx_get_msg(uint8_t port, uint8_t addr, uint8_t *val);
+void swmbx_send_stop(uint8_t port);
+int swmbx_write(const struct device *dev, uint8_t fifo, uint8_t addr, uint8_t *val);
+int swmbx_read(const struct device *dev, uint8_t fifo, uint8_t addr, uint8_t *val);
+int swmbx_enable_behavior(const struct device *dev, uint32_t item_flag, uint8_t enable);
+int swmbx_update_fifo(const struct device *dev, struct k_sem *sem,
+		      uint8_t idx, uint8_t addr, uint8_t depth,
+		      uint8_t notify, uint8_t enable);
+int swmbx_apply_protect(const struct device *dev, uint8_t port,
+			uint32_t *bitmap, uint8_t start_idx, uint8_t num);
+int swmbx_update_protect(const struct device *dev, uint8_t port, uint8_t addr, uint8_t enable);
+int swmbx_update_notify(const struct device *dev, uint8_t port,
+			struct k_sem *sem, uint8_t addr, uint8_t enable);
+int swmbx_flush_fifo(const struct device *dev, uint8_t index);
+uint8_t is_timed_boot_done(void);
 
 #define UFM_STATUS_LOCK_BIT_MASK                      0b1
 #define UFM_STATUS_PROVISIONED_ROOT_KEY_HASH_BIT_MASK 0b10
