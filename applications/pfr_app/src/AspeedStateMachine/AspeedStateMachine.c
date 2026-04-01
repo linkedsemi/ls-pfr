@@ -160,6 +160,8 @@ K_EVENT_DEFINE(pfr_system_event);
 
 #if WAIT_FOR_DO_FULL
 extern enum boot_indicator get_boot_indicator(void);
+#endif /* WAIT_FOR_DO_FULL */
+
 void clear_pending_recovery_update(CPLD_STATUS *cpld_update_status, uint8_t region_index)
 {
 	uint8_t max_idx = ARRAY_SIZE(cpld_update_status->Region);
@@ -169,6 +171,7 @@ void clear_pending_recovery_update(CPLD_STATUS *cpld_update_status, uint8_t regi
 		return;
 	}
 }
+
 
 int get_staging_hash(uint8_t image_type, CPLD_STATUS *cpld_status, uint8_t *hash_buf,
 		uint32_t hash_len)
@@ -225,7 +228,7 @@ int get_staging_hash(uint8_t image_type, CPLD_STATUS *cpld_status, uint8_t *hash
 
 	return 0;
 }
-#endif /* WAIT_FOR_DO_FULL */
+
 
 #if defined(CONFIG_ASPEED_STATE_MACHINE_EVENT_STEPPING)
 K_SEM_DEFINE(asm_event_step, 0, 1);
@@ -251,12 +254,13 @@ void GenerateStateMachineEvent(enum aspeed_pfr_event evt, void *data)
 	k_fifo_put(&aspeed_sm_fifo, event);
 }
 
-#if WAIT_FOR_DO_FULL
+
 int is_afm_ready(void)
 {
 	return (!last_afm_active_verify_status && !last_afm_recovery_verify_status);
 }
 
+#if WAIT_FOR_DO_FULL
 bool pltrst_sync = false;
 int is_pltrst_sync(void)
 {
@@ -709,8 +713,6 @@ void handle_image_verification(void *o)
 
 	byte provision_state = GetUfmStatusValue();
 
-	/* WAIT_FOR_PROVISIONED 因为配置需要bmc作为i2c主机配合，所以目前默认配置完成， */
-	provision_state |= UFM_PROVISIONED;
 	LOG_INF("provision_state: %x", provision_state);
 	if (!(provision_state & UFM_PROVISIONED)) {
 		// Unprovisioned, populate INIT_UNPROVISIONED event will enter UNPROVISIONED state
@@ -929,7 +931,6 @@ exit:
 
 void handle_recovery(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	struct smf_context *state = (struct smf_context *)o;
 	struct event_context *evt_ctx = state->event_ctx;
 	union aspeed_event_data data;
@@ -1087,22 +1088,13 @@ void handle_recovery(void *o)
 		GenerateStateMachineEvent(RECOVERY_DONE, data.ptr);
 	else
 		GenerateStateMachineEvent(RECOVERY_FAILED, NULL);
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: handle_recovery");
-#endif
 }
 
 void do_recovery(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	LOG_DBG("Start");
 	handle_recovery(o);
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: do_recovery");
-#endif
 }
 
 void do_rot_recovery(void *o)
@@ -1149,7 +1141,6 @@ void do_rot_recovery(void *o)
 
 void enter_tzero(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	LOG_DBG("Start");
 	SetPlatformState(ENTER_T0);
 #if defined(CONFIG_PFR_MCTP_I3C)
@@ -1200,43 +1191,44 @@ void enter_tzero(void *o)
 			LOG_ERR("Host firmware is invalid, host won't boot");
 	} else {
 		/* Unprovisioned - Releasing System Reset */
-		if (device_get_binding("spim@1") != NULL) {
-			Set_SPI_Filter_RW_Region("spim@1", SPI_FILTER_READ_PRIV,
+		if (device_get_binding("spif@40070000") != NULL) {
+			Set_SPI_Filter_RW_Region("spif@40070000", SPI_FILTER_READ_PRIV,
 					SPI_FILTER_PRIV_ENABLE, 0, 0x10000000);
-			Set_SPI_Filter_RW_Region("spim@1", SPI_FILTER_WRITE_PRIV,
+			Set_SPI_Filter_RW_Region("spif@40070000", SPI_FILTER_WRITE_PRIV,
 					SPI_FILTER_PRIV_ENABLE, 0, 0x10000000);
-			SPI_Monitor_Enable("spim@1", false);
-			LOG_INF("Bypass %s", "spim@1");
+			SPI_Monitor_Enable("spif@40070000", false);
+			LOG_INF("Bypass %s", "spif@40070000");
 		}
 
-		if (device_get_binding("spim@2") != NULL) {
-			Set_SPI_Filter_RW_Region("spim@2", SPI_FILTER_READ_PRIV,
+		if (device_get_binding("spif@40072000") != NULL) {
+			Set_SPI_Filter_RW_Region("spif@40072000", SPI_FILTER_READ_PRIV,
 					SPI_FILTER_PRIV_ENABLE, 0, 0x10000000);
-			Set_SPI_Filter_RW_Region("spim@2", SPI_FILTER_WRITE_PRIV,
+			Set_SPI_Filter_RW_Region("spif@40072000", SPI_FILTER_WRITE_PRIV,
 					SPI_FILTER_PRIV_ENABLE, 0, 0x10000000);
-			SPI_Monitor_Enable("spim@2", false);
-			LOG_INF("Bypass %s", "spim@2");
+			SPI_Monitor_Enable("spif@40072000", false);
+			LOG_INF("Bypass %s", "spif@40072000");
 		}
 
-		if (device_get_binding("spim@3") != NULL) {
-			Set_SPI_Filter_RW_Region("spim@3", SPI_FILTER_READ_PRIV,
+		if (device_get_binding("spif@40074000") != NULL) {
+			Set_SPI_Filter_RW_Region("spif@40074000", SPI_FILTER_READ_PRIV,
 					SPI_FILTER_PRIV_ENABLE, 0, 0x10000000);
-			Set_SPI_Filter_RW_Region("spim@3", SPI_FILTER_WRITE_PRIV,
+			Set_SPI_Filter_RW_Region("spif@40074000", SPI_FILTER_WRITE_PRIV,
 					SPI_FILTER_PRIV_ENABLE, 0, 0x10000000);
-			SPI_Monitor_Enable("spim@3", false);
-			LOG_INF("Bypass %s", "spim@3");
+			SPI_Monitor_Enable("spif@40074000", false);
+			LOG_INF("Bypass %s", "spif@40074000");
 		}
 
-		if (device_get_binding("spim@4") != NULL) {
-			Set_SPI_Filter_RW_Region("spim@4", SPI_FILTER_READ_PRIV,
+		if (device_get_binding("spif@40076000") != NULL) {
+			Set_SPI_Filter_RW_Region("spif@40076000", SPI_FILTER_READ_PRIV,
 					SPI_FILTER_PRIV_ENABLE, 0, 0x10000000);
-			Set_SPI_Filter_RW_Region("spim@4", SPI_FILTER_WRITE_PRIV,
+			Set_SPI_Filter_RW_Region("spif@40076000", SPI_FILTER_WRITE_PRIV,
 					SPI_FILTER_PRIV_ENABLE, 0, 0x10000000);
-			SPI_Monitor_Enable("spim@4", false);
-			LOG_INF("Bypass %s", "spim@4");
+			SPI_Monitor_Enable("spif@40076000", false);
+			LOG_INF("Bypass %s", "spif@40076000");
 		}
 
 		/* Releasing I2C Filter */
+#if WAIT_FOR_DO_FULL
 		const struct device *dev = NULL;
 		if ((dev = device_get_binding("i2cfilter0")) != NULL) {
 			ast_i2c_filter_init(dev);
@@ -1267,6 +1259,7 @@ void enter_tzero(void *o)
 			ast_i2c_filter_en(dev, true, false, false, false);
 			LOG_INF("Bypass %s", dev->name);
 		}
+#endif
 
 #if defined(CONFIG_INTEL_PFR_CPLD_UPDATE)
 		intel_rsu_unhide_rsu();
@@ -1283,30 +1276,22 @@ void enter_tzero(void *o)
 	}
 
 enter_tzero_end:
+	dump_spif_rules_for_all_instances();
 	power_btn(true);
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: enter_tzero");
-#endif
 }
 
 void exit_tzero(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	ARG_UNUSED(o);
 	LOG_DBG("Start");
 	/* Disarm reset monitor */
 	bmc_reset_monitor_remove();
 	platform_monitor_remove();
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: exit_tzero");
-#endif
+
 }
 
-#if WAIT_FOR_DO_FULL
 extern struct device *gSwMbxDev;
 extern uint8_t gUfmFifoData[SWMBX_WRITE_FIFO_SIZE];
 extern uint8_t gReadFifoData[SWMBX_READ_FIFO_SIZE];
@@ -1316,6 +1301,7 @@ void handle_provision_event(void *o)
 {
 	struct event_context *evt_ctx = ((struct smf_context *)o)->event_ctx;
 
+#if WAIT_FOR_DO_FULL
 	if ((evt_ctx->data.bit8[1] & EXECUTE_UFM_COMMAND) ||
 	    (evt_ctx->data.bit8[1] & FLUSH_WRITE_FIFO) ||
 	    (evt_ctx->data.bit8[1] & FLUSH_READ_FIFO)) {
@@ -1340,6 +1326,7 @@ void handle_provision_event(void *o)
 		ClearUfmStatusValue(COMMAND_BUSY);
 		SetUfmStatusValue(COMMAND_DONE);
 	}
+#endif
 }
 
 #if defined(CONFIG_CERBERUS_PFR)
@@ -1447,12 +1434,10 @@ void handle_checkpoint(void *o)
 		break;
 	}
 }
-#endif /* WAIT_FOR_DO_FULL */
 
-/* State handlers below are always compiled (body wrapped with #if WAIT_FOR_DO_FULL inside each) */
+/* State handlers below are always compiled */
 /* do_unprovisioned, enter_runtime, exit_runtime appear later in file */
 
-#if WAIT_FOR_DO_FULL
 int handle_recovery_requested(CPLD_STATUS *cpld_status,
 		EVENT_CONTEXT *evt_ctx_wrap,
 		AO_DATA **ao_data_wrap,
@@ -1942,12 +1927,10 @@ void handle_seamless_update_verification(void *o)
 #endif
 }
 #endif
-#endif /* WAIT_FOR_DO_FULL: do_unprovisioned/enter_runtime/exit_runtime below are always compiled */
 
 extern bool i3c_hub_configured;
 void do_unprovisioned(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	LOG_DBG("Start");
 	struct event_context *evt_ctx = ((struct smf_context *)o)->event_ctx;
 
@@ -1989,15 +1972,10 @@ void do_unprovisioned(void *o)
 	}
 
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: do_unprovisioned");
-#endif
 }
 
 void enter_runtime(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	LOG_DBG("Start");
 	struct event_context *evt_ctx = ((struct smf_context *)o)->event_ctx;
 	switch (evt_ctx->event) {
@@ -2045,15 +2023,10 @@ void enter_runtime(void *o)
 	}
 
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: enter_runtime");
-#endif
 }
 
 void exit_runtime(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	LOG_DBG("Start");
 
 #if defined(CONFIG_PFR_SPDM_ATTESTATION)
@@ -2061,13 +2034,8 @@ void exit_runtime(void *o)
 #endif
 
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: exit_runtime");
-#endif
 }
 
-#if WAIT_FOR_DO_FULL
 void init_cpld_region_update_status(CPLD_STATUS *cpld_update_status)
 {
 	cpld_update_status->CpldStatus = 0;
@@ -2140,14 +2108,12 @@ void handle_update_at_reset(void *o)
 	/* Setting updated cpld status to ufm */
 	ufm_write(UPDATE_STATUS_UFM, UPDATE_STATUS_ADDRESS, (uint8_t *)&cpld_update_status, sizeof(CPLD_STATUS));
 }
-#endif /* WAIT_FOR_DO_FULL */
 
 void do_runtime(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	LOG_DBG("Start");
 	struct event_context *evt_ctx = ((struct smf_context *)o)->event_ctx;
-
+	LOG_INF("evt_ctx->event: %d\r\n", evt_ctx->event);
 	switch (evt_ctx->event) {
 	case PROVISION_CMD:
 		handle_provision_event(o);
@@ -2165,22 +2131,13 @@ void do_runtime(void *o)
 		break;
 	}
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: do_runtime");
-#endif
 }
 
 void do_update(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	LOG_DBG("Start");
 	handle_update_requested(o);
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: do_update");
-#endif
 }
 
 #if defined(CONFIG_SEAMLESS_UPDATE)
@@ -2211,72 +2168,33 @@ void do_seamless_verify(void *o)
 
 void enter_lockdown(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	ARG_UNUSED(o);
 	LOG_DBG("Start");
 	BMCBootHold();
 	PCHBootHold();
 	SetPlatformState(LOCKDOWN_ON_AUTH_FAIL);
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: enter_lockdown");
-#endif
 }
 
 void do_lockdown(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	ARG_UNUSED(o);
 	LOG_DBG("Start");
-	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: do_lockdown");
-#endif
+	LOG_DBG("End\r\n\r\n\r\n");
+	/* WAIT_FOR_DO_FULL: do nothing */
+	enter_tzero(o);
 }
 
 void do_reboot(void *o)
 {
-#if WAIT_FOR_DO_FULL
+
 	ARG_UNUSED(o);
 	LOG_DBG("Start");
 	LOG_PANIC();
 	pfr_cpld_update_reboot();
 	/* Should never reach here? */
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: do_reboot");
-#endif
 }
-
-#if !WAIT_FOR_DO_FULL
-/* Stub helpers when full impl disabled (handlers above use single definition with #if WAIT_FOR_DO_FULL) */
-void clear_pending_recovery_update(void *cpld_update_status, uint8_t region_index)
-{
-	ARG_UNUSED(cpld_update_status);
-	ARG_UNUSED(region_index);
-	LOG_DBG("WAIT_FOR_DO: clear_pending_recovery_update");
-}
-
-int get_staging_hash(uint8_t image_type, void *cpld_status, uint8_t *hash_buf, uint32_t hash_len)
-{
-	ARG_UNUSED(image_type);
-	ARG_UNUSED(cpld_status);
-	ARG_UNUSED(hash_buf);
-	ARG_UNUSED(hash_len);
-	LOG_DBG("WAIT_FOR_DO: get_staging_hash");
-	return -1;
-}
-
-int is_afm_ready(void)
-{
-	LOG_DBG("WAIT_FOR_DO: is_afm_ready");
-	return 0;
-}
-#endif
-
 
 static const struct smf_state state_table[] = {
 	[BOOT] = SMF_CREATE_STATE(NULL, NULL, NULL, NULL, NULL),

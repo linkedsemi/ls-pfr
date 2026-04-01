@@ -17,7 +17,7 @@ manifest:
     - name: zephyr
       remote: linkedsemi_zephyr
       # revision: linkedsemi
-      revision: 9e67b57af27415651559ef1e47d5f0a0609db732
+      revision: 9b68c64000ebcf7eb817ef673fb1ba487df82ba3
       import:
         name-allowlist:
           - fatfs

@@ -3,85 +3,87 @@
  *
  * SPDX-License-Identifier: MIT
  *
- * ECDSA P-384 HAL using Linkedsemi OTBN (ported from samples/crypto/otbn/otbn_ecc_p384).
+ * ECDSA P-384 HAL using mbedtls (replaces Linkedsemi OTBN).
  */
 
-#include <zephyr/kernel.h>
-#include <zephyr/device.h>
-#include <zephyr/devicetree.h>
 #include <zephyr/logging/log.h>
-
-#include <zephyr/crypto/ls_otbn_ecc_p384.h>
-
+#include "mbedtls/ecdsa.h"
+#include "mbedtls/ecp.h"
+#include "mbedtls/error.h"
+#include "mbedtls/bignum.h"
 #include "ecdsa_aspeed.h"
 
-LOG_MODULE_REGISTER(ecdsa_aspeed, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(ecdsa_aspeed, LOG_LEVEL_INF);
 
-/* P-384 curve: 384 bits = 48 bytes for scalar/field elements and digest */
+/* P-384: 384 bits = 48 bytes for scalar/field elements and digest */
 #define P384_BYTE_SIZE 48
 
-#if DT_NODE_EXISTS(DT_NODELABEL(ecc_p384))
-#define ECC_P384_DEV DEVICE_DT_GET(DT_NODELABEL(ecc_p384))
-#else
-#define ECC_P384_DEV NULL
-#endif
-
 /**
- * Verify SHA384 digest against EC signature (secp384r1).
- * Uses OTBN ecc_p384 API (same as otbn_ecc_p384 sample).
+ * Verify SHA384 digest against EC signature (secp384r1) using mbedtls.
  *
  * @return 0 on success, non-zero on failure.
  */
-static const struct device *get_ecc_p384_dev(void)
-{
-	if (ECC_P384_DEV != NULL && device_is_ready(ECC_P384_DEV)) {
-		return ECC_P384_DEV;
-	}
-	return device_get_binding("ecc_p384");
-}
-
 int aspeed_ecdsa_verify_middlelayer(uint8_t *public_key_x, uint8_t *public_key_y,
-	const uint8_t *digest, size_t length, uint8_t *signature_r, uint8_t *signature_s)
+				    const uint8_t *digest, size_t length,
+				    uint8_t *signature_r, uint8_t *signature_s)
 {
+	mbedtls_ecdsa_context ctx_verify;
+	mbedtls_mpi r;
+	mbedtls_mpi s;
+	uint8_t z = 1;
 	int ret = 1;
-	const struct device *dev = get_ecc_p384_dev();
-	if (dev == NULL) {
-		LOG_ERR("ecc_p384 device not found");
+
+	if (public_key_x == NULL || public_key_y == NULL || digest == NULL ||
+	    signature_r == NULL || signature_s == NULL)
 		return ret;
-	}
 
 	if (length != P384_BYTE_SIZE) {
 		LOG_ERR("digest length not supported: %zu (expect %d)", length, P384_BYTE_SIZE);
 		return ret;
 	}
 
-	struct ecc_p384_pkt pkt_p384 = {
-		.m = (uint8_t *)digest,
-		.m_len = length,
-		.r = signature_r,
-		.r_len = length,
-		.s = signature_s,
-		.s_len = length,
-	};
+	mbedtls_ecdsa_init(&ctx_verify);
+	mbedtls_mpi_init(&r);
+	mbedtls_mpi_init(&s);
 
-	static struct ecc_p384_ctx ctx_p384;
-	struct ecc_p384_key key_p384 = {
-		.qx = (char *)public_key_x,
-		.qy = (char *)public_key_y,
-		.d = NULL,
-	};
-
-	ret = ecc_p384_begin_session(dev, &ctx_p384, &key_p384);
-	if (ret) {
-		LOG_ERR("ecc_p384_begin_session failed: %d", ret);
-		return ret;
+	ret = mbedtls_ecp_group_load(&ctx_verify.MBEDTLS_PRIVATE(grp), MBEDTLS_ECP_DP_SECP384R1);
+	if (ret != 0) {
+		LOG_ERR("mbedtls_ecp_group_load failed: -0x%x", (unsigned int)-ret);
+		goto cleanup;
 	}
 
-	ret = ecc_p384_verify(&ctx_p384, &key_p384, &pkt_p384);
-	ecc_p384_free_session(dev, &ctx_p384);
+	ret = mbedtls_mpi_read_binary(&ctx_verify.MBEDTLS_PRIVATE(Q).MBEDTLS_PRIVATE(X),
+				      public_key_x, length);
+	if (ret != 0)
+		goto cleanup;
+	ret = mbedtls_mpi_read_binary(&ctx_verify.MBEDTLS_PRIVATE(Q).MBEDTLS_PRIVATE(Y),
+				      public_key_y, length);
+	if (ret != 0)
+		goto cleanup;
+	ret = mbedtls_mpi_read_binary(&ctx_verify.MBEDTLS_PRIVATE(Q).MBEDTLS_PRIVATE(Z), &z, 1);
+	if (ret != 0)
+		goto cleanup;
 
-	if (ret) {
-		LOG_ERR("ecc_p384_verify failed: %d", ret);
-	}
+	ret = mbedtls_mpi_read_binary(&r, signature_r, length);
+	if (ret != 0)
+		goto cleanup;
+	ret = mbedtls_mpi_read_binary(&s, signature_s, length);
+	if (ret != 0)
+		goto cleanup;
+
+	ret = mbedtls_ecdsa_verify(&ctx_verify.MBEDTLS_PRIVATE(grp), digest, length,
+				   &ctx_verify.MBEDTLS_PRIVATE(Q), &r, &s);
+	if (ret != 0)
+		LOG_ERR("mbedtls_ecdsa_verify failed: -0x%x", (unsigned int)-ret);
+
+cleanup:
+	mbedtls_mpi_free(&s);
+	mbedtls_mpi_free(&r);
+	mbedtls_ecdsa_free(&ctx_verify);
+
+	// char err_str[128];
+	// mbedtls_strerror(ret, err_str, sizeof(err_str));
+	// LOG_ERR("mbedtls_ecdsa_verify ret = %d (%s)", ret, err_str);
+
 	return ret;
 }

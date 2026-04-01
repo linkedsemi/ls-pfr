@@ -4,111 +4,139 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <zephyr/crypto/rsa_structs.h>
-#include <zephyr/crypto/rsa.h>
+#include <string.h>
+#include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/errno.h>
+#include "mbedtls/rsa.h"
 #include "rsa_aspeed.h"
 
 LOG_MODULE_REGISTER(rsa_middle_aspeed, CONFIG_LOG_DEFAULT_LEVEL);
 
-#ifdef CONFIG_RSA_ASPEED
-#define RSA_DRV_NAME DEVICE_DT_NAME(DT_INST(0, aspeed_rsa))
-#endif
 
-/* Set to 1 when RSA HAL implementation is ready */
-#ifndef RSA_ASPEED_IMPLEMENTED
-#define RSA_ASPEED_IMPLEMENTED 0
-#endif
 
-int decrypt_aspeed(const struct rsa_key *key, const uint8_t *encrypted, size_t in_length, uint8_t *decrypted, size_t out_length)
+/* Copy public exponent (uint32_t, e.g. 65537) to big-endian bytes, return length */
+static size_t exponent_to_be(const unsigned char *e, uint32_t e_bits, uint8_t *out, size_t out_max)
 {
-#if RSA_ASPEED_IMPLEMENTED
-	const struct device *dev = device_get_binding(RSA_DRV_NAME);
-	struct rsa_ctx ini;
-	struct rsa_pkt pkt;
-	int status = 1;
+	uint32_t exp;
+	size_t len;
 
-	if (dev == NULL) {
-		LOG_ERR("device not found");
-		return status;
+	if (e == NULL || e_bits == 0 || out_max < 4)
+		return 0;
+	exp = *(const uint32_t *)e;
+	/* Big-endian: high byte first */
+	out[0] = (uint8_t)(exp >> 24);
+	out[1] = (uint8_t)(exp >> 16);
+	out[2] = (uint8_t)(exp >> 8);
+	out[3] = (uint8_t)(exp);
+	len = 4;
+	while (len > 1 && out[0] == 0) {
+		memmove(out, out + 1, len - 1);
+		len--;
 	}
-
-	pkt.in_buf = (uint8_t *)encrypted;
-	pkt.in_len = in_length;
-	pkt.out_buf = decrypted;
-	pkt.out_buf_max = out_length;
-	status = rsa_begin_session(dev, &ini, (struct rsa_key *)key);
-	if (status)
-		LOG_ERR("rsa_begin_session fail: %d", status);
-
-	rsa_decrypt(&ini, &pkt);
-	rsa_free_session(dev, &ini);
-
-	return status;
-#else
-	(void)key;
-	(void)encrypted;
-	(void)in_length;
-	(void)decrypted;
-	(void)out_length;
-	return -ENOTSUP;
-#endif
+	return len;
 }
 
-/**
- * Verify that a signature matches the expected SHA-256 hash.  The signature is expected to be
- * in PKCS v1.5 format.
- *
- * @param key The public key to decrypt the signature.
- * @param signature The signature to validate.
- * @param sig_length The length of the signature.
- * @param match The value that should match the decrypted signature.
- * @param match_length The length of the match value.
- *
- * @return 0 if the signature matches the digest or an error code.
- */
-int sig_verify_aspeed(const struct rsa_key *key, const uint8_t *signature, int sig_length, const uint8_t *match, size_t match_length)
-{
-#if RSA_ASPEED_IMPLEMENTED
-	const struct device *dev = device_get_binding(RSA_DRV_NAME);
-	char plain_text[sig_length];
-	struct rsa_ctx ini;
-	struct rsa_pkt pkt;
-	int status = 1;
 
-	if (dev == NULL) {
-		LOG_ERR("device not found");
-		return status;
+int decrypt_aspeed(const struct rsa_key *key, const uint8_t *encrypted, size_t in_length,
+		    uint8_t *decrypted, size_t out_length)
+{
+	mbedtls_rsa_context ctx;
+	size_t n_len, e_len, d_len;
+	uint8_t e_buf[4];
+	int ret;
+
+	if (key == NULL || key->m == NULL || key->d == NULL || encrypted == NULL || decrypted == NULL)
+		return -EINVAL;
+
+	n_len = (key->m_bits + 7) / 8;
+	d_len = (key->d_bits + 7) / 8;
+	if (in_length != n_len || out_length < n_len)
+		return -EINVAL;
+
+	e_len = exponent_to_be(key->e, key->e_bits, e_buf, sizeof(e_buf));
+	if (e_len == 0)
+		return -EINVAL;
+
+	mbedtls_rsa_init(&ctx);
+	ret = mbedtls_rsa_import_raw(&ctx,
+				    key->m, n_len,
+				    NULL, 0, NULL, 0,
+				    key->d, d_len,
+				    e_buf, e_len);
+	if (ret != 0)
+		goto cleanup;
+
+	ret = mbedtls_rsa_complete(&ctx);
+	if (ret != 0)
+		goto cleanup;
+
+	/* PKCS#1 v1.5 decrypt (no RNG for private op) */
+	ret = mbedtls_rsa_private(&ctx, NULL, NULL, encrypted, decrypted);
+cleanup:
+	mbedtls_rsa_free(&ctx);
+	if (ret != 0)
+		LOG_ERR("rsa decrypt fail: -0x%x", (unsigned int)-ret);
+	return (ret == 0) ? 0 : -EINVAL;
+}
+
+int sig_verify_aspeed(const struct rsa_key *key, const uint8_t *signature, int sig_length,
+		      const uint8_t *match, size_t match_length)
+{
+	mbedtls_rsa_context ctx;
+	size_t n_len, e_len;
+	uint8_t e_buf[4];
+	unsigned char *plain_text = NULL;
+	int ret;
+
+	if (key == NULL || key->m == NULL || key->e == NULL || signature == NULL || match == NULL)
+		return -EINVAL;
+
+	n_len = (key->m_bits + 7) / 8;
+	if (sig_length <= 0 || (size_t)sig_length != n_len || match_length > (size_t)sig_length)
+		return -EINVAL;
+
+	plain_text = (unsigned char *)k_malloc((size_t)sig_length);
+	if (plain_text == NULL)
+		return -ENOMEM;
+
+	e_len = exponent_to_be(key->e, key->e_bits, e_buf, sizeof(e_buf));
+	if (e_len == 0) {
+		ret = -EINVAL;
+		goto cleanup;
 	}
 
-	pkt.in_buf = (uint8_t *)signature;
-	pkt.in_len = sig_length;
-	pkt.out_buf = plain_text;
-	pkt.out_buf_max = sig_length;
-	memset(plain_text, 0, sig_length);
-	status = rsa_begin_session(dev, &ini, (struct rsa_key *)key);
-	if (status)
-		LOG_ERR("begin session fail: %d", status);
+	mbedtls_rsa_init(&ctx);
+	ret = mbedtls_rsa_import_raw(&ctx,
+				    key->m, n_len,
+				    NULL, 0, NULL, 0, NULL, 0,
+				    e_buf, e_len);
+	if (ret != 0)
+		goto cleanup;
 
-	rsa_verify(&ini, &pkt);
-	rsa_free_session(dev, &ini);
-	/* ignore pkcs1.5 padding, only compare the digest */
-	status = memcmp(plain_text + pkt.out_len - match_length, match, match_length);
+	ret = mbedtls_rsa_complete(&ctx);
+	if (ret != 0)
+		goto cleanup;
 
-	if (status != 0)
-		LOG_HEXDUMP_ERR(plain_text, sig_length, "result text:");
+	/* Decrypt signature (public key op) to get PKCS#1 v1.5 padded digest */
+	ret = mbedtls_rsa_public(&ctx, signature, plain_text);
+	if (ret != 0) {
+		LOG_ERR("rsa_public fail: -0x%x", (unsigned int)-ret);
+		ret = -EINVAL;
+		goto cleanup;
+	}
+
+	/* Compare last match_length bytes of padded result with expected digest */
+	ret = (memcmp(plain_text + (size_t)sig_length - match_length, match, match_length) != 0)
+	      ? -EINVAL : 0;
+	if (ret != 0)
+		LOG_HEXDUMP_ERR(plain_text, (size_t)sig_length, "result text:");
 	else
-		LOG_DBG("hardware verification successful");
+		LOG_DBG("signature verification successful");
 
-	return status;
-#else
-	(void)key;
-	(void)signature;
-	(void)sig_length;
-	(void)match;
-	(void)match_length;
-	return -ENOTSUP;
-#endif
+cleanup:
+	if (plain_text != NULL)
+		k_free(plain_text);
+	mbedtls_rsa_free(&ctx);
+	return ret;
 }
-

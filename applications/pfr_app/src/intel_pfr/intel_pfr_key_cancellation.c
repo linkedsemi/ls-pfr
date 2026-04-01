@@ -14,7 +14,7 @@
 #include "intel_pfr_key_cancellation.h"
 #include "AspeedStateMachine/common_smc.h"
 
-LOG_MODULE_REGISTER(intel_pfr_key_cancellation, LOG_LEVEL_INF);
+LOG_MODULE_REGISTER(intel_pfr_key_cancellation, LOG_LEVEL_WRN);
 
 int get_cancellation_policy_offset(uint32_t pc_type)
 {

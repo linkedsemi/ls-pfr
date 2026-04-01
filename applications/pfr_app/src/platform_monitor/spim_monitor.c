@@ -97,8 +97,8 @@ static void demo_spim_log_bmc_rst_work(struct k_work *item)
 	int i;
 	const struct device *spim_dev;
 	static char *spim_dev_names[2] = {
-		"spim@1",
-		"spim@2",
+		"spif@40070000",
+		"spif@40072000",
 	};
 
 	for (i = 0; i < 2; i++) {
@@ -122,10 +122,10 @@ void spim_irq_init(void)
 {
 	uint32_t i;
 	static char *spim_dev_names[4] = {
-		"spim@1",
-		"spim@2",
-		"spim@3",
-		"spim@4"
+		"spif@40070000",
+		"spif@40072000",
+		"spif@40074000",
+		"spif@40076000"
 	};
 	if (IS_ENABLED(CONFIG_MULTITHREADING))
 		k_sem_init(&sem_demo_log_op, 1, 1);
@@ -137,6 +137,10 @@ void spim_irq_init(void)
 			LOG_ERR("Cannot get device, %s, skipped.", spim_dev_names[i]);
 			continue;
 		}
+		linkedsemi_spi_filter_cold_reset(spim_devs[i]);
+		spif_memset_addr_whitelist(spim_devs[i], 1);
+		spim_dump_rw_addr_privilege_table(spim_devs[i]);
+		spif_flash_size_set(spim_devs[i], MB(32));
 		log_ctrls[i].dev = spim_devs[i];
 		k_work_init(&log_ctrls[i].log_work, demo_spim_log_work);
 		spim_isr_callback_install(spim_devs[i], demo_spim_isr_callback);

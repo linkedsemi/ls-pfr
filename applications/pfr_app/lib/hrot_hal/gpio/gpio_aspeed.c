@@ -15,9 +15,8 @@
 #include "gpio_aspeed.h"
 #include "HAL_def.h"
 #include "platform/platform_gpio_ctrl.h"
+#include "zephyr/logging/log_core.h"
 #include <spi_filter.h>
-
-#define LOG_MODULE_NAME gpio_api
 
 /*
  * Board devicetree may provide either linkedsemi or aspeed compatible for the
@@ -31,7 +30,7 @@
 #error "no correct pfr gpio device (need linkedsemi_pfr_gpio_common or aspeed_pfr_gpio_common)"
 #endif
 
-LOG_MODULE_REGISTER(LOG_MODULE_NAME);
+LOG_MODULE_REGISTER(gpio_aspeed, LOG_LEVEL_INF);
 static bool first_time_boot = true;
 
 struct aspeed_spim_config {
@@ -107,6 +106,7 @@ int BMCBootHold(void)
 	switch_spim_mux(BMC_SPI_MONITOR, SPIM_EXT_MUX_ROT);
 	flash_dev = device_get_binding("spi1@0");
 	if (flash_dev) {
+		spi_nor_re_init(flash_dev);
 		spi_nor_rst_by_cmd(flash_dev);
 	} else {
 		LOG_ERR("Failed to bind spi1@0");
@@ -116,6 +116,7 @@ int BMCBootHold(void)
 	switch_spim_mux(BMC_SPI_MONITOR_2, SPIM_EXT_MUX_ROT);
 	flash_dev = device_get_binding("spi1@1");
 	if (flash_dev) {
+		spi_nor_re_init(flash_dev);
 		spi_nor_rst_by_cmd(flash_dev);
 	} else {
 		LOG_ERR("Failed to bind spi1@1");
@@ -141,6 +142,7 @@ int PCHBootHold(void)
 	switch_spim_mux(PCH_SPI_MONITOR, SPIM_EXT_MUX_ROT);
 	flash_dev = device_get_binding("spi2@0");
 	if (flash_dev) {
+		spi_nor_re_init(flash_dev);
 		spi_nor_rst_by_cmd(flash_dev);
 	} else {
 		LOG_ERR("Failed to bind spi2@0");
@@ -151,6 +153,7 @@ int PCHBootHold(void)
 	switch_spim_mux(PCH_SPI_MONITOR_2, SPIM_EXT_MUX_ROT);
 	flash_dev = device_get_binding("spi2@1");
 	if (flash_dev) {
+		spi_nor_re_init(flash_dev);
 		spi_nor_rst_by_cmd(flash_dev);
 	} else {
 		LOG_ERR("Failed to bind spi2@1");
@@ -167,6 +170,7 @@ int BMCBootRelease(void)
 
 	flash_dev = device_get_binding("spi1@0");
 	if (flash_dev) {
+		spi_nor_re_init(flash_dev);
 		spi_nor_rst_by_cmd(flash_dev);
 	} else {
 		LOG_ERR("Failed to bind spi1@0");
@@ -174,19 +178,18 @@ int BMCBootRelease(void)
 
 
 	dev_m = device_get_binding(BMC_SPI_MONITOR);
-	linkedsemi_spi_filter_cold_reset(dev_m);
 	/* config spi monitor as monitor mode */
 	switch_spim_mux(BMC_SPI_MONITOR, SPIM_EXT_MUX_BMC_PCH);
 #if defined(CONFIG_BMC_DUAL_FLASH)
 	flash_dev = device_get_binding("spi1@1");
 	if (flash_dev) {
+		spi_nor_re_init(flash_dev);
 		spi_nor_rst_by_cmd(flash_dev);
 	} else {
 		LOG_ERR("Failed to bind spi1@1");
 	}
 
 	dev_m = device_get_binding(BMC_SPI_MONITOR_2);
-	linkedsemi_spi_filter_cold_reset(dev_m);
 	/* config spi monitor as monitor mode */
 	switch_spim_mux(BMC_SPI_MONITOR_2, SPIM_EXT_MUX_BMC_PCH);
 #endif
@@ -197,6 +200,7 @@ int BMCBootRelease(void)
 
 	bmc_extrst_enable_ctrl(false);
 	LOG_INF("release BMC");
+
 	return 0;
 }
 
@@ -208,27 +212,26 @@ int PCHBootRelease(void)
 
 	flash_dev = device_get_binding("spi2@0");
 	if (flash_dev) {
+		spi_nor_re_init(flash_dev);
 		spi_nor_rst_by_cmd(flash_dev);
 	} else {
 		LOG_ERR("Failed to bind spi2@0");
 	}
 
 	dev_m = device_get_binding(PCH_SPI_MONITOR);
-	linkedsemi_spi_filter_cold_reset(dev_m);
 	/* config spi monitor as monitor mode */
 	switch_spim_mux(PCH_SPI_MONITOR, SPIM_EXT_MUX_BMC_PCH);
-
 
 #if defined(CONFIG_CPU_DUAL_FLASH)
 	flash_dev = device_get_binding("spi2@1");
 	if (flash_dev) {
+		spi_nor_re_init(flash_dev);
 		spi_nor_rst_by_cmd(flash_dev);
 	} else {
 		LOG_ERR("Failed to bind spi2@1");
 	}
 
 	dev_m = device_get_binding(PCH_SPI_MONITOR_2);
-	linkedsemi_spi_filter_cold_reset(dev_m);
 	/* config spi monitor as monitor mode */
 	switch_spim_mux(PCH_SPI_MONITOR_2, SPIM_EXT_MUX_BMC_PCH);
 #endif
@@ -288,26 +291,18 @@ int switch_spim_mux(const char *dev_name, enum spim_ext_mux_sel mux_sel)
 {
 	UNUSED(dev_name);
 	UNUSED(mux_sel);
-#ifdef CONFIG_PFR_SPIM_MUX_IMPLEMENTED
-	const struct device *dev_m = NULL;
-	const struct aspeed_spim_config *config;
 
-	dev_m = device_get_binding(dev_name);
-	if (dev_m == NULL) {
-		printk("%s: unable to bind %s\n", __FUNCTION__, dev_name);
+	const struct device *dev = device_get_binding(dev_name);
+	if (dev == NULL) {
+		LOG_ERR("Failed to bind %s", dev_name);
 		return -1;
 	}
-	config = dev_m->config;
-	if (config->ext_mux_sel_gpio_num) {
-		for (uint32_t i = 0;  i < config->ext_mux_sel_gpio_num; i++) {
-			LOG_INF("[%s] EXT_MUXSEL [%s %d] = %d", dev_name,
-				config->ext_mux_sel_gpios[i].port->name,
-				config->ext_mux_sel_gpios[i].pin,
-				(mux_sel == SPIM_EXT_MUX_SEL_1) ? 1 : 0);
-		}
+	if (mux_sel == SPIM_EXT_MUX_BMC_PCH) {
+		spif_switch_to_filter(dev);
+		spif_operation_mode_config(dev, true);
+		spif_passthrough_analog_mux_enable(dev, true);
+	} else {
+		spif_switch_to_master(dev);
 	}
-
-	spim_ext_mux_config(dev_m, mux_sel);
-#endif
 	return 0;
 }

@@ -8,6 +8,12 @@
 #include "flash_util.h"
 #include "flash_common.h"
 
+#include "zephyr/logging/log_core.h"
+#include "zephyr/logging/log.h"
+
+LOG_MODULE_REGISTER(flash_util, LOG_LEVEL_INF);
+
+
 #define ASYNC_HASH_OPERATION 1
 
 /**
@@ -406,7 +412,7 @@ int flash_hash_update_noncontiguous_contents (const struct flash *flash,
 	return flash_hash_update_noncontiguous_contents_at_offset (flash, 0, regions, count, hash);
 }
 
-#define FLASH_VERIFICATION_SIZE 16384
+#define FLASH_VERIFICATION_SIZE 8192
 
 #if ASYNC_HASH_OPERATION
 #define HASH_FIFO_SIZE          1024

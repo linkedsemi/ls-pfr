@@ -19,7 +19,7 @@
 #include "Smbus_mailbox/Smbus_mailbox.h"
 #include "intel_pfr_svn.h"
 
-LOG_MODULE_DECLARE(pfr, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(intel_pfr_pfm_manifest, LOG_LEVEL_WRN);
 
 bool validate_region_data(struct pfr_manifest *pfr_manifest, uint32_t address)
 {
@@ -67,7 +67,7 @@ int get_active_pfm_version_details(struct pfr_manifest *manifest, uint32_t addre
 		active_svn = ((PFM_STRUCTURE *)buffer)->SVN;
 		active_major_version = ((PFM_STRUCTURE *)buffer)->PfmRevision & 0xFF;
 		active_minor_version = ((PFM_STRUCTURE *)buffer)->PfmRevision >> 8;
-
+		LOG_INF("active_svn = %d, active_major_version = %d, active_minor_version = %d\r\n", active_svn, active_major_version, active_minor_version);
 		if (manifest->image_type == PCH_TYPE) {
 			SetPchPfmActiveSvn(active_svn);
 			SetPchPfmActiveMajorVersion(active_major_version);
@@ -217,6 +217,8 @@ int spi_region_hash_verification(struct pfr_manifest *pfr_manifest,
 
 		if (memcmp(pfm_spi_Hash, sha_buffer, hash_length)) {
 			LOG_ERR("Digest verification failed");
+			LOG_HEXDUMP_INF(pfm_spi_Hash, hash_length, "pfm_spi_Hash");
+			LOG_HEXDUMP_INF(sha_buffer, hash_length, "sha_buffer");
 			return Failure;
 		}
 		LOG_INF("Digest verification succeeded");
@@ -664,4 +666,3 @@ int pfm_spi_region_verification(struct pfr_manifest *manifest)
 
 	return Success;
 }
-
