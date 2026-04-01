@@ -23,7 +23,7 @@
 #include "Smbus_mailbox/Smbus_mailbox.h"
 #include "zephyr/kernel.h"
 
-LOG_MODULE_REGISTER(pfr_intel_pfr_verification, LOG_LEVEL_INF);
+LOG_MODULE_REGISTER(pfr_intel_pfr_verification, LOG_LEVEL_WRN);
 
 #if defined(CONFIG_PIT_PROTECTION)
 int intel_pfr_pit_level1_verify(void)
@@ -187,7 +187,6 @@ int intel_pfr_manifest_verify(struct manifest *manifest, struct hash_engine *has
 
 	pfr_manifest->pc_type = pc_type;
 	LOG_INF("pfr_manifest->image_type=%d address=0x%08x pc_type=%x", pfr_manifest->image_type, pfr_manifest->address + BLOCK0_PCTYPE_ADDRESS, pc_type);
-	k_sleep(K_MSEC(1000));
 	// Validate Key cancellation
 	status = pfr_manifest->pfr_authentication->validate_kc(pfr_manifest);
 	/* WAIT_FOR_FULL_PFR 暂时注释掉,因为测试需要，所以需要暂时注释掉 */
@@ -664,7 +663,7 @@ int intel_block1_verify(struct pfr_manifest *manifest)
 		return Failure;
 	}
 
-	LOG_INF("Block1 Root Entry: Validation success");
+	LOG_INF("Block1 Root Entry: Validation success\r\n");
 
 	if (block1_buffer->RootEntry.PubCurveMagic == PUBLIC_LMS384_TAG || block1_buffer->RootEntry.PubCurveMagic == PUBLIC_LMS256_TAG) {
 		PFR_AUTHENTICATION_BLOCK1_lms *block1_lms = (PFR_AUTHENTICATION_BLOCK1_lms *)block1_buffer;
@@ -762,6 +761,7 @@ int intel_block0_verify(struct pfr_manifest *manifest)
 	manifest->pc_length = block0_buffer->PcLength;
 	manifest->pfr_hash->start_address = manifest->address + PFM_SIG_BLOCK_SIZE;
 	manifest->pfr_hash->length = block0_buffer->PcLength;
+	LOG_INF("manifest->pfr_hash->start_address = 0x%x, manifest->pfr_hash->length = 0x%x\r\n", manifest->pfr_hash->start_address, manifest->pfr_hash->length);
 
 	if (manifest->hash_curve == secp256r1) {
 		manifest->pfr_hash->type = HASH_TYPE_SHA256;

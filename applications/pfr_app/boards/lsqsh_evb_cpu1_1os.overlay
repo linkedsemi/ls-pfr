@@ -7,49 +7,48 @@
 /* 删除板级 lsqsh_evb_cpu1_2os.overlay 中定义的所有分区子节点 */
 
 &qspi1 {
-	/delete-property/ addr4b;
+    /delete-property/ addr4b;
+    flash1_partitions: partitions {
+        compatible = "fixed-partitions";
+        #address-cells = <1>;
+        #size-cells = <1>;
 
-	flash1_partitions: partitions {
-		compatible = "fixed-partitions";
-		#address-cells = <1>;
-		#size-cells = <1>;
+        active_partition: partition@500000 {
+            label = "active";
+            reg = <0x500000 DT_SIZE_K(384)>;
+            attr = <(PMP_R | PMP_W)>;
+        };
 
-		active_partition: partition@500000 {
-			label = "active";
-			reg = <0x500000 DT_SIZE_K(384)>;
-			attr = <(PMP_R | PMP_W)>;
-		};
+        recovery_partition: partition@560000 {
+            label = "recovery";
+            reg = <0x560000 DT_SIZE_K(384)>;
+            attr = <(PMP_R | PMP_W)>;
+        };
 
-		recovery_partition: partition@560000 {
-			label = "recovery";
-			reg = <0x560000 DT_SIZE_K(384)>;
-			attr = <(PMP_R | PMP_W)>;
-		};
+        state_partition: partition@5c0000 {
+            label = "state";
+            reg = <0x5C0000 DT_SIZE_K(64)>;
+            attr = <(PMP_R | PMP_W)>;
+        };
 
-		state_partition: partition@5c0000 {
-			label = "state";
-			reg = <0x5c0000 DT_SIZE_K(64)>;
-			attr = <(PMP_R | PMP_W)>;
-		};
+        intel_state_partition: partition@5d0000 {
+            label = "intel_state";
+            reg = <0x5D0000 DT_SIZE_K(64)>;
+            attr = <(PMP_R | PMP_W)>;
+        };
 
-		intel_state_partition: partition@5d0000 {
-			label = "intel_state";
-			reg = <0x5d0000 DT_SIZE_K(64)>;
-			attr = <(PMP_R | PMP_W)>;
-		};
+        key_partition: partition@5e0000 {
+            label = "key";
+            reg = <0x5E0000 DT_SIZE_K(64)>;
+            attr = <(PMP_R | PMP_W)>;
+        };
 
-		key_partition: partition@5e0000 {
-			label = "key";
-			reg = <0x5e0000 DT_SIZE_K(64)>;
-			attr = <(PMP_R | PMP_W)>;
-		};
-
-		afm_act_1_partition: partition@5f0000 {
-			label = "afm_act_1";
-			reg = <0x5f0000 DT_SIZE_K(64)>;
-			attr = <(PMP_R | PMP_W)>;
-		};
-	};
+        afm_act_1_partition: partition@5f0000 {
+            label = "afm_act_1";
+            reg = <0x5F0000 DT_SIZE_K(64)>;
+            attr = <(PMP_R | PMP_W)>;
+        };
+    };
 };
 
 &flash1 {

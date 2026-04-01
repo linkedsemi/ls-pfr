@@ -7,6 +7,7 @@
 #include <stdint.h>
 #include <zephyr/device.h>
 #include <zephyr/logging/log.h>
+#include <spi_filter.h>
 // #include <zephyr/drivers/i2c/pfr/i2c_filter.h>
 #include "common/common.h"
 #include "engineManager/engine_manager.h"
@@ -18,21 +19,49 @@
 #include "intel_pfr/intel_pfr_definitions.h"
 #include "intel_pfr/intel_pfr_spi_filtering.h"
 #include "pfr/pfr_util.h"
+#include "zephyr/logging/log_core.h"
 
 #define SPIM_NUM  4
 
-LOG_MODULE_DECLARE(pfr, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(intel_pfr_spi_filtering, LOG_LEVEL_WRN);
+
+void dump_spif_rules_for_all_instances(void)
+{
+	static const char *const names[SPIM_NUM] = {
+		"spif@40070000",
+		"spif@40072000",
+		"spif@40074000",
+		"spif@40076000",
+	};
+
+	for (int i = 0; i < SPIM_NUM; i++) {
+		const struct device *dev = device_get_binding(names[i]);
+		if (dev == NULL) {
+			continue;
+		}
+		int ret = spif_pinctrl_filter_mode_check(dev);
+		LOG_WRN("SPI filter mode check ret is %d, skipped\r\n\r\n", ret);
+		spim_add_allow_command(dev, 0x9F, 0);
+		spim_add_allow_command(dev, 0x20, 0);
+		spim_add_allow_command(dev, 0x6, 0);
+		spim_add_allow_command(dev, 0x5, 0);
+		spim_add_allow_command(dev, 0x3, 0);
+		spim_add_allow_command(dev, 0x2, 0);
+		LOG_WRN("SPI filter tables: %s", names[i]);
+		spim_dump_allow_command_table(dev);
+		spim_dump_rw_addr_privilege_table(dev);
+	}
+}
 
 void apply_pfm_protection(int spi_device_id)
 {
-
 	int status = 0;
 	int spi_id = spi_device_id;
 	const char *spim_devs[SPIM_NUM] = {
-		"spim@1",
-		"spim@2",
-		"spim@3",
-		"spim@4"
+		"spif@40070000",
+		"spif@40072000",
+		"spif@40074000",
+		"spif@40076000"
 	};
 
 	char bus_dev_name[] = "i2cfilterx";
@@ -267,8 +296,8 @@ void apply_fvm_spi_protection(uint32_t fvm_addr, int offset)
 #endif
 	int spi_id = 0;
 	char *pch_spim_devs[2] = {
-		"spim@3",
-		"spim@4"
+		"spif@40074000",
+		"spif@40076000"
 	};
 
 	pfr_spi_read(PCH_SPI, fvm_offset, sizeof(FVM_STRUCTURE), (uint8_t *)&fvm);
@@ -341,5 +370,6 @@ void apply_fvm_spi_protection(uint32_t fvm_addr, int offset)
 	}
 
 	SPI_Monitor_Enable(pch_spim_devs[spi_id], true);
+
 }
 #endif

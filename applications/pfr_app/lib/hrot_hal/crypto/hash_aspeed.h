@@ -6,50 +6,27 @@
 
 #pragma once
 
-#include <zephyr/crypto/hash.h>
+#include <stddef.h>
+#include <stdint.h>
 
 #define ZEPHYR_HASH_API_MIDLEYER_TEST_SUPPORT 1    // non-zero for support hash functions testing
 
-#ifndef HASH_DRV_NAME_256
-#define HASH_DRV_NAME_256 DEVICE_DT_NAME(DT_INST(0, linkedsemi_sha256))    // define hash driver for Aspeed
-#endif
-#ifndef HASH_DRV_NAME_384_512
-#define HASH_DRV_NAME_384_512 DEVICE_DT_NAME(DT_INST(0, linkedsemi_sha512))    // define hash driver for Aspeed
-#endif
-
 /**
- * Structure internal hash parameters.
- *
- * Refer to comments for individual fields to know the contract in terms
+ * Hash algorithm (values aligned for compatibility with callers).
  */
-typedef struct hash_params {
-	/**
-	 * Structure encoding session parameters.
-	 *
-	 * Refer to comments for individual fields to know the contract
-	 * in terms of who fills what and when w.r.t begin_session() call.
-	 */
-	struct hash_ctx ctx;
-	/**
-	 * Structure encoding IO parameters of one cryptographic
-	 * operation like encrypt/decrypt.
-	 *
-	 * The fields which has not been explicitly called out has to
-	 * be filled up by the app before making the cipher_xxx_op()
-	 * call.
-	 */
-	struct hash_pkt pkt;
-	/**
-	 * non-zero value for this parameter is present hash session is ready
-	 */
-	uint8_t sessionReady;
-} hash_params;
+enum hash_algo {
+	CRYPTO_HASH_ALGO_SHA224 = 1,
+	CRYPTO_HASH_ALGO_SHA256 = 2,
+	CRYPTO_HASH_ALGO_SHA384 = 3,
+	CRYPTO_HASH_ALGO_SHA512 = 4,
+};
 
 #if ZEPHYR_HASH_API_MIDLEYER_TEST_SUPPORT
-void hash_engine_function_test(void);     // hash functions testing
+void hash_engine_function_test(void);     /* hash functions testing */
 #endif
 
-int hash_engine_sha_calculate(enum hash_algo algo, const uint8_t *data, size_t length, uint8_t *hash, size_t hash_length);
+int hash_engine_sha_calculate(enum hash_algo algo, const uint8_t *data, size_t length,
+			      uint8_t *hash, size_t hash_length);
 int hash_engine_start(enum hash_algo algo);
 int hash_engine_update(const uint8_t *data, size_t length);
 int hash_engine_finish(uint8_t *hash, size_t hash_length);

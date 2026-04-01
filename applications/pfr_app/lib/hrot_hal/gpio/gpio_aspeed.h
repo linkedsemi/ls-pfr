@@ -22,10 +22,10 @@ enum spim_ext_mux_sel {
 #define SPIM_EXT_MUX_ROT            SPIM_EXT_MUX_SEL_1
 #endif
 
-#define BMC_SPI_MONITOR   "spim@1"
-#define BMC_SPI_MONITOR_2 "spim@2"
-#define PCH_SPI_MONITOR   "spim@3"
-#define PCH_SPI_MONITOR_2 "spim@4"
+#define BMC_SPI_MONITOR   "spif@40070000"
+#define BMC_SPI_MONITOR_2 "spif@40072000"
+#define PCH_SPI_MONITOR   "spif@40074000"
+#define PCH_SPI_MONITOR_2 "spif@40076000"
 
 
 #define CPU0_RST 1  //refer to ASPEED Datasheet V0.8 p.41

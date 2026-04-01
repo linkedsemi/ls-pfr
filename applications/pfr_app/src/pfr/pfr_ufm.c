@@ -65,16 +65,13 @@ int ufm_read(uint32_t ufm_id, uint32_t offset, uint8_t *data, uint32_t data_leng
 
 int ufm_write(uint32_t ufm_id, uint32_t offset, uint8_t *data, uint32_t data_length)
 {
-#if WAIT_FOR_FULL_PFR
+	/* 写 PROVISION_UFM 需走 set_provision_data_in_flash；勿再用 #if 0 恒 return Failure。 */
 	if (ufm_id == PROVISION_UFM)
 		return set_provision_data_in_flash(offset, data, data_length);
 	else if (ufm_id == UPDATE_STATUS_UFM)
 		return set_cpld_status(offset, data, data_length);
 	else
 		return Failure;
-#else
-	return Failure;
-#endif
 }
 
 int ufm_erase(uint32_t ufm_id)

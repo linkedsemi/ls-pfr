@@ -18,7 +18,7 @@
 #include "intel_pfr_provision.h"
 #include "common/common.h"
 
-LOG_MODULE_DECLARE(pfr, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(inter_pfr_pbc, LOG_LEVEL_INF);
 
 typedef struct {
 	uint32_t tag;
@@ -74,7 +74,7 @@ int update_active_pfm(struct pfr_manifest *manifest, uint32_t pfm_size)
 		capsule_offset = manifest->staging_address;
 
 	// Adjusting capsule offset size to PFM Signing chain
-	if (manifest->hash_curve == hash_sign_algo384 || manifest->hash_curve == hash_sign_algo256) 
+	if (manifest->hash_curve == hash_sign_algo384 || manifest->hash_curve == hash_sign_algo256)
 		capsule_offset += LMS_PFM_SIG_BLOCK_SIZE;
 	else
 		capsule_offset += PFM_SIG_BLOCK_SIZE;
@@ -282,7 +282,7 @@ bool is_pbc_valid(PBC_HEADER *pbc)
 	}
 
 	if (pbc->bitmap_nbit % 8) {
-		LOG_ERR("PBC bitmap size is invalid");
+		LOG_ERR("PBC bitmap size is invalid %x\r\n", pbc->bitmap_nbit);
 		return false;
 	}
 
@@ -734,4 +734,3 @@ int decompress_capsule(struct pfr_manifest *manifest, DECOMPRESSION_TYPE_MASK_EN
 
 	return Success;
 }
-

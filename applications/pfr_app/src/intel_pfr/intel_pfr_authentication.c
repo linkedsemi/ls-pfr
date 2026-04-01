@@ -61,8 +61,6 @@ int pfr_recovery_verify(struct pfr_manifest *manifest)
 
 	manifest->address = read_address;
 
-	/* WAIT_FOR_FULL_PFR 填充地址 */
-	manifest->address = 0x42000;
 	LOG_INF("Verifying capsule signature, address=0x%08x", manifest->address);
 	// Block0-Block1 verification
 	status = manifest->base->verify((struct manifest *)manifest, manifest->hash,

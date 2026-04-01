@@ -37,6 +37,7 @@
 /* 去掉 dmas，避免 spi_filter 在静态初始化中引用 DMA 设备导致 __device_dts_ord_276 undeclared */
 &spif1 {
 	status = "okay";
+    index = < 0x1 >;
 };
 
 / {
@@ -65,12 +66,15 @@
 
 &spif2 {
 	status = "okay";
+    index = < 0x2 >;
 };
 &spif3 {
 	status = "okay";
+    index = < 0x3 >;
 };
 &spif4 {
 	status = "okay";
+    index = < 0x4 >;
 };
 
 &i2c1 {
@@ -104,14 +108,14 @@
         compatible = "jedec,spi-nor";
         reg = <0>;
         spi-max-frequency = <DT_FREQ_M(1)>;
-        spi-max-buswidth = <4>;
+        spi-max-buswidth = <1>;
         re-init-support;
     };
     flash3_1: spi1@1 {
         compatible = "jedec,spi-nor";
         reg = <1>;
         spi-max-frequency = <DT_FREQ_M(1)>;
-        spi-max-buswidth = <4>;
+        spi-max-buswidth = <1>;
         re-init-support;
     };
 };
@@ -129,14 +133,14 @@
         compatible = "jedec,spi-nor";
         reg = <0>;
         spi-max-frequency = <DT_FREQ_M(1)>;
-        spi-max-buswidth = <4>;
+        spi-max-buswidth = <1>;
         re-init-support;
     };
     flash4_1: spi2@1 {
         compatible = "jedec,spi-nor";
         reg = <1>;
         spi-max-frequency = <DT_FREQ_M(1)>;
-        spi-max-buswidth = <4>;
+        spi-max-buswidth = <1>;
         re-init-support;
     };
 };
