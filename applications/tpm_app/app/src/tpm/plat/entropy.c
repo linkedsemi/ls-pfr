@@ -33,61 +33,57 @@ int32_t _plat__GetEntropy(unsigned char *entropy, uint32_t amount)
 	return amount;
 }
 #else
+// int32_t _plat__GetEntropy(unsigned char *entropy, uint32_t amount)
+// {
+// #if !defined(CONFIG_TWPM_USE_UNSAFE_RNG)
+// 	if (amount == 0) {
+// 		/* TPM self-test uses amount==0 as an availability probe. Avoid
+// 		 * touching the HW RNG here because repeated probe accesses can
+// 		 * fault on this platform.
+// 		 */
+// 		return 0;
+// 	} else {
+// 		int ret = sys_csrand_get(entropy, amount);
+// 		if (ret < 0) {
+// 			LOG_ERR("RNG failed\n");
+// 			return -1;
+// 		}
+// 	}
+
+// #else
+// 	sys_rand_get(entropy, amount);
+// #endif
+
+// 	return amount;
+// }
 int32_t _plat__GetEntropy(unsigned char *entropy, uint32_t amount)
 {
-#if !defined(CONFIG_TWPM_USE_UNSAFE_RNG)
-	if(entropy==NULL && amount==0){
+	/* TPM 规范：amount == 0 时只是检查 RNG 是否可用，不需要真正返回数据 */
+	if (amount == 0) {
+		/* 这里读 1 字节做一次真正的检查 */
+	#if !defined(CONFIG_TWPM_USE_UNSAFE_RNG)
 		uint8_t dummy;
-		int test_ret = sys_csrand_get(&dummy, 1);
-		if (test_ret < 0) {
+		int ret = sys_csrand_get(&dummy, 1);
+		if (ret < 0) {
 			LOG_ERR("RNG self-test failed\n");
 			return -1;
 		}else{
 			LOG_INF("RNG self-test data: %d\n", dummy);
-			return 0;
 		}
-	}else{
-		int ret = sys_csrand_get(entropy, amount);
-		if (ret < 0) {
-			LOG_ERR("RNG failed\n");
-			return -1;
-		}
+	#endif
+		return 0;  /* 表示 RNG 正常 */
 	}
 
-#else
+	#if !defined(CONFIG_TWPM_USE_UNSAFE_RNG)
+	int ret = sys_csrand_get(entropy, amount);
+	if (ret < 0) {
+		LOG_ERR("RNG failed\n");
+		return -1;
+	}
+	#else
 	sys_rand_get(entropy, amount);
-#endif
+	#endif
 
 	return amount;
 }
-// int32_t _plat__GetEntropy(unsigned char *entropy, uint32_t amount)
-// {
-// 	/* TPM 规范：amount == 0 时只是检查 RNG 是否可用，不需要真正返回数据 */
-// 	if (amount == 0) {
-// 		/* 如果你想严一点，也可以这里读 1 字节做一次真正的检查 */
-// 	#if !defined(CONFIG_TWPM_USE_UNSAFE_RNG)
-// 		uint8_t dummy;
-// 		int ret = sys_csrand_get(&dummy, 1);
-// 		if (ret < 0) {
-// 			LOG_ERR("RNG self-test failed\n");
-// 			return -1;
-// 		}else{
-// 			LOG_INF("RNG self-test data: %d\n", dummy);
-// 		}
-// 	#endif
-// 		return 0;  /* 表示 RNG 正常 */
-// 	}
-
-// 	#if !defined(CONFIG_TWPM_USE_UNSAFE_RNG)
-// 	int ret = sys_csrand_get(entropy, amount);
-// 	if (ret < 0) {
-// 		LOG_ERR("RNG failed\n");
-// 		return -1;
-// 	}
-// 	#else
-// 	sys_rand_get(entropy, amount);
-// 	#endif
-
-// 	return amount;
-// }
 #endif

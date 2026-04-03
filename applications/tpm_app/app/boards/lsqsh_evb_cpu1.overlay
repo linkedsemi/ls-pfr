@@ -18,10 +18,10 @@
 		spifiltermaster = &spif4;
 		spiflash = &flash4_1;
 	#endif
-#if 0
+#if 1
 		/delete-property/ twpm;
 #endif
-		twpm = &tpm_spis2;
+		twpm = &tpm_spis1;
 
 		twpmram = &pfr_tpmram;
 
@@ -30,10 +30,10 @@
 };
 
 &tpm_spis2 {
-	status = "okay";
+	status = "disabled";
 };
 &tpm_spis1 {
-	status = "disabled";
+	status = "okay";
 };
 #if 1
 &chosen {
