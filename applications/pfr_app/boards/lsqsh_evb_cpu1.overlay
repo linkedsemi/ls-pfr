@@ -21,7 +21,7 @@
 };
 
 &uart1 {
-    current-speed = <115200>;
+    current-speed = <921600>;
     status = "okay";
 };
 
@@ -63,6 +63,32 @@
 		rst-rsmrst-in-gpios = <&gpioa 7 GPIO_ACTIVE_HIGH>;
 	};
 };
+
+/ {
+	pfr_gpio_bhs {
+		compatible = "aspeed,pfr-gpio-bhs";
+		/* 使用普通 GPIO，避开当前 overlay 中 UART/SPI/I2C 与 pfr_gpio_common 已占用引脚 */
+		rst-pltrst-in-gpios = <&gpioe 0 GPIO_ACTIVE_HIGH>;
+		rst-rtcrst-cpu0-out-gpios = <&gpioe 1 GPIO_ACTIVE_HIGH>;
+		rst-rtcrst-cpu1-out-gpios = <&gpioe 2 GPIO_ACTIVE_HIGH>;
+		rst-pltrst-cpu0-out-gpios = <&gpioe 3 GPIO_ACTIVE_HIGH>;
+		rst-pltrst-cpu1-out-gpios = <&gpioe 4 GPIO_ACTIVE_HIGH>;
+		pwrgd-cpu0-out-gpios = <&gpioe 5 GPIO_ACTIVE_HIGH>;
+		pwrgd-cpu1-out-gpios = <&gpioe 6 GPIO_ACTIVE_HIGH>;
+		i3c-mng-mux-sel-out-gpios = <&gpioe 7 GPIO_ACTIVE_HIGH>;
+		scm-board-id0-in-gpios = <&gpiof 0 GPIO_ACTIVE_HIGH>;
+		scm-board-id1-in-gpios = <&gpiof 1 GPIO_ACTIVE_HIGH>;
+		scm-board-id2-in-gpios = <&gpiof 2 GPIO_ACTIVE_HIGH>;
+		scm-board-id3-in-gpios = <&gpiof 3 GPIO_ACTIVE_HIGH>;
+		scm-board-id4-in-gpios = <&gpiof 4 GPIO_ACTIVE_HIGH>;
+		scm-board-id5-in-gpios = <&gpiof 5 GPIO_ACTIVE_HIGH>;
+		scm-rsu-hide-done-in-gpios = <&gpiof 6 GPIO_ACTIVE_HIGH>;
+		scm-rsu-hide-out-gpios = <&gpiof 7 GPIO_ACTIVE_HIGH>;
+		fp-pwr-btn-in-gpios = <&gpioh 0 GPIO_ACTIVE_HIGH>;
+		bmc-pwr-btn-out-gpios = <&gpioh 1 GPIO_ACTIVE_HIGH>;
+	};
+};
+
 
 &spif2 {
 	status = "okay";

@@ -9,10 +9,11 @@
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/logging/log.h>
 #include "platform_monitor.h"
+#include "zephyr/logging/log_core.h"
 
-LOG_MODULE_REGISTER(monitor, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(platform_monitor, LOG_LEVEL_INF);
 
-#if defined(PLATFORM_MONITOR_IMPLEMENTED)
+
 #include "AspeedStateMachine/AspeedStateMachine.h"
 #include "Smbus_mailbox/Smbus_mailbox.h"
 #include "watchdog_timer/wdt_utils.h"
@@ -32,14 +33,13 @@ static void bmc_rstind_handler(const struct device *dev, struct gpio_callback *c
 	k_work_submit(&log_bmc_rst_work);
 	GenerateStateMachineEvent(RESET_DETECTED, NULL);
 }
-#endif
+
 
 void bmc_reset_monitor_init(void)
 {
-#if defined(PLATFORM_MONITOR_IMPLEMENTED)
 	int ret;
 	struct gpio_dt_spec bmc_rstind =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_common), bmc_rst_ind_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_common), bmc_rst_ind_in_gpios, 0);
 	ret = gpio_pin_configure_dt(&bmc_rstind, GPIO_INPUT);
 	LOG_INF("BMC: gpio_pin_configure_dt[%s %d] = %d", bmc_rstind.port->name, bmc_rstind.pin, ret);
 	ret = gpio_pin_interrupt_configure_dt(&bmc_rstind, GPIO_INT_EDGE_FALLING);
@@ -47,22 +47,18 @@ void bmc_reset_monitor_init(void)
 	gpio_init_callback(&bmc_rstind_cb_data, bmc_rstind_handler, BIT(bmc_rstind.pin));
 	ret = gpio_add_callback(bmc_rstind.port, &bmc_rstind_cb_data);
 	LOG_INF("BMC: gpio_add_callback = %d", ret);
-#endif
 }
 
 void bmc_reset_monitor_remove(void)
 {
-#if defined(PLATFORM_MONITOR_IMPLEMENTED)
 	struct gpio_dt_spec bmc_rstind =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_common), bmc_rst_ind_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_common), bmc_rst_ind_in_gpios, 0);
 	gpio_pin_interrupt_configure_dt(&bmc_rstind, GPIO_INT_DISABLE);
 	gpio_remove_callback(bmc_rstind.port, &bmc_rstind_cb_data);
-#endif
 }
 
 void platform_monitor_init(void)
 {
-#if defined(PLATFORM_MONITOR_IMPLEMENTED)
 	const struct platform_monitor_ctrl_ops *ops = get_platform_monitor_ctrl_ops();
 
 	if (ops->init) {
@@ -70,12 +66,10 @@ void platform_monitor_init(void)
 	} else {
 		LOG_WRN("Platform monitor init callback is not registered");
 	}
-#endif
 }
 
 void platform_monitor_remove(void)
 {
-#if defined(PLATFORM_MONITOR_IMPLEMENTED)
 	const struct platform_monitor_ctrl_ops *ops = get_platform_monitor_ctrl_ops();
 
 	if (ops->remove) {
@@ -83,12 +77,10 @@ void platform_monitor_remove(void)
 	} else {
 		LOG_WRN("Platform monitor remove callback is not registered");
 	}
-#endif
 }
 
 void power_btn(bool enable)
 {
-#if defined(PLATFORM_MONITOR_IMPLEMENTED)
 	const struct platform_monitor_ctrl_ops *ops = get_platform_monitor_ctrl_ops();
 
 	if (ops->power_btn) {
@@ -96,11 +88,9 @@ void power_btn(bool enable)
 	} else {
 		LOG_WRN("Power button callback is not registered");
 	}
-#endif
 }
 
 #if defined(CONFIG_INIT_POWER_SEQUENCE)
-#if defined(PLATFORM_MONITOR_IMPLEMENTED)
 static struct gpio_callback rst_bmc_srst_cb_data;
 static struct gpio_callback rst_rsmrst_cb_data;
 
@@ -121,15 +111,13 @@ static void power_sequence_handler(const struct device *dev, struct gpio_callbac
 		SetPlatformState(CPLD_NIOS_II_PROCESSOR_STARTED);
 	}
 }
-#endif
 
 void power_sequence(void)
 {
-#if defined(PLATFORM_MONITOR_IMPLEMENTED)
 	struct gpio_dt_spec rst_bmc_srst =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_common), rst_srst_bmc_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_common), rst_srst_bmc_in_gpios, 0);
 	struct gpio_dt_spec rst_rsmrst =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_common), rst_rsmrst_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_common), rst_rsmrst_in_gpios, 0);
 
 	gpio_pin_configure_dt(&rst_bmc_srst, GPIO_INPUT);
 	gpio_init_callback(&rst_bmc_srst_cb_data, power_sequence_handler, BIT(rst_bmc_srst.pin));
@@ -140,6 +128,5 @@ void power_sequence(void)
 	gpio_init_callback(&rst_rsmrst_cb_data, power_sequence_handler, BIT(rst_rsmrst.pin));
 	gpio_add_callback(rst_rsmrst.port, &rst_rsmrst_cb_data);
 	gpio_pin_interrupt_configure_dt(&rst_rsmrst, GPIO_INT_LEVEL_INACTIVE);
-#endif
 }
 #endif

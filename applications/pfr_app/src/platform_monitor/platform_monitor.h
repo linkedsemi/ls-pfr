@@ -8,7 +8,7 @@
 
 #include <zephyr/kernel.h>
 
-// #if !DT_NODE_HAS_STATUS(DT_INST(0, aspeed_pfr_gpio_common), okay)
+// #if !DT_NODE_HAS_STATUS(DT_INST(0, linkedsemi_pfr_gpio_common), okay)
 // #error "no correct pfr gpio device"
 // #endif
 

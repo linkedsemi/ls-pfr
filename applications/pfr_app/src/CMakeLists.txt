@@ -18,7 +18,9 @@ add_subdirectory(pfr)
 add_subdirectory(platform_monitor)
 add_subdirectory(Smbus_mailbox)
 add_subdirectory(spi_filter)
+add_subdirectory(watchdog_timer)
 
 # Vendor specific layer
 add_subdirectory_ifdef(CONFIG_INTEL_PFR intel_pfr)
 add_subdirectory_ifdef(CONFIG_CERBERUS_PFR cerberus_pfr)
+add_subdirectory_ifdef(CONFIG_SHELL testShell)

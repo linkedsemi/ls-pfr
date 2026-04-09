@@ -24,10 +24,10 @@
  */
 #if DT_HAS_COMPAT_STATUS_OKAY(linkedsemi_pfr_gpio_common)
 #define PFR_GPIO_COMMON_NODE DT_COMPAT_GET_ANY_STATUS_OKAY(linkedsemi_pfr_gpio_common)
-#elif DT_HAS_COMPAT_STATUS_OKAY(aspeed_pfr_gpio_common)
-#define PFR_GPIO_COMMON_NODE DT_COMPAT_GET_ANY_STATUS_OKAY(aspeed_pfr_gpio_common)
+#elif DT_HAS_COMPAT_STATUS_OKAY(linkedsemi_pfr_gpio_common)
+#define PFR_GPIO_COMMON_NODE DT_COMPAT_GET_ANY_STATUS_OKAY(linkedsemi_pfr_gpio_common)
 #else
-#error "no correct pfr gpio device (need linkedsemi_pfr_gpio_common or aspeed_pfr_gpio_common)"
+#error "no correct pfr gpio device (need linkedsemi_pfr_gpio_common or linkedsemi_pfr_gpio_common)"
 #endif
 
 LOG_MODULE_REGISTER(gpio_aspeed, LOG_LEVEL_INF);

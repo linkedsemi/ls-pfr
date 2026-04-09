@@ -7,7 +7,5 @@
 #pragma once
 #include <zephyr/kernel.h>
 
-void dump_spif_rules_for_all_instances(void);
-
 void apply_pfm_protection(int spi_device_id);
 void apply_fvm_spi_protection(uint32_t fvm_addr, int offset);

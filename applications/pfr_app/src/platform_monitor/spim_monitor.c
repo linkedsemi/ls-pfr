@@ -138,9 +138,18 @@ void spim_irq_init(void)
 			continue;
 		}
 		linkedsemi_spi_filter_cold_reset(spim_devs[i]);
+		spif_dma_start(spim_devs[i]);
 		spif_memset_addr_whitelist(spim_devs[i], 1);
-		spim_dump_rw_addr_privilege_table(spim_devs[i]);
-		spif_flash_size_set(spim_devs[i], MB(32));
+		spim_add_allow_command(spim_devs[i], 0x9F, 0);
+		spim_add_allow_command(spim_devs[i], 0x20, 0);
+		spim_add_allow_command(spim_devs[i], 0x6, 0);
+		spim_add_allow_command(spim_devs[i], 0x5, 0);
+		spim_add_allow_command(spim_devs[i], 0x3, 0);
+		spim_add_allow_command(spim_devs[i], 0x2, 0);
+		spif_switch_to_filter(spim_devs[i]);
+		spif_operation_mode_config(spim_devs[i], true);
+		spif_passthrough_analog_mux_enable(spim_devs[i], true);
+		spif_flash_size_set(spim_devs[i], MB(256));
 		log_ctrls[i].dev = spim_devs[i];
 		k_work_init(&log_ctrls[i].log_work, demo_spim_log_work);
 		spim_isr_callback_install(spim_devs[i], demo_spim_isr_callback);

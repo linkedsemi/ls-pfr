@@ -25,34 +25,6 @@
 
 LOG_MODULE_REGISTER(intel_pfr_spi_filtering, LOG_LEVEL_WRN);
 
-void dump_spif_rules_for_all_instances(void)
-{
-	static const char *const names[SPIM_NUM] = {
-		"spif@40070000",
-		"spif@40072000",
-		"spif@40074000",
-		"spif@40076000",
-	};
-
-	for (int i = 0; i < SPIM_NUM; i++) {
-		const struct device *dev = device_get_binding(names[i]);
-		if (dev == NULL) {
-			continue;
-		}
-		int ret = spif_pinctrl_filter_mode_check(dev);
-		LOG_WRN("SPI filter mode check ret is %d, skipped\r\n\r\n", ret);
-		spim_add_allow_command(dev, 0x9F, 0);
-		spim_add_allow_command(dev, 0x20, 0);
-		spim_add_allow_command(dev, 0x6, 0);
-		spim_add_allow_command(dev, 0x5, 0);
-		spim_add_allow_command(dev, 0x3, 0);
-		spim_add_allow_command(dev, 0x2, 0);
-		LOG_WRN("SPI filter tables: %s", names[i]);
-		spim_dump_allow_command_table(dev);
-		spim_dump_rw_addr_privilege_table(dev);
-	}
-}
-
 void apply_pfm_protection(int spi_device_id)
 {
 	int status = 0;

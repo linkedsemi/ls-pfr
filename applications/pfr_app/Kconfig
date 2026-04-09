@@ -56,5 +56,20 @@ config LMS_SIGN_SERIAL_OFFSET
 	help
 	If there is no serial number, to set it to 0. Otherwise, to set it to 4.
 
+config BMC_CHECKPOINT_EXPIRE_TIME
+	default 175000
+	int "Maximum timeout value for BMC checkpoint in mS"
+	help
+	  After system is provisioned, the watchdog will be armed during BMC
+	  booting. The expire time will be set to this number in milliseconds.
+
+config PCH_CHECKPOINT_EXPIRE_TIME
+	default 900000
+	int "Maximum timeout value for PCH checkpoint in mS"
+	help
+	  After system is provisioned, the watchdog will be armed during BIOS
+	  booting. The expire time will be set to this number in milliseconds.
+
+
 # 必须 source Zephyr 主 Kconfig，否则板级 defconfig 中的 MINIMAL_LIBC、NUM_USE_CPU 等符号未定义
 source "${ZEPHYR_BASE}/Kconfig.zephyr"

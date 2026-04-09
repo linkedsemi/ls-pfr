@@ -21,7 +21,7 @@ static void pch_rst_enable_ctrl(bool enable)
 {
 	int ret;
 	const struct gpio_dt_spec rst_gpio =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_common),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_common),
 						pch_rst_ctrl_out_gpios, 0);
 
 	if (enable) {

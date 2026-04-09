@@ -15,7 +15,7 @@
         #size-cells = <1>;
 
 
-                active_partition: partition@200000 {
+       active_partition: partition@200000 {
             label = "active";
             reg = <0x200000 DT_SIZE_K(384)>;
             attr = <(PMP_R | PMP_W)>;
