@@ -44,20 +44,20 @@
 	pfr_gpio_common: pfr_gpio_common {
 		compatible = "linkedsemi,pfr-gpio-common";
 		status = "okay";
-		bmc-srst-ctrl-out-gpios = <&gpioa 9 GPIO_ACTIVE_LOW>;
+		bmc-srst-ctrl-out-gpios = <&gpioa 9 GPIO_ACTIVE_HIGH>;
 		/* 避开 SPI/I2C 已占用的 PH05 / PG02 / PG06 */
-		bmc-extrst-ctrl-out-gpios = <&gpioc 2 GPIO_ACTIVE_LOW>;
-		bmc-rst-ind-in-gpios = <&gpioc 3 GPIO_ACTIVE_LOW>;
-		bmc-cpu1-mux-sel-out-gpios = <&gpioc 4 GPIO_ACTIVE_LOW>;
-		bic-rst-ind-in-gpios = <&gpiod 13 GPIO_ACTIVE_LOW>;
-		pch-rst-ctrl-out-gpios = <&gpiod 14 GPIO_ACTIVE_LOW>;
+		bmc-extrst-ctrl-out-gpios = <&gpioc 2 GPIO_ACTIVE_HIGH>;
+		bmc-rst-ind-in-gpios = <&gpioc 3 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+		bmc-cpu1-mux-sel-out-gpios = <&gpioc 4 GPIO_ACTIVE_HIGH>;
+		bic-rst-ind-in-gpios = <&gpiod 13 GPIO_ACTIVE_HIGH>;
+		pch-rst-ctrl-out-gpios = <&gpiod 14 GPIO_ACTIVE_HIGH>;
 
 		platform-state-out-gpios =
-			<&gpioa 5 GPIO_ACTIVE_LOW>, <&gpioa 15 GPIO_ACTIVE_LOW>,
-			<&gpioc 0 GPIO_ACTIVE_LOW>, <&gpioc 1 GPIO_ACTIVE_LOW>,
+			<&gpioa 5 GPIO_ACTIVE_HIGH>, <&gpioa 15 GPIO_ACTIVE_HIGH>,
+			<&gpioc 0 GPIO_ACTIVE_HIGH>, <&gpioc 1 GPIO_ACTIVE_HIGH>,
 			/* 避开 SPI1 master/filter 使用的 PG00 */
-			<&gpioc 5 GPIO_ACTIVE_LOW>, <&gpion 11 GPIO_ACTIVE_LOW>,
-			<&gpion 12 GPIO_ACTIVE_LOW>, <&gpion 13 GPIO_ACTIVE_LOW>;
+			<&gpioc 5 GPIO_ACTIVE_HIGH>, <&gpion 11 GPIO_ACTIVE_HIGH>,
+			<&gpion 12 GPIO_ACTIVE_HIGH>, <&gpion 13 GPIO_ACTIVE_HIGH>;
 
 		rst-srst-bmc-in-gpios = <&gpioa 6 GPIO_ACTIVE_HIGH>;
 		rst-rsmrst-in-gpios = <&gpioa 7 GPIO_ACTIVE_HIGH>;

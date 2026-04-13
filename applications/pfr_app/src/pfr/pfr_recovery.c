@@ -30,7 +30,7 @@
 #include "include/SmbusMailBoxCom.h"
 #include "Smbus_mailbox/Smbus_mailbox.h"
 
-LOG_MODULE_DECLARE(pfr, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(pfr_recovery, LOG_LEVEL_INF);
 
 int recover_image(void *AoData, void *EventContext)
 {

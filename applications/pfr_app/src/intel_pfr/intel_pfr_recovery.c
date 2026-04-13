@@ -25,8 +25,9 @@
 #include "Smbus_mailbox/Smbus_mailbox.h"
 #include "intel_pfr_svn.h"
 #include "intel_pfr_update.h"
+#include "zephyr/logging/log_core.h"
 
-LOG_MODULE_DECLARE(pfr, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(intel_pfr_recovery, LOG_LEVEL_INF);
 
 int intel_pfr_recovery_verify(struct recovery_image *image, struct hash_engine *hash,
 		const struct signature_verification *verification, uint8_t *hash_out, size_t hash_length,

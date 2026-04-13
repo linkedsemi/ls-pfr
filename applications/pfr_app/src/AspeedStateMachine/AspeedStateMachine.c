@@ -216,7 +216,10 @@ int get_staging_hash(uint8_t image_type, CPLD_STATUS *cpld_status, uint8_t *hash
 	pfr_manifest->pfr_hash->start_address = address;
 	pfr_manifest->image_type = image_type;
 	pfr_manifest->pfr_hash->length = staging_size;
-
+	LOG_INF("address = %08x", address);
+	LOG_INF("pfr_manifest->pfr_hash->length = %08x", pfr_manifest->pfr_hash->length);
+	LOG_INF("staging_size = %08x", staging_size);
+	LOG_INF("hash_len = %08x", hash_len);
 	if (pfr_manifest->base->get_hash((struct manifest *)pfr_manifest, pfr_manifest->hash,
 			hash_buf, hash_len)) {
 		return -1;
@@ -394,7 +397,7 @@ void enter_tmin1(void *o)
 	bool bmc_reset_only = false;
 	bool pch_reset_only = false;
 
-	LOG_DBG("Start");
+	LOG_DBG("Start update_region = %02x bit8[0] = %02x bit8[2] = %02x", update_region, evt_ctx->data.bit8[0], evt_ctx->data.bit8[2]);
 	if (evt_ctx->data.bit8[0] == BmcUpdateIntent) {
 		LogLastPanic(BMC_UPDATE_INTENT);
 		if (!(update_region & ExceptBmcActiveUpdate) &&
@@ -632,6 +635,9 @@ bool has_pending_update(uint8_t *update_intent_src, uint8_t *intent, uint8_t res
 	CPLD_STATUS cpld_update_status;
 
 	ufm_read(UPDATE_STATUS_UFM, UPDATE_STATUS_ADDRESS, (uint8_t *)&cpld_update_status, sizeof(CPLD_STATUS));
+	LOG_INF("cpld_update_status.CpldStatus: %x", cpld_update_status.CpldStatus);
+	LOG_INF("cpld_update_status.BmcStatus: %x", cpld_update_status.BmcStatus);
+	LOG_INF("cpld_update_status.PchStatus: %x", cpld_update_status.PchStatus);
 	if (!(cpld_update_status.CpldStatus == 1
 				|| cpld_update_status.BmcStatus == 1
 				|| cpld_update_status.PchStatus == 1)) {
@@ -694,6 +700,9 @@ bool has_pending_update(uint8_t *update_intent_src, uint8_t *intent, uint8_t res
 	}
 
 	/* Clear the pending flags */
+	LOG_INF("2cpld_update_status.CpldStatus: %x", cpld_update_status.CpldStatus);
+	LOG_INF("cpld_update_status.BmcStatus: %x", cpld_update_status.BmcStatus);
+	LOG_INF("cpld_update_status.PchStatus: %x", cpld_update_status.PchStatus);
 	ufm_write(UPDATE_STATUS_UFM, UPDATE_STATUS_ADDRESS, (uint8_t *)&cpld_update_status, sizeof(CPLD_STATUS));
 	return true;
 }
@@ -1468,7 +1477,10 @@ int handle_recovery_requested(CPLD_STATUS *cpld_status,
 	}
 
 	*update_region &= ~update_type;
-
+	LOG_INF("update_region = %02x", *update_region);
+	LOG_INF("region = %d", region);
+	LOG_INF("Recoveryregion = %d", cpld_status->Region[region].Recoveryregion);
+	LOG_INF("evt_ctx->data.bit8[2] = %d", evt_ctx->data.bit8[2]);
 	if (cpld_status->Region[region].Recoveryregion == BMC_INTENT_RECOVERY_PENDING ||
 #if defined(CONFIG_PFR_SPDM_ATTESTATION)
 			cpld_status->Region[region].Recoveryregion == BMC_INTENT2_AFM_RECOVERY_PENDING ||
@@ -1527,6 +1539,8 @@ int handle_recovery_requested(CPLD_STATUS *cpld_status,
 	get_staging_hash(*image_type, cpld_status,
 			calculated_hash,
 			sizeof(calculated_hash));
+	LOG_INF("ufm_hash_addr = %08x", ufm_hash_addr);
+	LOG_HEXDUMP_INF(calculated_hash, sizeof(calculated_hash), "calculated_hash");
 	ufm_write(UPDATE_STATUS_UFM, ufm_hash_addr, calculated_hash, sizeof(calculated_hash));
 
 	return 0;
@@ -1603,7 +1617,7 @@ void handle_update_requested(void *o)
 	uint8_t update_region = 0, region_index = INVALID_REGION_INDEX;
 	CPLD_STATUS cpld_update_status, cached_status;
 
-	LOG_DBG("FIRMWARE_UPDATE Event Data %02x %02x", evt_ctx->data.bit8[0], evt_ctx->data.bit8[1]);
+	LOG_DBG("FIRMWARE_UPDATE Event Data %02x %02x %02x", evt_ctx->data.bit8[0], evt_ctx->data.bit8[1], evt_ctx->data.bit8[2]);
 
 	pfr_manifest->update_intent1 = 0;
 	pfr_manifest->update_intent2 = 0;

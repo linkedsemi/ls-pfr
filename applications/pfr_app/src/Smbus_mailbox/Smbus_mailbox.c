@@ -409,8 +409,8 @@ void swmbx_notifyee_main(void *a, void *b, void *c)
 			k_sem_take(events[3].sem, K_NO_WAIT);
 			data.bit8[0] = BmcUpdateIntent;
 			swmbx_get_msg(0, BmcUpdateIntent, &data.bit8[1]);
-			LOG_INF("mbx evt: UPDATE_REQUESTED(BMC) addr=0x%02x val=0x%02x", data.bit8[0],
-				data.bit8[1]);
+			LOG_INF("mbx evt: UPDATE_REQUESTED(BMC) addr=0x%02x val=0x%02x val2 = %02x", data.bit8[0],
+				data.bit8[1], data.bit8[2]);
 
 			GenerateStateMachineEvent(UPDATE_REQUESTED, data.ptr);
 		} else if (events[4].state == K_POLL_STATE_SEM_AVAILABLE) {
