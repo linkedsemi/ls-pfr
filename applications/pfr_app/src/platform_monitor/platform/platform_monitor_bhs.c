@@ -7,11 +7,11 @@
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/logging/log.h>
 #include "Smbus_mailbox/Smbus_mailbox.h"
-#include <zephyr/drivers/i2c/pfr/swmbx.h>
+// #include <zephyr/drivers/i2c/pfr/swmbx.h>
 #include "gpio/gpio_aspeed.h"
 #include "platform_monitor_ctrl.h"
 
-LOG_MODULE_REGISTER(monitor_bhs, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(platform_monitor_bhs, LOG_LEVEL_INF);
 
 extern struct k_sem pltrst_sem;
 

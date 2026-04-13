@@ -14,7 +14,7 @@
 #include "intel_pfr_key_cancellation.h"
 #include "AspeedStateMachine/common_smc.h"
 
-LOG_MODULE_REGISTER(intel_pfr_key_cancellation, LOG_LEVEL_WRN);
+LOG_MODULE_REGISTER(intel_pfr_key_cancellation, LOG_LEVEL_INF);
 
 int get_cancellation_policy_offset(uint32_t pc_type)
 {
@@ -105,7 +105,7 @@ int verify_csk_key_id(struct pfr_manifest *manifest, uint8_t key_id)
 #endif
 
 	if (!ufm_offset) {
-		LOG_ERR("%s: Invalid provisioned UFM offset for key cancellation", __func__);
+		LOG_ERR("%s: verify Invalid provisioned UFM offset for key cancellation pc type = %d", __func__, manifest->pc_type);
 		return Failure;
 	}
 
@@ -205,7 +205,7 @@ int cancel_csk_key_id(struct pfr_manifest *manifest, uint8_t key_id)
 	int status = 0;
 
 	if (!ufm_offset) {
-		LOG_ERR("%s: Invalid provisioned UFM offset for key cancellation", __func__);
+		LOG_ERR("%s: Invalid provisioned UFM offset for key cancellation pc type = %d", __func__, manifest->pc_type);
 		return Failure;
 	}
 

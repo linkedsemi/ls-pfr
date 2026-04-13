@@ -37,7 +37,7 @@
 #if defined(CONFIG_PFR_SPDM_ATTESTATION)
 extern uint8_t AfmStatus;
 #endif
-LOG_MODULE_DECLARE(pfr, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(intel_pfr_update, LOG_LEVEL_INF);
 
 int pfr_staging_verify(struct pfr_manifest *manifest)
 {

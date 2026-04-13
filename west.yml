@@ -37,7 +37,7 @@ manifest:
     # mbedTLS
     - name: mbedtls
       remote: software
-      revision: e7bc3febf6f555787398e72696e140b63bf8bea6
+      revision: 2557565462470c5c040c2be91cb6caa2c962126c
       path: modules/crypto/mbedtls
       groups:
         - crypto
@@ -67,5 +67,5 @@ manifest:
 
     - name: ms-tpm-20-ref
       path: modules/ms-tpm-20-ref
-      url: https://github.com/Dasharo/ms-tpm-20-ref.git 
+      url: https://github.com/Dasharo/ms-tpm-20-ref.git
       revision: 5878ec1e26bace3960d62468f4740d1c08394f1c

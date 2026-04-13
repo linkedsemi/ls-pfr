@@ -13,10 +13,11 @@
 #include <zephyr/drivers/gpio.h>
 #include "platform_gpio_ctrl.h"
 #include "../gpio_aspeed.h"
+#include "zephyr/logging/log_core.h"
 
 #define LOG_MODULE_NAME gpio_bhs
 
-LOG_MODULE_REGISTER(LOG_MODULE_NAME);
+LOG_MODULE_REGISTER(LOG_MODULE_NAME, LOG_LEVEL_INF);
 
 void AUXPowerGoodControl(bool assert)
 {

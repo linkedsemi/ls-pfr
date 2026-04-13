@@ -30,13 +30,13 @@
 #include "pfr/pfr_util.h"
 
 #include "AspeedStateMachine/AspeedStateMachine.h"
-// #include "watchdog_timer/wdt_utils.h"
-// #include "watchdog_timer/wdt_handler.h"
+#include "watchdog_timer/wdt_utils.h"
+#include "watchdog_timer/wdt_handler.h"
 // #include "cmd_interface/cmd_channel.h"
 // #include "SPDM/Certificates/certificate_utils.h"
 // #include "aspeed_zephyr_project_version.h"
 
-LOG_MODULE_REGISTER(mailbox, LOG_LEVEL_INF);
+LOG_MODULE_REGISTER(Smbus_mailbox, LOG_LEVEL_INF);
 
 /*
  * 测试版默认开启 mailbox 事件线程（k_poll + GenerateStateMachineEvent）。
@@ -49,6 +49,9 @@ LOG_MODULE_REGISTER(mailbox, LOG_LEVEL_INF);
 #ifdef WAIT_FOR_DO_FULL
 #define SWMBX_SLAVE_BMC DEVICE_DT_NAME(DT_NODELABEL(swmbx1))
 #define SWMBX_SLAVE_CPU DEVICE_DT_NAME(DT_NODELABEL(swmbx0))
+#else
+#define PFR_PROJECT_VERSION_MAJOR 03
+#define PFR_PROJECT_VERSION_MINOR 05
 #endif
 
 static uint32_t gFailedUpdateAttempts = 0;
@@ -70,70 +73,6 @@ CPLD_STATUS cpld_update_status;
 extern uint8_t gWdtBootStatus;
 uint8_t curr_secure_state = 0xff;
 
-#ifdef WAIT_FOR_DO_FULL
-
-#else
-#define PFR_PROJECT_VERSION_MAJOR 0
-#define PFR_PROJECT_VERSION_MINOR 0
-
-#define WDT_BMC_BOOT_DONE_MASK      0b00001
-#define WDT_ME_BOOT_DONE_MASK       0b00010
-#define WDT_ACM_BOOT_DONE_MASK      0b00100
-#define WDT_IBB_BOOT_DONE_MASK      0b01000
-#define WDT_OBB_BOOT_DONE_MASK      0b10000
-#if defined(CONFIG_INTEL_PFR)
-#define WDT_ACM_BIOS_BOOT_DONE_MASK (WDT_ACM_BOOT_DONE_MASK | WDT_IBB_BOOT_DONE_MASK | WDT_OBB_BOOT_DONE_MASK)
-#ifdef SUPPORT_ME
-#define WDT_PCH_BOOT_DONE_MASK      (WDT_ME_BOOT_DONE_MASK | WDT_ACM_BIOS_BOOT_DONE_MASK)
-#else
-#define WDT_PCH_BOOT_DONE_MASK      (WDT_ACM_BIOS_BOOT_DONE_MASK)
-#endif
-#else
-#define WDT_PCH_BOOT_DONE_MASK      (WDT_IBB_BOOT_DONE_MASK)
-#endif
-#define WDT_ALL_BOOT_DONE_MASK      (WDT_BMC_BOOT_DONE_MASK | WDT_PCH_BOOT_DONE_MASK)
-
-enum _pfr_timer {
-	BMC_TIMER = 1,
-	ACM_TIMER,
-	BIOS_TIMER,
-	ME_TIMER,
-};
-
-static inline int pfr_timer_remaining_get(uint8_t timer_id)
-{
-	ARG_UNUSED(timer_id);
-	return 0;
-}
-
-static inline void pfr_stop_timer(uint8_t timer_id)
-{
-	ARG_UNUSED(timer_id);
-}
-
-void bmc_wdt_handler(uint8_t cmd)
-{
-	ARG_UNUSED(cmd);
-}
-
-#if defined(CONFIG_INTEL_PFR)
-#ifdef SUPPORT_ME
-void me_wdt_timer_handler(uint8_t cmd)
-{
-	ARG_UNUSED(cmd);
-}
-#endif
-void acm_wdt_handler(uint8_t cmd)
-{
-	ARG_UNUSED(cmd);
-}
-#endif
-void bios_wdt_handler(uint8_t cmd)
-{
-	ARG_UNUSED(cmd);
-}
-
-#endif
 
 void ResetMailBox(void)
 {
@@ -431,7 +370,6 @@ void swmbx_notifyee_main(void *a, void *b, void *c)
 			LOG_ERR("k_poll error ret=%d", ret);
 			continue;
 		}
-
 		if (events[0].state == K_POLL_STATE_SEM_AVAILABLE) {
 			/* UFM Write FIFO from BMC/PCH */
 			k_sem_take(events[0].sem, K_NO_WAIT);
@@ -471,8 +409,8 @@ void swmbx_notifyee_main(void *a, void *b, void *c)
 			k_sem_take(events[3].sem, K_NO_WAIT);
 			data.bit8[0] = BmcUpdateIntent;
 			swmbx_get_msg(0, BmcUpdateIntent, &data.bit8[1]);
-			LOG_INF("mbx evt: UPDATE_REQUESTED(BMC) addr=0x%02x val=0x%02x", data.bit8[0],
-				data.bit8[1]);
+			LOG_INF("mbx evt: UPDATE_REQUESTED(BMC) addr=0x%02x val=0x%02x val2 = %02x", data.bit8[0],
+				data.bit8[1], data.bit8[2]);
 
 			GenerateStateMachineEvent(UPDATE_REQUESTED, data.ptr);
 		} else if (events[4].state == K_POLL_STATE_SEM_AVAILABLE) {
@@ -922,14 +860,14 @@ void SetPlatformState(byte PlatformStateData)
 #if defined(CONFIG_PLATFORM_STATE_LED)
 	// Per RSU IP, platform state should be bit reversed.
 	static const struct gpio_dt_spec leds[] = {
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_common), platform_state_out_gpios, 7),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_common), platform_state_out_gpios, 6),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_common), platform_state_out_gpios, 5),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_common), platform_state_out_gpios, 4),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_common), platform_state_out_gpios, 3),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_common), platform_state_out_gpios, 2),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_common), platform_state_out_gpios, 1),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_common), platform_state_out_gpios, 0)};
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_common), platform_state_out_gpios, 7),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_common), platform_state_out_gpios, 6),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_common), platform_state_out_gpios, 5),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_common), platform_state_out_gpios, 4),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_common), platform_state_out_gpios, 3),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_common), platform_state_out_gpios, 2),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_common), platform_state_out_gpios, 1),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_common), platform_state_out_gpios, 0)};
 
 	for (uint8_t bit = 0; bit < 8; ++bit) {
 		gpio_pin_configure_dt(&leds[bit], GPIO_OUTPUT);
@@ -1416,6 +1354,7 @@ void process_provision_command(void)
 			SetUfmStatusValue(COMMAND_ERROR);
 		break;
 	case PROVISION_ROOT_KEY:
+		LOG_HEXDUMP_INF(gUfmFifoData, SHA384_DIGEST_LENGTH, "Provision Root Key");
 		memcpy(gRootKeyHash, gUfmFifoData, SHA384_DIGEST_LENGTH);
 		Status = ProvisionRootKeyHash(gRootKeyHash, sizeof(gRootKeyHash));
 		if (Status != Success) {
@@ -1431,6 +1370,7 @@ void process_provision_command(void)
 		break;
 #endif
 	case PROVISION_PCH_OFFSET:
+		LOG_HEXDUMP_INF(gUfmFifoData, sizeof(gPchOffsets), "Provision PCH Offset");
 		memcpy(gPchOffsets, gUfmFifoData, sizeof(gPchOffsets));
 		Status = ProvisionPchOffsets(gPchOffsets, sizeof(gPchOffsets));
 		if (Status != Success) {
@@ -1440,6 +1380,7 @@ void process_provision_command(void)
 		gProvisionData = 1;
 		break;
 	case PROVISION_BMC_OFFSET:
+		LOG_HEXDUMP_INF(gUfmFifoData, sizeof(gBmcOffsets), "Provision BMC Offset");
 		memcpy(gBmcOffsets, gUfmFifoData, sizeof(gBmcOffsets));
 		Status = ProvisionBmcOffsets(gBmcOffsets, sizeof(gBmcOffsets));
 		if (Status != Success) {
@@ -1454,12 +1395,15 @@ void process_provision_command(void)
 		break;
 	case READ_ROOT_KEY:
 		ReadRootKey();
+		LOG_HEXDUMP_INF(gRootKeyHash, SHA384_DIGEST_LENGTH, "Read Root Key");
 		break;
 	case READ_PCH_OFFSET:
 		ReadPchOfsets();
+		LOG_HEXDUMP_INF(gPchOffsets, sizeof(gPchOffsets), "Read PCH Offset");
 		break;
 	case READ_BMC_OFFSET:
 		ReadBmcOffets();
+		LOG_HEXDUMP_INF(gBmcOffsets, sizeof(gBmcOffsets), "Read BMC Offset");
 		break;
 #if defined(CONFIG_PIT_PROTECTION)
 	case ENABLE_PIT_LEVEL_1_PROTECTION:
@@ -1583,7 +1527,7 @@ void UpdateBiosCheckpoint(byte Data)
  * @brief 设置SMBus Mailbox（软件邮箱）的安全模式状态。
  *
  * 该函数用于切换SMBus Mailbox的安全状态（例如restrict或loose模式），并根据目标安全状态配置相关寄存器的访问权限。
- * 
+ *
  * - 如果目标安全状态与当前状态相同，则无需进行任何操作。
  * - 如果两者不同，则更新当前状态，并进行寄存器保护设置：
  *   - 在安全（restrict）模式下，使所有邮箱相关寄存器只读，提升安全性；

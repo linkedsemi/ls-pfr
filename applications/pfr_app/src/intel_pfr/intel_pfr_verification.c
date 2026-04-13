@@ -434,13 +434,13 @@ int intel_block1_block0_entry_verify(struct pfr_manifest *manifest)
 
 	status = manifest->verification->base->verify_signature((struct signature_verification *)manifest, manifest->pfr_hash->hash_out, hash_length, NULL, (2 * hash_length));
 	if (status != Success) {
-		LOG_ERR("Block1 Block0 Entry: Verify signature failed");
-		LOG_HEXDUMP_INF(manifest->verification->pubkey->x, hash_length, "ECDSA X:");
-		LOG_HEXDUMP_INF(manifest->verification->pubkey->y, hash_length, "ECDSA Y:");
-		LOG_HEXDUMP_INF(manifest->verification->pubkey->signature_r, hash_length, "ECDSA R:");
-		LOG_HEXDUMP_INF(manifest->verification->pubkey->signature_s, hash_length, "ECDSA S:");
+		LOG_ERR("Block1 Block0 Entry: Verify signature failed status %d\r\n", status);
+		LOG_HEXDUMP_WRN(manifest->verification->pubkey->x, hash_length, "ECDSA X:");
+		LOG_HEXDUMP_WRN(manifest->verification->pubkey->y, hash_length, "ECDSA Y:");
+		LOG_HEXDUMP_WRN(manifest->verification->pubkey->signature_r, hash_length, "ECDSA R:");
+		LOG_HEXDUMP_WRN(manifest->verification->pubkey->signature_s, hash_length, "ECDSA S:");
 		LOG_INF("Hash Info: address = %x, length = %x", manifest->pfr_hash->start_address, manifest->pfr_hash->length);
-		LOG_HEXDUMP_INF(manifest->pfr_hash->hash_out, hash_length, "Calculated D:");
+		LOG_HEXDUMP_WRN(manifest->pfr_hash->hash_out, hash_length, "Calculated D:");
 		return Failure;
 	}
 
@@ -612,13 +612,13 @@ int intel_block1_csk_block0_entry_verify(struct pfr_manifest *manifest)
 
 	status = manifest->verification->base->verify_signature((struct signature_verification *)manifest, manifest->pfr_hash->hash_out, hash_length, NULL, (2 * hash_length));
 	if (status != Success) {
-		LOG_ERR("Block1 CSK Entry: Verify signature failed");
-		LOG_HEXDUMP_INF(manifest->verification->pubkey->x, hash_length, "ECDSA X:");
-		LOG_HEXDUMP_INF(manifest->verification->pubkey->y, hash_length, "ECDSA Y:");
-		LOG_HEXDUMP_INF(manifest->verification->pubkey->signature_r, hash_length, "ECDSA R:");
-		LOG_HEXDUMP_INF(manifest->verification->pubkey->signature_s, hash_length, "ECDSA S:");
+		LOG_ERR("Block1 CSK Entry: Verify signature failed status %d\r\n", status);
+		LOG_HEXDUMP_WRN(manifest->verification->pubkey->x, hash_length, "ECDSA X:");
+		LOG_HEXDUMP_WRN(manifest->verification->pubkey->y, hash_length, "ECDSA Y:");
+		LOG_HEXDUMP_WRN(manifest->verification->pubkey->signature_r, hash_length, "ECDSA R:");
+		LOG_HEXDUMP_WRN(manifest->verification->pubkey->signature_s, hash_length, "ECDSA S:");
 		LOG_INF("Hash Info: address = %x, length = %x", manifest->pfr_hash->start_address, manifest->pfr_hash->length);
-		LOG_HEXDUMP_INF(manifest->pfr_hash->hash_out, hash_length, "Calculated D:");
+		LOG_HEXDUMP_WRN(manifest->pfr_hash->hash_out, hash_length, "Calculated D:");
 		return Failure;
 	}
 
@@ -653,7 +653,7 @@ int intel_block1_verify(struct pfr_manifest *manifest)
 	block1_buffer = (PFR_AUTHENTICATION_BLOCK1 *)buffer;
 
 	if (block1_buffer->TagBlock1 != BLOCK1TAG) {
-		LOG_ERR("Block1: Tag Not Found, %x", block1_buffer->TagBlock1);
+		LOG_ERR("Block1: Tag Not Found, %x, address=0x%08x", block1_buffer->TagBlock1, manifest->address);
 		return Failure;
 	}
 

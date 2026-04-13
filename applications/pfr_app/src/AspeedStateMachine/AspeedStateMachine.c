@@ -64,7 +64,7 @@
 #include "pfr/pfr_ufm.h"
 #include "flash/flash_aspeed.h"
 #include "flash/flash_wrapper.h"
-// #include "watchdog_timer/wdt_utils.h"
+#include "watchdog_timer/wdt_utils.h"
 #include "i2c/i2c_util.h"
 #include "i3c/i3c_util.h"
 
@@ -130,11 +130,7 @@ void clear_abr_indicator(void)
 
 LOG_MODULE_REGISTER(aspeed_state_machine, LOG_LEVEL_DBG);
 K_FIFO_DEFINE(aspeed_sm_fifo);
-#if WAIT_FOR_DO_FULL
 extern uint8_t gWdtBootStatus;
-#else
-uint8_t gWdtBootStatus = 0;
-#endif
 
 struct smf_context s_obj;
 static const struct smf_state state_table[];
@@ -220,7 +216,10 @@ int get_staging_hash(uint8_t image_type, CPLD_STATUS *cpld_status, uint8_t *hash
 	pfr_manifest->pfr_hash->start_address = address;
 	pfr_manifest->image_type = image_type;
 	pfr_manifest->pfr_hash->length = staging_size;
-
+	LOG_INF("address = %08x", address);
+	LOG_INF("pfr_manifest->pfr_hash->length = %08x", pfr_manifest->pfr_hash->length);
+	LOG_INF("staging_size = %08x", staging_size);
+	LOG_INF("hash_len = %08x", hash_len);
 	if (pfr_manifest->base->get_hash((struct manifest *)pfr_manifest, pfr_manifest->hash,
 			hash_buf, hash_len)) {
 		return -1;
@@ -260,7 +259,7 @@ int is_afm_ready(void)
 	return (!last_afm_active_verify_status && !last_afm_recovery_verify_status);
 }
 
-#if WAIT_FOR_DO_FULL
+
 bool pltrst_sync = false;
 int is_pltrst_sync(void)
 {
@@ -271,7 +270,7 @@ void init_i2c_filters(void)
 {
 	char bus_dev_name[] = "i2cfilterx";
 	const struct device *flt_dev = NULL;
-
+#if WAIT_FOR_DO_FULL
 	for (int i = 0; i < 4; i++) {
 		bus_dev_name[9] = i + '0';
 		flt_dev = device_get_binding(bus_dev_name);
@@ -281,8 +280,9 @@ void init_i2c_filters(void)
 			ast_i2c_filter_default(flt_dev, 0);
 		}
 	}
-}
 #endif /* WAIT_FOR_DO_FULL */
+}
+
 
 void do_init(void *o)
 {
@@ -290,7 +290,6 @@ void do_init(void *o)
 
 	LOG_DBG("do_init Start");
 
-#if WAIT_FOR_DO_FULL
 #if defined(CONFIG_OTP_ASPEED) || defined(CONFIG_OTP_SIM)
 #if defined(CONFIG_OTP_KEY_RETIRE) || defined(CONFIG_OTP_KEY_ADD)
 	const struct flash_area *fa;
@@ -307,7 +306,6 @@ void do_init(void *o)
 
 #if defined(CONFIG_FRONT_PANEL_LED)
 	initializeFPLEDs();
-#endif
 #endif
 	initializeEngines();
 
@@ -394,13 +392,12 @@ void do_init(void *o)
 
 void enter_tmin1(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	struct event_context *evt_ctx = ((struct smf_context *)o)->event_ctx;
 	uint8_t update_region = evt_ctx->data.bit8[1] & PchBmcHROTActiveAndRecoveryUpdate;
 	bool bmc_reset_only = false;
 	bool pch_reset_only = false;
 
-	LOG_DBG("Start");
+	LOG_DBG("Start update_region = %02x bit8[0] = %02x bit8[2] = %02x", update_region, evt_ctx->data.bit8[0], evt_ctx->data.bit8[2]);
 	if (evt_ctx->data.bit8[0] == BmcUpdateIntent) {
 		LogLastPanic(BMC_UPDATE_INTENT);
 		if (!(update_region & ExceptBmcActiveUpdate) &&
@@ -505,7 +502,7 @@ void enter_tmin1(void *o)
 	SetPlatformState(ENTER_T_MINUS_1);
 	show_provision_info();
 	power_btn(false);
-#endif
+
 	LOG_DBG("End");
 }
 
@@ -638,6 +635,9 @@ bool has_pending_update(uint8_t *update_intent_src, uint8_t *intent, uint8_t res
 	CPLD_STATUS cpld_update_status;
 
 	ufm_read(UPDATE_STATUS_UFM, UPDATE_STATUS_ADDRESS, (uint8_t *)&cpld_update_status, sizeof(CPLD_STATUS));
+	LOG_INF("cpld_update_status.CpldStatus: %x", cpld_update_status.CpldStatus);
+	LOG_INF("cpld_update_status.BmcStatus: %x", cpld_update_status.BmcStatus);
+	LOG_INF("cpld_update_status.PchStatus: %x", cpld_update_status.PchStatus);
 	if (!(cpld_update_status.CpldStatus == 1
 				|| cpld_update_status.BmcStatus == 1
 				|| cpld_update_status.PchStatus == 1)) {
@@ -700,6 +700,9 @@ bool has_pending_update(uint8_t *update_intent_src, uint8_t *intent, uint8_t res
 	}
 
 	/* Clear the pending flags */
+	LOG_INF("2cpld_update_status.CpldStatus: %x", cpld_update_status.CpldStatus);
+	LOG_INF("cpld_update_status.BmcStatus: %x", cpld_update_status.BmcStatus);
+	LOG_INF("cpld_update_status.PchStatus: %x", cpld_update_status.PchStatus);
 	ufm_write(UPDATE_STATUS_UFM, UPDATE_STATUS_ADDRESS, (uint8_t *)&cpld_update_status, sizeof(CPLD_STATUS));
 	return true;
 }
@@ -1275,7 +1278,6 @@ void enter_tzero(void *o)
 	}
 
 enter_tzero_end:
-	dump_spif_rules_for_all_instances();
 	power_btn(true);
 	LOG_DBG("End");
 }
@@ -1300,7 +1302,6 @@ void handle_provision_event(void *o)
 {
 	struct event_context *evt_ctx = ((struct smf_context *)o)->event_ctx;
 
-#if WAIT_FOR_DO_FULL
 	if ((evt_ctx->data.bit8[1] & EXECUTE_UFM_COMMAND) ||
 	    (evt_ctx->data.bit8[1] & FLUSH_WRITE_FIFO) ||
 	    (evt_ctx->data.bit8[1] & FLUSH_READ_FIFO)) {
@@ -1325,7 +1326,6 @@ void handle_provision_event(void *o)
 		ClearUfmStatusValue(COMMAND_BUSY);
 		SetUfmStatusValue(COMMAND_DONE);
 	}
-#endif
 }
 
 #if defined(CONFIG_CERBERUS_PFR)
@@ -1477,7 +1477,10 @@ int handle_recovery_requested(CPLD_STATUS *cpld_status,
 	}
 
 	*update_region &= ~update_type;
-
+	LOG_INF("update_region = %02x", *update_region);
+	LOG_INF("region = %d", region);
+	LOG_INF("Recoveryregion = %d", cpld_status->Region[region].Recoveryregion);
+	LOG_INF("evt_ctx->data.bit8[2] = %d", evt_ctx->data.bit8[2]);
 	if (cpld_status->Region[region].Recoveryregion == BMC_INTENT_RECOVERY_PENDING ||
 #if defined(CONFIG_PFR_SPDM_ATTESTATION)
 			cpld_status->Region[region].Recoveryregion == BMC_INTENT2_AFM_RECOVERY_PENDING ||
@@ -1536,6 +1539,8 @@ int handle_recovery_requested(CPLD_STATUS *cpld_status,
 	get_staging_hash(*image_type, cpld_status,
 			calculated_hash,
 			sizeof(calculated_hash));
+	LOG_INF("ufm_hash_addr = %08x", ufm_hash_addr);
+	LOG_HEXDUMP_INF(calculated_hash, sizeof(calculated_hash), "calculated_hash");
 	ufm_write(UPDATE_STATUS_UFM, ufm_hash_addr, calculated_hash, sizeof(calculated_hash));
 
 	return 0;
@@ -1612,7 +1617,7 @@ void handle_update_requested(void *o)
 	uint8_t update_region = 0, region_index = INVALID_REGION_INDEX;
 	CPLD_STATUS cpld_update_status, cached_status;
 
-	LOG_DBG("FIRMWARE_UPDATE Event Data %02x %02x", evt_ctx->data.bit8[0], evt_ctx->data.bit8[1]);
+	LOG_DBG("FIRMWARE_UPDATE Event Data %02x %02x %02x", evt_ctx->data.bit8[0], evt_ctx->data.bit8[1], evt_ctx->data.bit8[2]);
 
 	pfr_manifest->update_intent1 = 0;
 	pfr_manifest->update_intent2 = 0;
@@ -2142,26 +2147,16 @@ void do_update(void *o)
 #if defined(CONFIG_SEAMLESS_UPDATE)
 void do_seamless_update(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	LOG_DBG("Start");
 	handle_seamless_update_requested(o);
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: do_seamless_update");
-#endif
 }
 
 void do_seamless_verify(void *o)
 {
-#if WAIT_FOR_DO_FULL
 	LOG_DBG("Start");
 	handle_seamless_update_verification(o);
 	LOG_DBG("End");
-#else
-	ARG_UNUSED(o);
-	LOG_DBG("WAIT_FOR_DO: do_seamless_verify");
-#endif
 }
 #endif
 
@@ -2180,8 +2175,7 @@ void do_lockdown(void *o)
 	ARG_UNUSED(o);
 	LOG_DBG("Start");
 	LOG_DBG("End\r\n\r\n\r\n");
-	/* WAIT_FOR_DO_FULL: do nothing */
-	enter_tzero(o);
+	/* do nothing */
 }
 
 void do_reboot(void *o)
@@ -2304,9 +2298,7 @@ void AspeedStateMachine(void)
 		} else if (current_state == &state_table[FIRMWARE_UPDATE]) {
 			switch (fifo_in->event) {
 			case UPDATE_DONE:
-#if WAIT_FOR_DO_FULL
 				ClearUpdateFailure();
-#endif
 
 				if (fifo_in->data.bit8[0] == BmcUpdateIntent && fifo_in->data.bit8[3] & HROTActiveUpdate) {
 					/* Update PFR requires reboot platform */
@@ -2325,21 +2317,17 @@ void AspeedStateMachine(void)
 		} else if (current_state == &state_table[RUNTIME]) {
 			switch (fifo_in->event) {
 			case RESET_DETECTED:
-#if WAIT_FOR_DO_FULL
 				set_secure_connection_state(false);
-#endif
 #if defined(CONFIG_PIT_PROTECTION)
 			case SEAL_FIRMWARE:
 #endif
 				next_state = &state_table[FIRMWARE_VERIFY];
 				break;
 			case UPDATE_REQUESTED:
-#if WAIT_FOR_DO_FULL
 				if (getFailedUpdateAttemptsCount() >= MAX_UPD_FAILED_ALLOWED) {
 					LogUpdateFailure(UPD_EXCEED_MAX_FAIL_ATTEMPT, 0);
 					break;
 				}
-#endif
 				/* Check update intent, seamless or tmin1 update */
 				if (fifo_in->data.bit8[1] & PchBmcHROTActiveAndRecoveryUpdate) {
 					if (fifo_in->data.bit8[1] & UpdateAtReset) {
@@ -2372,12 +2360,10 @@ void AspeedStateMachine(void)
 				break;
 			case UPDATE_INTENT_2_REQUESTED:
 #if defined(CONFIG_INTEL_PFR)
-#if WAIT_FOR_DO_FULL
 				if (getFailedUpdateAttemptsCount() >= MAX_UPD_FAILED_ALLOWED) {
 					LogUpdateFailure(UPD_EXCEED_MAX_FAIL_ATTEMPT, 0);
 					break;
 				}
-#endif
 				if (fifo_in->data.bit8[1] & AfmActiveAndRecoveryUpdate ||
 				    fifo_in->data.bit8[1] & CPLDUpdate)
 					next_state = &state_table[FIRMWARE_UPDATE];
@@ -2452,9 +2438,7 @@ void AspeedStateMachine(void)
 #endif
 			case RESET_DETECTED:
 				reset_from_unprovision_state = true;
-#if WAIT_FOR_DO_FULL
 				set_secure_connection_state(false);
-#endif
 #if defined(CONFIG_PIT_PROTECTION)
 			case SEAL_FIRMWARE:
 #endif
@@ -2484,15 +2468,11 @@ void AspeedStateMachine(void)
 		else if (current_state == &state_table[SEAMLESS_UPDATE]) {
 			switch (fifo_in->event) {
 				case SEAMLESS_UPDATE_DONE:
-#if WAIT_FOR_DO_FULL
 					ClearUpdateFailure();
-#endif
 					next_state = &state_table[SEAMLESS_VERIFY];
 					break;
 				case SEAMLESS_UPDATE_FAILED:
-#if WAIT_FOR_DO_FULL
 					LogUpdateFailure(UPD_CAPSULE_AUTH_FAIL, 1);
-#endif
 					// Skip verification, firmware will be recovered in
 					// the next bootup.
 					next_state = &state_table[RUNTIME];

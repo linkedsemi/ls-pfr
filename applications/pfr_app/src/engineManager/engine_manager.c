@@ -205,9 +205,9 @@ static int initialize_flash(void)
 		return status;
 
 #if defined(CONFIG_INTEL_PFR)
-	status = normalize_provision_ufm_default_values();
-	if (status)
-		return status;
+	// status = normalize_provision_ufm_default_values();
+	// if (status)
+	// 	return status;
 #endif
 
 	return 0;

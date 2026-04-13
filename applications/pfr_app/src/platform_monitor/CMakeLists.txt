@@ -10,7 +10,8 @@ elseif (CONFIG_DT_HAS_ASPEED_PFR_GPIO_GENOA_ENABLED)
 elseif (CONFIG_DT_HAS_ASPEED_PFR_GPIO_OKS_ENABLED)
 	target_sources(app PRIVATE platform/platform_monitor_oks.c)
 else ()
-	message(STATUS "No platform_monitor driver for this board")
+	# default to bhs
+	target_sources(app PRIVATE platform/platform_monitor_bhs.c)
 endif()
 
 target_sources(app PRIVATE platform_monitor.c spim_monitor.c)

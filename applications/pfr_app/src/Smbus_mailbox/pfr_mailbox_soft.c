@@ -11,7 +11,7 @@
 #include <string.h>
 #include "Smbus_mailbox.h"
 
-LOG_MODULE_REGISTER(pfr_mailbox_soft, LOG_LEVEL_INF);
+LOG_MODULE_REGISTER(pfr_mailbox_soft, LOG_LEVEL_WRN);
 
 /* 由 swmbx_soft.c 提供的软 mailbox 接口 */
 void swmbx_soft_reset(void);
