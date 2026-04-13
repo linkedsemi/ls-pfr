@@ -1,17 +1,15 @@
 /*
- * PFR app overlay for lsqsh_evb_cpu1_2os
- * 覆盖板级 qspi1 分区为 PFR 分区布局（active/recovery/state 等）
- * 先删除板级 A/B 分区节点，再定义 PFR 分区（overlay 合并不会替换整节点，需显式 delete-node）
+ * PFR app overlay for lsqsh_evb_cpu1_1os
+ * 覆盖板级 qspi1 分区为 PFR 分区布局（与 lsqsh_evb_cpu1_2os.overlay 一致）
  */
 
-/* 删除板级 lsqsh_evb_cpu1_2os.overlay 中定义的所有分区子节点 */
-
 &qspi1 {
-    /delete-property/ addr4b;
-    flash1_partitions: partitions {
-        compatible = "fixed-partitions";
-        #address-cells = <1>;
-        #size-cells = <1>;
+	/delete-property/ addr4b;
+
+	flash1_partitions: partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
 
         active_partition: partition@200000 {
             label = "active";
@@ -72,7 +70,7 @@
 		size = <256>;
 		port = <0>;
 		status = "okay";
-	    };
+	};
 };
 
 &i2c6 {
@@ -84,5 +82,5 @@
 		size = <256>;
 		port = <1>;
 		status = "okay";
-	    };
+	};
 };
