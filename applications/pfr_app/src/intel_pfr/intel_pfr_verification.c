@@ -23,7 +23,7 @@
 #include "Smbus_mailbox/Smbus_mailbox.h"
 #include "zephyr/kernel.h"
 
-LOG_MODULE_REGISTER(pfr_intel_pfr_verification, LOG_LEVEL_WRN);
+LOG_MODULE_REGISTER(pfr_intel_pfr_verification, LOG_LEVEL_INF);
 
 #if defined(CONFIG_PIT_PROTECTION)
 int intel_pfr_pit_level1_verify(void)
@@ -189,9 +189,8 @@ int intel_pfr_manifest_verify(struct manifest *manifest, struct hash_engine *has
 	LOG_INF("pfr_manifest->image_type=%d address=0x%08x pc_type=%x", pfr_manifest->image_type, pfr_manifest->address + BLOCK0_PCTYPE_ADDRESS, pc_type);
 	// Validate Key cancellation
 	status = pfr_manifest->pfr_authentication->validate_kc(pfr_manifest);
-	/* WAIT_FOR_FULL_PFR 暂时注释掉,因为测试需要，所以需要暂时注释掉 */
-	// if (status != Success)
-	// 	return Failure;
+	if (status != Success)
+		return Failure;
 
 	// Block1 Verification
 	LOG_INF("ready to verify block1, address=0x%08x\r\n", pfr_manifest->address);
