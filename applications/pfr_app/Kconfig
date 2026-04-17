@@ -14,6 +14,12 @@ config INTEL_PFR_CPLD_UPDATE
 	help
 	  Enable CPLD update support under Intel PFR.
 
+config PFR_MCTP
+	bool "Enable PFR MCTP over SMBus"
+	default y
+	help
+		Enable the lightweight MCTP SMBus module for mailbox FIFO receive and I2C transmit.
+
 config BMC_STAGING_SIZE
 	  default 0x03DE0000
 	  hex "BMC staging region size in BMC flash"

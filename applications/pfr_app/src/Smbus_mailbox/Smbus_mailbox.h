@@ -12,6 +12,7 @@
 #include "AspeedStateMachine/common_smc.h"
 #if defined(CONFIG_PFR_MCTP)
 #include "mctp/plat_mctp.h"
+#include "mctp/mctp_i3c.h"
 #endif
 #pragma pack(1)
 
