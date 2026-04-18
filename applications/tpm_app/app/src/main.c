@@ -183,6 +183,20 @@ static void tpm_thread_entry(void *p0, void *p1, void *p2)
 	while (1) {
 		/*等待信号量 (K_MSEC(1000) 超时用于维持 TPM 内部 64位时钟)*/
 		if (k_sem_take(&tpm_cmd_sem, K_MSEC(1000)) == 0) {
+		const int64_t t_worker = k_uptime_get();
+		const int64_t t_first = g_cmd_fifo_first_ms;
+		const int64_t t_complete = g_cmd_fifo_complete_ms;
+		int64_t rx_span_ms = -1;
+		int64_t sched_lag_ms = -1;
+
+		if (t_first >= 0 && t_complete >= 0 && t_complete >= t_first) {
+			rx_span_ms = t_complete - t_first;
+			sched_lag_ms = t_worker - t_complete;
+		}
+		LOG_INF("tpm_worker: cmd=%u t_first=%lld t_complete=%lld rx_span=%lld sched_lag=%lld ms",
+			(unsigned int)tpm_cmd_len, (long long)t_first, (long long)t_complete,
+			(long long)rx_span_ms, (long long)sched_lag_ms);
+
 		// 准备接收协议栈结果的指针和长度
 		uint32_t rsp_size = TPM_MAX_BUF_SIZE;
 		uint8_t *rsp_ptr = g_tpm_rsp_buf; // 写到全局响应缓冲区
@@ -1150,12 +1164,12 @@ int main(void)
 	}
 	twpm_init();
 	twpm_run_bringup_on_dedicated_stack();
-	spid_linkedsemi_interrupt_register(tpm);
 	//中断使能156页
 	// sys_write32(0x19, REG_ADDR(SPID_TPM_CFG));
 
-	//硬件行为配置
+	//硬件行为配置（先于中断注册，避免未配置硬件即使能中断）
 	init_spid_registers(tpm, INTF_FIFO_MODE);
+	spid_linkedsemi_interrupt_register(tpm);
 	// en=1, tpm_mode=0 (FIFO), tpm_reg_chk_dis=1 (不强制 D4 开头，增强兼容)，invalid_locality硬件会放宽对 Locality 的检查。如果主机发送了一个硬件不认识或者“非法”的 Locality 访问，硬件不会直接报错或挂起
 	// sys_write32(0x19, REG_ADDR(SPID_TPM_CFG));
 	uint32_t TPM_CFG = sys_read32(REG_ADDR(SPID_TPM_CFG));
