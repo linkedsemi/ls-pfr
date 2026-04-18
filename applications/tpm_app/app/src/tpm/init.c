@@ -1,4 +1,5 @@
 #include <twpm/tpm.h>
+#include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(init);
@@ -35,4 +36,39 @@ void twpm_init() {
 	}
 
 	_TPM_Init();
+}
+
+/*
+ * Run TPM2_SelfTest(fullTest=Yes) once after Startup so g_toTest is cleared before
+ * any host tpm_tis_spi probe. Host TPM2_SelfTest(No) then completes quickly.
+ */
+void twpm_prest_selftest(void)
+{
+	static const uint8_t tpm2_selftest_full[] = {
+		0x80, 0x01, 0x00, 0x00, 0x00, 0x0b,
+		0x00, 0x00, 0x01, 0x43, 0x01,
+	};
+	static uint8_t rsp_buf[2048];
+	uint8_t *rsp_ptr = rsp_buf;
+	unsigned int rsp_size = sizeof(rsp_buf);
+	int64_t t0 = k_uptime_get();
+
+	twpm_run_command((unsigned int)sizeof(tpm2_selftest_full),
+			 (unsigned char *)tpm2_selftest_full, &rsp_size,
+			 (unsigned char **)&rsp_ptr);
+
+	int64_t dt = k_uptime_get() - t0;
+	if (rsp_size < 10U) {
+		LOG_WRN("Pre-probe SelfTest(full): short rsp len=%u dt=%lld ms", rsp_size,
+			(long long)dt);
+		return;
+	}
+	uint32_t rc = ((uint32_t)rsp_ptr[6] << 24) | ((uint32_t)rsp_ptr[7] << 16) |
+		      ((uint32_t)rsp_ptr[8] << 8) | (uint32_t)rsp_ptr[9];
+	if (rc != 0U) {
+		LOG_WRN("Pre-probe SelfTest(full): rc=0x%08x dt=%lld ms", rc,
+			(long long)dt);
+	} else {
+		LOG_INF("Pre-probe SelfTest(full) ok, dt=%lld ms", (long long)dt);
+	}
 }

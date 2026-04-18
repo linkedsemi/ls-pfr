@@ -52,6 +52,10 @@
 LOG_MODULE_REGISTER(tpm_main, LOG_LEVEL_DBG);
 
 K_THREAD_STACK_DEFINE(tpm_thread_stack, 16384);
+/* Startup + Pre-probe SelfTest(full) on dedicated stack; main only waits on semaphore. */
+K_THREAD_STACK_DEFINE(twpm_bringup_stack, 32768);
+static struct k_thread twpm_bringup_thread;
+static K_SEM_DEFINE(twpm_bringup_done, 0, 1);
 struct k_thread tpm_thread;
 k_tid_t tpm_thread_id;
 K_SEM_DEFINE(tpm_cmd_sem, 0, 1);
@@ -1035,54 +1039,49 @@ static uint8_t twpm_cmd_startup_clear[] = {
 	0x80, 0x01, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x00, 0x01, 0x44, 0x00, 0x00
 };
 
-/* TPM2_SelfTest, fullTest = NO */
-static uint8_t twpm_cmd_selftest_no[] = {
-	0x80, 0x01, 0x00, 0x00, 0x00, 0x0b, 0x00, 0x00, 0x01, 0x43, 0x00
-};
-
-/**
- * Before spid_linkedsemi_register_callback: TPM2_Startup(CLEAR) then
- * TPM2_SelfTest(NO). Requires CONFIG_MAIN_STACK_SIZE large enough for
- * ExecuteCommand (same order of magnitude as tpm_worker stack).
- */
-static int twpm_boot_startup_and_selftest(const struct device *tpm_dev)
+static void tpm_early_startup(void)
 {
 	uint8_t *rsp_ptr = twpm_boot_rsp;
 	uint32_t rsp_size = sizeof(twpm_boot_rsp);
+	int64_t t0 = k_uptime_get();
 
 	_g_locality = 0;
+	twpm_run_command((unsigned int)sizeof(twpm_cmd_startup_clear),
+			 (uint8_t *)twpm_cmd_startup_clear, &rsp_size, &rsp_ptr);
 
-	rsp_size = sizeof(twpm_boot_rsp);
-	rsp_ptr = twpm_boot_rsp;
-	twpm_run_command((unsigned int)sizeof(twpm_cmd_startup_clear), twpm_cmd_startup_clear,
-			 &rsp_size, &rsp_ptr);
-	{
+	int64_t dt_ms = k_uptime_get() - t0;
+	if (rsp_size >= 10U) {
 		uint32_t rc = twpm_parse_tpm2_response_rc(rsp_ptr, rsp_size);
 
-		if (rc != TPM2_RC_SUCCESS) {
-			DEV_ERR(tpm_dev, "Boot TPM2_Startup(CLEAR) failed: rc=0x%08x rsp_size=%u",
-				rc, rsp_size);
-			return -EIO;
-		}
-		DEV_INF(tpm_dev, "Boot TPM2_Startup(CLEAR) ok");
+		LOG_INF("Early TPM2_Startup done: rc=0x%08x, dt=%lld ms", rc, (long long)dt_ms);
+	} else {
+		LOG_WRN("Early TPM2_Startup short rsp: size=%u, dt=%lld ms", rsp_size,
+			(long long)dt_ms);
 	}
+}
 
-	rsp_size = sizeof(twpm_boot_rsp);
-	rsp_ptr = twpm_boot_rsp;
-	twpm_run_command((unsigned int)sizeof(twpm_cmd_selftest_no), twpm_cmd_selftest_no,
-			 &rsp_size, &rsp_ptr);
-	{
-		uint32_t rc = twpm_parse_tpm2_response_rc(rsp_ptr, rsp_size);
+static void twpm_bringup_thread_entry(void *p1, void *p2, void *p3)
+{
+	ARG_UNUSED(p1);
+	ARG_UNUSED(p2);
+	ARG_UNUSED(p3);
 
-		if (rc != TPM2_RC_SUCCESS) {
-			DEV_ERR(tpm_dev, "Boot TPM2_SelfTest(NO) failed: rc=0x%08x rsp_size=%u",
-				rc, rsp_size);
-			return -EIO;
-		}
-		DEV_INF(tpm_dev, "Boot TPM2_SelfTest(NO) ok");
+	tpm_early_startup();
+	twpm_prest_selftest();
+	k_sem_give(&twpm_bringup_done);
+}
+
+static void twpm_run_bringup_on_dedicated_stack(void)
+{
+	k_sem_reset(&twpm_bringup_done);
+	k_tid_t tid = k_thread_create(&twpm_bringup_thread, twpm_bringup_stack,
+				       K_THREAD_STACK_SIZEOF(twpm_bringup_stack),
+				       twpm_bringup_thread_entry, NULL, NULL, NULL, 5, 0,
+				       K_NO_WAIT);
+	k_thread_name_set(tid, "tpm_bringup");
+	if (k_sem_take(&twpm_bringup_done, K_SECONDS(120)) != 0) {
+		LOG_ERR("tpm_bringup thread did not finish (timeout)");
 	}
-
-	return 0;
 }
 
 int main(void)
@@ -1115,9 +1114,7 @@ int main(void)
 		return	ret;
 	}
 	twpm_init();
-	if (twpm_boot_startup_and_selftest(tpm) != 0) {
-		return -1;
-	}
+	twpm_run_bringup_on_dedicated_stack();
 	spid_linkedsemi_interrupt_register(tpm);
 	//中断使能156页
 	// sys_write32(0x19, REG_ADDR(SPID_TPM_CFG));
@@ -1229,6 +1226,7 @@ int main(void)
 					tpm_thread_entry, NULL, NULL, NULL, 5, 0,
 					K_NO_WAIT);
 	k_thread_name_set(tpm_thread_id, "tpm_worker");
+	LOG_INF("TPM SPI slave ready for host (bind/probe after this line)");
 	while (1) {
 		k_sleep(K_MSEC(5000));
 		// LOG_INF("System Heartbeat...");
