@@ -1,21 +1,41 @@
 # 固件变更说明
 
-## 最新版本
+## 最新提交
 
 **问题：**
 
-- 需要可选的 **TwPM 软件栈冒烟**：**126** 条命令表（**`src/test/twpm_bypass_cases.h`**）+ 启动前 **Startup / Hash** 小检；另有 **SPID 寄存器硬件冒烟**（**`tpm_app_hardware_smoke_test()`**），与主机正常 **bind** 路径不同。
-- 测试代码与 **`tpmdbg_*`** 解码表体积大，量产镜像应默认不编。
+- **`CONFIG_TWPM_NV_EMULATE=n`** 时 TwPM NV 落在 **Flash 固定分区**；分区未预留或与 **PMP / 其它镜像** 重叠时，易 **擦写失败、完整性失败** 或覆盖风险。与 **`CONFIG_TWPM_NV_EMULATE=y`**（RAM、掉电即失）行为不同。
+- 主机（如树莓派 + Linux TPM）需单独跑 **tpm2-tools 冒烟/场景脚本**，与片上 **SPID / TwPM** 回归不是同一条路径。
 
 **原因：**
 
-- 表驱动与 **`tpm_worker`（bypass FIFO）** 实现在 **`src/test/tpm_app_test.c`**，依赖 **`TPM_APP_BUILD_TEST`** 才进链接；**`ENABLE_TWPM_BYPASS_TEST`** 控制 **`main`** 是否走 **bypass** 分支（跑表后 **`tpm_app_bypass_forever_wait()`**，不再起主机用 **`tpm_thread_entry`**）。
+- **`nv.c`** 用 **`flash_area_*`** 打开 **`nv_integrity`**、**`nv_storage`**；**`nv_shadow`** 大小为 **`nv_storage`** 的 **`fa_size`**。**`y`** 时走 RAM 并打 **`Changes are NOT persistent`**。
+- **Flash 物理区间**由 **Devicetree overlay** 决定；TPM 协议里的 **NV Index**（如 `0x0180FFxx`）是另一层命名空间。
 
 **解决：**
 
-- **默认：** **`CMakeLists.txt`** 中 **`TPM_APP_BUILD_TEST` 默认 OFF**，不编 **`tpm_app_test.c` / `debug.c`**，并强制 **`ENABLE_TWPM_BYPASS_TEST=0`**。
-- **跑 126 表：** 构建时加 **`-DTPM_APP_BUILD_TEST=ON`**，并把 **`ENABLE_TWPM_BYPASS_TEST`** 设为 **1**（改 **`src/test/tpm_app_test.h`** 里默认值，或在 **`TPM_APP_BUILD_TEST` 打开的 CMake 分支**里加编译宏）。示例：**`west build -p always -b lsqsh_evb@1os/lsqsh/cpu1 pfr_tpm_development/applications/tpm_app/app -DTPM_APP_BUILD_TEST=ON`**。
-- **串口：** 小检成功见 **`HASH: 12f411d0eebfb9c4d81df9f1cb10e22e9841a91428ea7f00969fa7f29db0f7fa`**；表全过见 **`TwPM bypass tests passed`**。硬件冒烟需在 **`TPM_APP_BUILD_TEST=ON`** 下于代码中 **自行调用** **`tpm_app_hardware_smoke_test()`**。
+- **`prj.conf`**：**`CONFIG_TWPM_NV_EMULATE=n`**，**`CONFIG_FLASH=y`**、**`CONFIG_FLASH_MAP=y`**。
+- **`lsqsh_evb_cpu1.overlay`** 当前启用：**`&qspi1` → `partitions`** 内 **`nv_integrity`** `partition@3fb000`，**4 KiB**；**`nv_storage`** `partition@3fc000`，**16 KiB**（**`#if 0` 里 `&flash1` @31MB`** 为旧方案，默认未用）。其它板见 **`boards/quick_feather.overlay`**、**`boards/nucleo_l476rg.overlay`** 等，勿与 lsqsh 混用。
+- 主机脚本：**`pfr_tpm_development/applications/tpm_app/tools/`**，**`tpm2_acceptance_pi.sh`**、**`tpm2_run_all_scenarios.sh`**；说明见 **`tpm2_scenario_README.md`**。典型：`export TPM2TOOLS_TCTI=device:/dev/tpmrm0`，需要时 **`TPM_OWNER_AUTH`**。
+
+---
+
+## 最新版本（be5c9c6）
+
+**问题：**
+
+- 需要可选 **TwPM 软件栈冒烟**：**126** 条表（**`src/test/twpm_bypass_cases.h`**）+ 启动前 **Startup / Hash**；另有 **SPID 寄存器硬件冒烟**（**`tpm_app_hardware_smoke_test()`**），与主机 **bind** 路径不同。
+- 测试与 **`tpmdbg_*`** 体积大，量产镜像宜默认不编。
+
+**原因：**
+
+- 表与 **`tpm_worker`（bypass FIFO）** 在 **`src/test/tpm_app_test.c`**，依赖 **`TPM_APP_BUILD_TEST`** 才链接；**`ENABLE_TWPM_BYPASS_TEST`** 控制 **`main`** 是否走 bypass（跑表后 **`tpm_app_bypass_forever_wait()`**，不再起 **`tpm_thread_entry`**）。
+
+**解决：**
+
+- **默认：** **`CMakeLists.txt`** 里 **`TPM_APP_BUILD_TEST` 默认 OFF**，不编 **`tpm_app_test.c` / `debug.c`**，**`ENABLE_TWPM_BYPASS_TEST=0`**。
+- **跑 126 表：** 构建 **`-DTPM_APP_BUILD_TEST=ON`**，**`ENABLE_TWPM_BYPASS_TEST=1`**（**`src/test/tpm_app_test.h`** 或 CMake 宏）。示例：**`west build -p always -b lsqsh_evb@1os/lsqsh/cpu1 pfr_tpm_development/applications/tpm_app/app -DTPM_APP_BUILD_TEST=ON`**。
+- **串口：** 小检成功见 **`HASH: 12f411d0eebfb9c4d81df9f1cb10e22e9841a91428ea7f00969fa7f29db0f7fa`**；表全过 **`TwPM bypass tests passed`**。硬件冒烟需在 **`TPM_APP_BUILD_TEST=ON`** 下代码里自行调 **`tpm_app_hardware_smoke_test()`**。
 
 ## ce5cd63
 

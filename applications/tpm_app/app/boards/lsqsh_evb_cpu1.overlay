@@ -66,6 +66,90 @@
 };
 #endif
 
+&qspi1 {
+	/* Real device capacity: 32 Mbits = 4 MBytes */
+	/delete-node/ partitions;
+};
+
+&flash1 {
+	reg = <0x08000000 0x00400000>;
+};
+
+&qspi1 {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		sbl_partition: partition@0 {
+			label = "sbl";
+			reg = <0x000000 0x010000>; /* 64KB */
+			attr = <0>;
+		};
+
+		sbl_env_partition: partition@10000 {
+			label = "sbl_env";
+			reg = <0x010000 0x002000>; /* 8KB */
+			attr = <PMP_R>;
+		};
+
+		a_sec_image_partition: partition@12000 {
+			label = "a_sec_image";
+			reg = <0x012000 0x060000>; /* 384KB */
+			attr = <0>;
+		};
+
+		a_app_image_partition: partition@72000 {
+			label = "a_app_image";
+			reg = <0x072000 0x1C0000>; /* 1.75MB */
+			attr = <(PMP_R | PMP_W | PMP_X)>;
+		};
+
+		a_rofs_partition: partition@232000 {
+			label = "a_rofs";
+			reg = <0x232000 0x080000>; /* 512KB */
+			attr = <PMP_R>;
+		};
+
+		rwfs_partition: partition@2b2000 {
+			label = "rwfs";
+			reg = <0x2B2000 0x049000>; /* 292KB */
+			attr = <(PMP_R | PMP_W)>;
+		};
+
+		b_sec_image_partition: partition@2fb000 {
+			label = "b_sec_image";
+			reg = <0x2FB000 0x020000>; /* 128KB */
+			attr = <0>;
+		};
+
+		b_app_image_partition: partition@31b000 {
+			label = "b_app_image";
+			reg = <0x31B000 0x080000>; /* 512KB */
+			attr = <(PMP_R | PMP_W | PMP_X)>;
+		};
+
+		b_rofs_partition: partition@39b000 {
+			label = "b_rofs";
+			reg = <0x39B000 0x060000>; /* 384KB */
+			attr = <PMP_R>;
+		};
+
+		nv_integrity: partition@3fb000 {
+			label = "nv_integrity";
+			reg = <0x3FB000 0x001000>; /* 4KB */
+			attr = <(PMP_R | PMP_W)>;
+		};
+
+		nv_storage: partition@3fc000 {
+			label = "nv_storage";
+			reg = <0x3FC000 0x004000>; /* 16KB */
+			attr = <(PMP_R | PMP_W)>;
+		};
+	};
+};
+
+
 &spif1 {
 	status = "okay";
 };
