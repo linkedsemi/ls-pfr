@@ -17,6 +17,7 @@ add_subdirectory(manifestProcessor)
 add_subdirectory(pfr)
 add_subdirectory(platform_monitor)
 add_subdirectory(Smbus_mailbox)
+add_subdirectory_ifdef(CONFIG_PFR_MCTP mctp)
 add_subdirectory(spi_filter)
 add_subdirectory(watchdog_timer)
 
