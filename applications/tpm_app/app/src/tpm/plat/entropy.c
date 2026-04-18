@@ -74,6 +74,11 @@ int32_t _plat__GetEntropy(unsigned char *entropy, uint32_t amount)
 		return 0;  /* 表示 RNG 正常 */
 	}
 
+	if (entropy == NULL) {
+		LOG_ERR("RNG: NULL buffer with non-zero length");
+		return -1;
+	}
+
 	#if !defined(CONFIG_TWPM_USE_UNSAFE_RNG)
 	int ret = sys_csrand_get(entropy, amount);
 	if (ret < 0) {
