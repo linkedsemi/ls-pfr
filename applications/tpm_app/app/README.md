@@ -4,6 +4,23 @@
 
 **问题：**
 
+- 需要可选的 **TwPM 软件栈冒烟**：**126** 条命令表（**`src/test/twpm_bypass_cases.h`**）+ 启动前 **Startup / Hash** 小检；另有 **SPID 寄存器硬件冒烟**（**`tpm_app_hardware_smoke_test()`**），与主机正常 **bind** 路径不同。
+- 测试代码与 **`tpmdbg_*`** 解码表体积大，量产镜像应默认不编。
+
+**原因：**
+
+- 表驱动与 **`tpm_worker`（bypass FIFO）** 实现在 **`src/test/tpm_app_test.c`**，依赖 **`TPM_APP_BUILD_TEST`** 才进链接；**`ENABLE_TWPM_BYPASS_TEST`** 控制 **`main`** 是否走 **bypass** 分支（跑表后 **`tpm_app_bypass_forever_wait()`**，不再起主机用 **`tpm_thread_entry`**）。
+
+**解决：**
+
+- **默认：** **`CMakeLists.txt`** 中 **`TPM_APP_BUILD_TEST` 默认 OFF**，不编 **`tpm_app_test.c` / `debug.c`**，并强制 **`ENABLE_TWPM_BYPASS_TEST=0`**。
+- **跑 126 表：** 构建时加 **`-DTPM_APP_BUILD_TEST=ON`**，并把 **`ENABLE_TWPM_BYPASS_TEST`** 设为 **1**（改 **`src/test/tpm_app_test.h`** 里默认值，或在 **`TPM_APP_BUILD_TEST` 打开的 CMake 分支**里加编译宏）。示例：**`west build -p always -b lsqsh_evb@1os/lsqsh/cpu1 pfr_tpm_development/applications/tpm_app/app -DTPM_APP_BUILD_TEST=ON`**。
+- **串口：** 小检成功见 **`HASH: 12f411d0eebfb9c4d81df9f1cb10e22e9841a91428ea7f00969fa7f29db0f7fa`**；表全过见 **`TwPM bypass tests passed`**。硬件冒烟需在 **`TPM_APP_BUILD_TEST=ON`** 下于代码中 **自行调用** **`tpm_app_hardware_smoke_test()`**。
+
+## ce5cd63
+
+**问题：**
+
 - **`tpm_worker` 未用一行日志汇总** **`t_first` / `t_complete` / `rx_span` / `sched_lag`**，**收包跨度**与 **进 worker 调度延迟** 难和主机侧现象对齐。
 - **`_plat__GetEntropy`** 在 **`amount > 0` 且 `entropy == NULL`** 时仍可能走 **取熵接口**，存在 **空指针 / 未定义行为** 风险。
 - **`main()`** 里 **`spid_linkedsemi_interrupt_register`** 早于 **`init_spid_registers`**，**中断可先于 SPID 硬件配置完成而到达**。

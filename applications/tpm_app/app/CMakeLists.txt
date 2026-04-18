@@ -8,10 +8,11 @@ find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(app LANGUAGES C VERSION 0.1.0)
 zephyr_compile_options(-I${CMAKE_CURRENT_SOURCE_DIR}/../wolf)
 
+# Optional: tpm_app_test.c + debug.c (hardware smoke, bypass table, tpmdbg). Default off to shrink image.
+option(TPM_APP_BUILD_TEST "Build src/test/tpm_app_test.c and src/test/debug.c" OFF)
+
 target_sources(app PRIVATE
     src/main.c
-    src/selftest.c
-    src/debug.c
     src/tpm/plat/cancel.c
     src/tpm/plat/clock.c
     src/tpm/plat/entropy.c
@@ -26,3 +27,11 @@ target_sources(app PRIVATE
 target_include_directories(app PRIVATE include)
 target_link_libraries(app PRIVATE ms-tpm-20-ref)
 target_compile_definitions(app PRIVATE WOLFSSL_USER_SETTINGS)
+
+if(TPM_APP_BUILD_TEST)
+  target_sources(app PRIVATE src/test/tpm_app_test.c src/test/debug.c)
+  target_include_directories(app PRIVATE src/test)
+  target_compile_definitions(app PRIVATE TPM_APP_BUILD_TEST=1)
+else()
+  target_compile_definitions(app PRIVATE TPM_APP_BUILD_TEST=0 ENABLE_TWPM_BYPASS_TEST=0)
+endif()
