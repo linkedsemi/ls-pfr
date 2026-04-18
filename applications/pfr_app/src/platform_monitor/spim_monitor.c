@@ -142,6 +142,8 @@ void spim_irq_init(void)
 		spif_memset_addr_whitelist(spim_devs[i], 1);
 		spim_add_allow_command(spim_devs[i], 0x9F, 0);
 		spim_add_allow_command(spim_devs[i], 0x20, 0);
+		spim_add_allow_command(spim_devs[i], 0xC7, 0);
+		spim_add_allow_command(spim_devs[i], 0x60, 0);
 		spim_add_allow_command(spim_devs[i], 0x6, 0);
 		spim_add_allow_command(spim_devs[i], 0x5, 0);
 		spim_add_allow_command(spim_devs[i], 0x3, 0);

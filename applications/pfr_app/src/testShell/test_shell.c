@@ -6,11 +6,13 @@
 
 #include <zephyr/device.h>
 #include <zephyr/shell/shell.h>
+#include <zephyr/sys/util.h>
 #include <zephyr/logging/log.h>
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <spi_filter.h>
+#include "gpio/gpio_aspeed.h"
 #include "AspeedStateMachine/AspeedStateMachine.h"
 #include "Smbus_mailbox/Smbus_mailbox.h"
 #include "pfr/pfr_ufm.h"
@@ -286,6 +288,62 @@ static int cmd_spif_remove_allow_command(const struct shell *shell, size_t argc,
 	return 0;
 }
 
+static int parse_spim_mux_sel(const char *arg, enum spim_ext_mux_sel *sel)
+{
+	if (strcmp(arg, "rot") == 0 || strcmp(arg, "master") == 0) {
+		*sel = SPIM_EXT_MUX_ROT;
+		return 0;
+	}
+	if (strcmp(arg, "filter") == 0 || strcmp(arg, "bmc_pch") == 0 || strcmp(arg, "bmc") == 0) {
+		*sel = SPIM_EXT_MUX_BMC_PCH;
+		return 0;
+	}
+	return -EINVAL;
+}
+
+static int cmd_spif_mux(const struct shell *shell, size_t argc, char **argv)
+{
+	ARG_UNUSED(argc);
+
+	bool all = false;
+	int idx = -1;
+	int rc = parse_spif_index_or_all(argv[1], &all, &idx);
+
+	if (rc == -EINVAL || rc == -ERANGE) {
+		shell_error(shell, "invalid spif selector '%s', use 0~%d or all", argv[1], SPIF_DEV_NUM - 1);
+		return rc;
+	}
+
+	enum spim_ext_mux_sel mux_sel;
+
+	rc = parse_spim_mux_sel(argv[2], &mux_sel);
+	if (rc != 0) {
+		shell_error(shell, "invalid mux '%s', use rot|master or filter|bmc_pch|bmc", argv[2]);
+		return rc;
+	}
+
+	if (all) {
+		for (int i = 0; i < SPIF_DEV_NUM; i++) {
+			rc = switch_spim_mux(g_spif_dev_names[i], mux_sel);
+			if (rc != 0) {
+				shell_error(shell, "switch_spim_mux failed: %s rc=%d", g_spif_dev_names[i], rc);
+				return rc;
+			}
+			shell_print(shell, "spif[%d] (%s): switch_spim_mux ok", i, g_spif_dev_names[i]);
+		}
+		return 0;
+	}
+
+	rc = switch_spim_mux(g_spif_dev_names[idx], mux_sel);
+	if (rc != 0) {
+		shell_error(shell, "switch_spim_mux failed: %s rc=%d", g_spif_dev_names[idx], rc);
+		return rc;
+	}
+
+	shell_print(shell, "spif[%d] (%s): switch_spim_mux ok", idx, g_spif_dev_names[idx]);
+	return 0;
+}
+
 static int cmd_erase_provision_flash(const struct shell *shell, size_t argc, char **argv)
 {
 	ARG_UNUSED(argc);
@@ -497,6 +555,9 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_spif_cmds,
 	SHELL_CMD(dump, &sub_spif_dump_cmds, "dump tables", NULL),
 	SHELL_CMD(command, &sub_spif_command_cmds, "allow command operations", NULL),
 	SHELL_CMD(whitelist, &sub_spif_whitelist_cmds, "addr whitelist operations", NULL),
+	SHELL_CMD_ARG(mux, NULL,
+		      "<idx|all> <rot|master|filter|bmc_pch|bmc>: SPI monitor GPIO mux (switch_spim_mux)",
+		      cmd_spif_mux, 3, 0),
 	SHELL_SUBCMD_SET_END
 );
 
