@@ -66,9 +66,18 @@ static bool jb_valid = false;
 void twpm_run_command(unsigned int requestSize, unsigned char *request,
 		       unsigned int *responseSize, unsigned char **response)
 {
-	setjmp(s_jumpBuffer);
-	jb_valid = true;
-	ExecuteCommand((uint32_t)requestSize, request, (uint32_t*)responseSize, response);
+	/* setjmp return 0: first run. Non-zero: longjmp from _plat__Fail (failure mode). */
+	if (setjmp(s_jumpBuffer) == 0) {
+		jb_valid = true;
+		ExecuteCommand((uint32_t)requestSize, request, (uint32_t *)responseSize,
+			       response);
+		jb_valid = false;
+	} else {
+		jb_valid = true;
+		ExecuteCommand((uint32_t)requestSize, request, (uint32_t *)responseSize,
+			       response);
+		jb_valid = false;
+	}
 }
 
 //***_plat__Fail()

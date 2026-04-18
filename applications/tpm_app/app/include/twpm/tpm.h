@@ -17,6 +17,8 @@
 #define TWPM_REG_COMPLETE       0x40
 
 void twpm_init();
+/** After TPM2_Startup: run TPM2_SelfTest(full) once to clear g_toTest before host probe. */
+void twpm_prest_selftest(void);
 int twpm_init_nv(void);
 void twpm_init_unique(void);
 void twpm_run_command(unsigned int requestSize, unsigned char *request,
