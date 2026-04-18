@@ -42,7 +42,9 @@
 #include "ls_hal_iwdgv2.h"
 #include "ls_hal_trng.h"
 #include "platform.h"
-#include "twpm_bypass_cases.h"
+#if TPM_APP_BUILD_TEST
+#include "tpm_app_test.h"
+#endif
 #include "reg_sec_pmu_rg.h"
 #include <reg_spid.h>
 #include <zephyr/kernel.h>
@@ -59,8 +61,6 @@ static K_SEM_DEFINE(twpm_bringup_done, 0, 1);
 struct k_thread tpm_thread;
 k_tid_t tpm_thread_id;
 K_SEM_DEFINE(tpm_cmd_sem, 0, 1);
-K_SEM_DEFINE(twpm_bypass_done_sem, 0, 1);
-static int twpm_bypass_result = 0;
 
 static uint8_t tpm_cmd[2048];
 static uint32_t tpm_cmd_size = 0;
@@ -113,7 +113,6 @@ static volatile int64_t g_cmd_fifo_complete_ms = -1;
 #define REG_ADDR(offset)     (SPIS_BASE + (offset))
 #define TPM_WRITE_FIFO_ADDR  REG_ADDR(0x1F7C)
 #define TPM_READ_FIFO_BASE   (SPIS_BASE + 0x1CF0) // 供代码写回复0x1CF0-0x1D3C
-#define ENABLE_TWPM_BYPASS_TEST 0
 #define TPM_WRITE_FIFO_BASE  (SPIS_BASE + 0x1F80) // 供代码读指令0x1F7C-0x1FBC
 
 #define TPM_STS_VALID          (1 << 7)
@@ -237,98 +236,6 @@ static void tpm_thread_entry(void *p0, void *p1, void *p2)
 		}
 	}
 }
-#if ENABLE_TWPM_BYPASS_TEST
-static uint8_t tpm_cmd_full_buf[2048];
-static uint32_t tpm_bytes_received = 0;
-static uint32_t tpm_total_expected = 0;
-/* Worker-private request buffer.
- * The SPI callback/ISR may update tpm_cmd_full_buf concurrently with the worker
- * executing TwPM. We snapshot/copy the request into this buffer to avoid
- * races and memory corruption.
- */
-static uint8_t tpm_worker_cmd_buf[2048];
-// 辅助函数：32位对齐安全写入
-void tpm_write_fifo_safe(uint32_t addr, const uint8_t *src, uint32_t len) {
-    uint32_t i, word;
-    for (i = 0; i < len; i += 4) {
-        word = 0;
-        memcpy(&word, src + i, (len - i) >= 4 ? 4 : (len - i));
-        sys_write32(word, addr + i);
-    }
-}
-
-void tpm_thread_entry(void *p1, void *p2, void *p3) {
-	while (1) {
-		if (k_sem_take(&tpm_cmd_sem, K_FOREVER) == 0) {
-		static uint8_t rsp_buf[2048];
-		uint32_t rsp_len = sizeof(rsp_buf);
-		uint8_t *p_rsp = rsp_buf; // 创建一个中间指针
-		/* Snapshot the request under interrupt lock to avoid races with
-		 * tpm_spid_callback() overwriting tpm_cmd_full_buf.
-		 */
-		unsigned int key = irq_lock();
-		uint32_t requestSize = tpm_total_expected;
-		uint32_t bytes_received_snapshot = tpm_bytes_received;
-		uint16_t tag = ((uint16_t)tpm_cmd_full_buf[0] << 8) | tpm_cmd_full_buf[1];
-		uint32_t size_field = ((uint32_t)tpm_cmd_full_buf[2] << 24) |
-				       ((uint32_t)tpm_cmd_full_buf[3] << 16) |
-				       ((uint32_t)tpm_cmd_full_buf[4] << 8) |
-				       ((uint32_t)tpm_cmd_full_buf[5]);
-		bool snapshot_ok = true;
-		if (requestSize < 10 || requestSize > sizeof(tpm_worker_cmd_buf) ||
-		    bytes_received_snapshot < 6 ||
-		    bytes_received_snapshot < requestSize ||
-		    !((tag == 0x8001u) || (tag == 0x8002u)) ||
-		    size_field != requestSize) {
-			snapshot_ok = false;
-		}
-		if (snapshot_ok) {
-			/* Copy request under lock so ISR cannot overwrite source buffer. */
-			memcpy(tpm_worker_cmd_buf, tpm_cmd_full_buf, requestSize);
-		}
-
-		/* Reset globals early so the ISR can start collecting the next frame,
-		 * while the worker is still executing TwPM on our private buffer.
-		 */
-		tpm_bytes_received = 0;
-		tpm_total_expected = 0;
-		irq_unlock(key);
-
-		/* Basic validation on the snapshot */
-		if (!snapshot_ok) {
-			LOG_ERR("tpm_worker: bad snapshot requestSize=%u tracked=%u tag=0x%04x header_size=%u",
-				requestSize, bytes_received_snapshot, tag, size_field);
-			continue;
-		}
-
-		/* 调用协议栈执行哈希或加密操作
-		 * 传入 &p_rsp 以满足 unsigned char ** 的要求
-		 */
-		twpm_run_command(requestSize, tpm_worker_cmd_buf, &rsp_len, &p_rsp);
-
-		if (p_rsp == NULL || rsp_len < 10 || rsp_len > sizeof(rsp_buf)) {
-			LOG_ERR("tpm_worker: invalid response ptr/len rsp_len=%u p_rsp=%p",
-				rsp_len, p_rsp);
-			tpm_bytes_received = 0;
-			tpm_total_expected = 0;
-			continue;
-		}
-
-		// 1. 将计算结果写入 Egress Buffer
-		// tpm_write_fifo_safe(TPM_READ_FIFO_BASE, rsp_buf, rsp_len);
-		tpm_write_fifo_safe((uint32_t)TPM_READ_FIFO_BASE, p_rsp, rsp_len);
-
-		// 2. 握手：设置 dataAvail=1, 并填入 BurstCount (rsp_len)
-		// 此时 expect 位会自动变为 0
-		uint32_t sts_val = (1 << 4) | (rsp_len << 8);
-		sys_write32(sts_val, REG_ADDR(SPID_TPM_STS));
-
-		// 3. 重置计数器，准备下一轮
-		/* Already reset before TwPM execution. */
-		}
-	}
-}
-#endif
 static void tpm_abort_command_flow(void)
 {
 	g_tpm_cmd_ptr = 0;
@@ -857,11 +764,6 @@ void tpm_spid_callback(const struct device *dev, uint32_t cb_idx, void *user_dat
 	}
 	// }
 }
-#if ENABLE_TWPM_BYPASS_TEST
-// 定义线程：优先级设为中等
-/* Increase worker stack to avoid return-context corruption on deep TwPM call paths. */
-K_THREAD_DEFINE(tpm_worker, 16384, tpm_thread_entry, NULL, NULL, NULL, 7, 0, 0);
-#endif
 static void twpm_isr(const struct device *const dev, uint32_t status, void *user_data, void *reserved)
 {
 	uint32_t op_type = 0;
@@ -957,119 +859,6 @@ void spi_monitor_target_addr(const struct device *const spifiltermaster)
 	// LOG_INF("tpm_master");
 
 #endif
-/**
- * @brief TPM 硬件通路与寄存器读写测试 (无条件打印)
- * * @param tpm 绑定的设备指针
- */
-int tpm_hardware_test(const struct device *tpm)
-{
-	// 初始化配置与重置
-	init_spid_registers(tpm, INTF_FIFO_MODE);
-	int ret =spid_linkedsemi_cold_reset(tpm);
-	if (ret != 0) {
-		DEV_ERR(tpm,"Cold reset failed: %d", ret);
-		return	ret;
-	}
-
-	uint32_t tpm_cfg_num = sys_read32(SPIS_BASE + SPID_TPM_CFG);
-	DEV_INF(tpm, "tpm_cfg_num: 0x%08x", tpm_cfg_num);
-
-	uint32_t DID_VID = sys_read32(SPIS_BASE + SPID_TPM_DID_VID);
-	DEV_INF(tpm, "DID_VID: 0x%08x", DID_VID);
-
-	uint32_t TPM_RID = sys_read32(SPIS_BASE + SPID_TPM_RID);
-	DEV_INF(tpm, "TPM_RID: 0x%08x", TPM_RID);
-
-	// 4. 执行寄存器写读测试并打印结果
-	sys_write32(0x12345678, SPIS_BASE + SPID_TPM_ACCESS_0);
-	uint32_t ACCESS_0 = sys_read32(SPIS_BASE + SPID_TPM_ACCESS_0);
-	DEV_INF(tpm, "SPID_TPM_ACCESS_0: 0x%08x", ACCESS_0);
-
-	sys_write32(0xAB, SPIS_BASE + SPID_TPM_ACCESS_1);
-	uint32_t ACCESS_1 = sys_read32(SPIS_BASE + SPID_TPM_ACCESS_1);
-	DEV_INF(tpm, "SPID_TPM_ACCESS_1: 0x%08x", ACCESS_1);
-	return 0;
-}
-
-#if ENABLE_TWPM_BYPASS_TEST
-static uint32_t be32_load(const uint8_t *buf)
-{
-	return ((uint32_t)buf[0] << 24) |
-	       ((uint32_t)buf[1] << 16) |
-	       ((uint32_t)buf[2] << 8) |
-	       (uint32_t)buf[3];
-}
-
-static int run_one_bypass_case(const char *name, const uint8_t *req, uint32_t req_len,
-			       uint32_t expected_cc, const uint32_t *allowed_rc, uint32_t allowed_rc_count)
-{
-	static uint8_t rsp_buf[2048];
-	uint8_t *rsp_ptr = rsp_buf;
-	uint32_t rsp_len = sizeof(rsp_buf);
-
-	if (req_len < 10) {
-		LOG_ERR("[%s] request too short: %u", name, req_len);
-		return -EINVAL;
-	}
-	if (be32_load(&req[6]) != expected_cc) {
-		LOG_ERR("[%s] unexpected CC in request: 0x%08x", name, be32_load(&req[6]));
-		return -EINVAL;
-	}
-
-	twpm_run_command(req_len, (unsigned char *)req, &rsp_len, (unsigned char **)&rsp_ptr);
-
-	if (rsp_len < 10) {
-		LOG_ERR("[%s] response too short: %u", name, rsp_len);
-		return -EIO;
-	}
-
-	uint32_t rc = be32_load(&rsp_ptr[6]);
-	LOG_INF("[%s] rsp_len=%u rc=0x%08x", name, rsp_len, rc);
-	LOG_HEXDUMP_DBG(rsp_ptr, rsp_len, "Bypass response");
-
-	bool rc_ok = false;
-	for (uint32_t i = 0; i < allowed_rc_count; i++) {
-		if (rc == allowed_rc[i]) {
-			rc_ok = true;
-			break;
-		}
-	}
-	if (!rc_ok) {
-		LOG_ERR("[%s] unexpected RC: 0x%08x", name, rc);
-		return -EIO;
-	}
-	return 0;
-}
-
-static int run_twpm_bypass_tests(void)
-{
-	int ret = 0;
-
-	for (uint32_t i = 0; i < twpm_bypass_case_count; i++) {
-		const struct twpm_bypass_case *c = twpm_bypass_cases[i];
-		ret = run_one_bypass_case(c->name, c->request, c->request_len, c->command_code,
-					  c->allowed_rc, c->allowed_rc_count);
-		if (ret != 0) {
-			return ret;
-		}
-	}
-
-	LOG_INF("TwPM bypass tests passed");
-	return 0;
-}
-
-static void twpm_bypass_thread_entry(void *p1, void *p2, void *p3)
-{
-	ARG_UNUSED(p1);
-	ARG_UNUSED(p2);
-	ARG_UNUSED(p3);
-
-	twpm_bypass_result = run_twpm_bypass_tests();
-	k_sem_give(&twpm_bypass_done_sem);
-}
-#endif
-
-
 #define TPM2_RC_SUCCESS 0U
 
 static uint32_t twpm_parse_tpm2_response_rc(const uint8_t *rsp, uint32_t rsp_size)
@@ -1207,30 +996,17 @@ int main(void)
 	uint32_t ACCESS_1 = sys_read32(SPIS_BASE + SPID_TPM_ACCESS_1);
 	DEV_INF(tpm, "SPID_TPM_ACCESS_1: 0x%08x", ACCESS_1);
 
-	// tpm_hardware_test(tpm);
 #if ENABLE_TWPM_BYPASS_TEST
-	twpm_init();
-	LOG_INF("twpm_init done, starting selftest...");
-	twpm_selftest();
+	LOG_INF("twpm_init done, starting bypass selftest + suite...");
+	{
+		int bypass_rc = tpm_app_bypass_run_after_init(
+			&tpm_thread, tpm_thread_stack, K_THREAD_STACK_SIZEOF(tpm_thread_stack),
+			&tpm_thread_id);
 
-	twpm_bypass_result = 0;
-	tpm_thread_id = k_thread_create(&tpm_thread, tpm_thread_stack,
-					K_THREAD_STACK_SIZEOF(tpm_thread_stack),
-					twpm_bypass_thread_entry,
-					NULL, NULL, NULL,
-					5, 0, K_NO_WAIT);
-	if (tpm_thread_id == NULL) {
-		LOG_ERR("Failed to create bypass test thread");
-		return -ENOMEM;
-	}
-	if (k_sem_take(&twpm_bypass_done_sem, K_FOREVER) != 0) {
-		LOG_ERR("Bypass thread wait failed");
-		return -EIO;
-	}
-	ret = twpm_bypass_result;
-	if (ret != 0) {
-		LOG_ERR("TwPM bypass test failed: %d", ret);
-		return ret;
+		if (bypass_rc != 0) {
+			LOG_ERR("TwPM bypass test failed: %d", bypass_rc);
+			return bypass_rc;
+		}
 	}
 #endif
 	// twpm_init();
@@ -1254,13 +1030,7 @@ int main(void)
 #if ENABLE_TWPM_BYPASS_TEST
 	LOG_INF("spid callback registered");
 	LOG_INF("tpm_master");
-
-	/* In Zephyr, letting main() return is typically not supported (main thread is
-	 * treated as essential). Keep it alive.
-	 */
-	while (1) {
-		k_sleep(K_FOREVER);
-	}
+	tpm_app_bypass_forever_wait();
 #endif
 
 	// const struct device *const spifiltermaster = DEVICE_DT_GET(DT_ALIAS(spifiltermaster));

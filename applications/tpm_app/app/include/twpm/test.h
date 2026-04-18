@@ -2,8 +2,6 @@
 
 #include <stdint.h>
 
-void twpm_selftest();
-
 // Functions below are used only for debugging, should not be even compiled-in
 // into release builds.
 
