@@ -1,0 +1,264 @@
+# tpm2_scenario_common.inc.sh — shared by tpm2_scenario_*.sh (Debian tpm2-tools 5.7 / Raspberry Pi).
+# Do not execute directly; use: source "$(dirname "$0")/tpm2_scenario_common.inc.sh"
+#
+# Env (all optional unless noted):
+#   TPM2TOOLS_TCTI              default: auto-pick (see pick_tcti)
+#   TPM2_SCENARIO_SKIP_TCTI_PROBE  set to 1 to skip policy-session part of probe; getrandom still runs if tpm2_getrandom exists
+#   TPM2_SCENARIO_STRICT_TCTI   set to 1 with TPM2TOOLS_TCTI set: die on probe fail (no auto fallback)
+#   TPM2_SCENARIO_NO_BLIND_TCTI set to 1 to disable last-resort “first device, no probe” fallback
+#   TPM2_SCENARIO_VERBOSE_PICK_TCTI  set to 1 to print TCTI probe / fallback diagnostics (default: silent)
+#   TPM2_SCENARIO_PREFER_TABRMD   set to 1 to probe tabrmd before device: nodes (desktop fTPM + tpmrm session bugs)
+#   TPM2_SCENARIO_LEGACY_PICK_TCTI  set to 1 for original behavior: first existing tpmrm* then tpm*, no probe
+#   TPM2_SCENARIO_FORCE_DEVICE_TCTI set to 1 to never replace device:...tpmrm* with tabrmd after probe
+#   TPM2_SCENARIO_SKIP_RAW_SEND     set to 1 to skip tpm2_scenario_20_raw_send_twpm_negative.sh (no tpm2_send probes)
+#   TPM2_SCENARIO_SKIP_AUDIT_AC     set to 1 to skip tpm2_scenario_27_audit_and_ac.sh
+#   TPM2_SCENARIO_SKIP_SESSION_AUDIT set to 1 to skip session-audit portion inside scenario 27 (keep command audit)
+#   TPM_OWNER_AUTH              Owner hierarchy password for -P on tpm2_* commands
+#   TPM_ENDORSEMENT_AUTH        Endorsement hierarchy password (-P for tpm2_createprimary -C e / tpm2_gettime -P)
+#   TPM_SIGN_KEY_AUTH           Key object password for tpm2_sign -p
+
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH}"
+
+log() { printf '%s\n' "$*"; }
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+
+require_tpm2_tools() {
+	if command -v tpm2_createprimary >/dev/null 2>&1; then return 0; fi
+	if command -v tpm2_version >/dev/null 2>&1; then return 0; fi
+	if command -v tpm2 >/dev/null 2>&1; then return 0; fi
+	die "tpm2-tools not found. Install: sudo apt install -y tpm2-tools"
+}
+
+owner_args() {
+	if [[ -n "${TPM_OWNER_AUTH:-}" ]]; then
+		printf '%s\0' "-P" "${TPM_OWNER_AUTH}"
+	fi
+}
+
+scenario_owner_init() {
+	readarray -d '' -t _OWNER < <(owner_args) || true
+}
+
+endorse_args() {
+	if [[ -n "${TPM_ENDORSEMENT_AUTH:-}" ]]; then
+		printf '%s\0' "-P" "${TPM_ENDORSEMENT_AUTH}"
+	fi
+}
+
+scenario_endorse_init() {
+	readarray -d '' -t _ENDORSE < <(endorse_args) || true
+}
+
+# tpmrm can pass simple commands then fail Esys_StartAuthSession (0xA000A / errno 14). Require both unless SKIP.
+tpm2_tcti_probe_ok() {
+	if [[ "${TPM2_SCENARIO_SKIP_TCTI_PROBE:-}" == 1 ]]; then
+		command -v tpm2_getrandom >/dev/null 2>&1 || return 0
+		tpm2_getrandom 1 >/dev/null 2>&1 || return 1
+		return 0
+	fi
+	command -v tpm2_getrandom >/dev/null 2>&1 || return 0
+	tpm2_getrandom 1 >/dev/null 2>&1 || return 1
+	command -v tpm2_startauthsession >/dev/null 2>&1 || return 0
+	local sf
+	sf="$(mktemp "${TMPDIR:-/tmp}/tpm2-scn-tcti-probe.XXXXXX")"
+	if ! tpm2_startauthsession -S "${sf}" --policy >/dev/null 2>&1; then
+		rm -f "${sf}"
+		return 1
+	fi
+	tpm2_flushcontext "${sf}" 2>/dev/null || true
+	rm -f "${sf}"
+	return 0
+}
+
+_pick_tcti_log() {
+	[[ "${TPM2_SCENARIO_VERBOSE_PICK_TCTI:-}" == 1 ]] || return 0
+	log "$@"
+}
+
+# tpmrm often passes a short probe then still fails nvdefine/createprimary (0xA000A); if tabrmd works too, prefer it.
+_pick_tcti_try_tabrmd_over_tpmrm_device() {
+	[[ "${TPM2_SCENARIO_FORCE_DEVICE_TCTI:-}" == 1 ]] && return 0
+	case "${TPM2TOOLS_TCTI:-}" in
+	*tpmrm*) ;;
+	*) return 0 ;;
+	esac
+	local saved=${TPM2TOOLS_TCTI}
+	local t
+	for t in tabrmd "tabrmd:bus_type=system"; do
+		export TPM2TOOLS_TCTI="${t}"
+		if tpm2_tcti_probe_ok; then
+			_pick_tcti_log "NOTE: using ${TPM2TOOLS_TCTI} instead of ${saved} (tpmrm probe passed but tabrmd is available and preferred for ESYS sessions)"
+			return 0
+		fi
+	done
+	export TPM2TOOLS_TCTI="${saved}"
+	return 0
+}
+
+# Prefer /dev/tpm* before tpmrm*: fTPM often breaks Esys_StartAuthSession on tpmrm while tpm0 works.
+_pick_tcti_device_full_probe_tpm_first() {
+	local i dev
+	for i in 0 1 2 3 4 5; do
+		dev="/dev/tpm${i}"
+		if [[ -c "${dev}" ]]; then
+			export TPM2TOOLS_TCTI=device:"${dev}"
+			tpm2_tcti_probe_ok && return 0
+		fi
+	done
+	for i in 0 1 2 3 4 5; do
+		dev="/dev/tpmrm${i}"
+		if [[ -c "${dev}" ]]; then
+			export TPM2TOOLS_TCTI=device:"${dev}"
+			if tpm2_tcti_probe_ok; then
+				_pick_tcti_try_tabrmd_over_tpmrm_device
+				return 0
+			fi
+		fi
+	done
+	return 1
+}
+
+_pick_tcti_tabrmd_probe() {
+	local t
+	for t in tabrmd "tabrmd:bus_type=system"; do
+		export TPM2TOOLS_TCTI="${t}"
+		tpm2_tcti_probe_ok && return 0
+	done
+	return 1
+}
+
+# Earliest scripts: no probe; tpmrm0.. then tpm0.. (Pi / single-TPM setups).
+_pick_tcti_legacy_no_probe() {
+	if [[ -n "${TPM2TOOLS_TCTI:-}" ]]; then
+		export TPM2TOOLS_TCTI
+		return 0
+	fi
+	local i dev
+	for i in 0 1 2 3 4 5; do
+		dev="/dev/tpmrm${i}"
+		if [[ -c "${dev}" ]]; then
+			export TPM2TOOLS_TCTI=device:"${dev}"
+			return 0
+		fi
+	done
+	for i in 0 1 2 3 4 5; do
+		dev="/dev/tpm${i}"
+		if [[ -c "${dev}" ]]; then
+			export TPM2TOOLS_TCTI=device:"${dev}"
+			return 0
+		fi
+	done
+	die "No TPM device; set TPM2TOOLS_TCTI=device:/dev/tpmrm0 (or your node)."
+}
+
+_pick_tcti_blind_first_device() {
+	if [[ "${TPM2_SCENARIO_NO_BLIND_TCTI:-}" == 1 ]]; then
+		return 1
+	fi
+	command -v tpm2_getrandom >/dev/null 2>&1 || return 1
+	local i dev
+	for i in 0 1 2 3 4 5; do
+		dev="/dev/tpm${i}"
+		if [[ -c "${dev}" ]]; then
+			export TPM2TOOLS_TCTI=device:"${dev}"
+			if tpm2_getrandom 1 >/dev/null 2>&1; then
+				_pick_tcti_try_tabrmd_over_tpmrm_device
+				_pick_tcti_log "WARN: full session probe failed on all candidates; using ${TPM2TOOLS_TCTI} after getrandom-only blind check (add user to group tss, or use tpmrm*)"
+				return 0
+			fi
+		fi
+	done
+	for i in 0 1 2 3 4 5; do
+		dev="/dev/tpmrm${i}"
+		if [[ -c "${dev}" ]]; then
+			export TPM2TOOLS_TCTI=device:"${dev}"
+			if tpm2_getrandom 1 >/dev/null 2>&1; then
+				_pick_tcti_try_tabrmd_over_tpmrm_device
+				_pick_tcti_log "WARN: full session probe failed on all candidates; using ${TPM2TOOLS_TCTI} after getrandom-only blind check"
+				return 0
+			fi
+		fi
+	done
+	return 1
+}
+
+pick_tcti() {
+	if [[ "${TPM2_SCENARIO_LEGACY_PICK_TCTI:-}" == 1 ]]; then
+		_pick_tcti_legacy_no_probe
+		return 0
+	fi
+	if [[ -n "${TPM2TOOLS_TCTI:-}" ]]; then
+		export TPM2TOOLS_TCTI
+		if tpm2_tcti_probe_ok; then
+			_pick_tcti_try_tabrmd_over_tpmrm_device
+			return 0
+		fi
+		if [[ "${TPM2_SCENARIO_STRICT_TCTI:-}" == 1 ]]; then
+			die "TPM2TOOLS_TCTI=${TPM2TOOLS_TCTI} failed probe (getrandom + policy session). Try device:/dev/tpm0, another tpmrmN, or unset TPM2TOOLS_TCTI."
+		fi
+		_pick_tcti_log "WARN: TPM2TOOLS_TCTI=${TPM2TOOLS_TCTI} failed probe; auto-picking another device (unset TPM2TOOLS_TCTI or set TPM2_SCENARIO_STRICT_TCTI=1 to forbid fallback)"
+		unset TPM2TOOLS_TCTI
+	fi
+	# Default: device nodes first (matches early scenario scripts). Optional tabrmd-first for broken tpmrm + fTPM.
+	if [[ "${TPM2_SCENARIO_PREFER_TABRMD:-}" == 1 ]]; then
+		if _pick_tcti_tabrmd_probe; then return 0; fi
+		if _pick_tcti_device_full_probe_tpm_first; then return 0; fi
+	else
+		if _pick_tcti_device_full_probe_tpm_first; then return 0; fi
+		if _pick_tcti_tabrmd_probe; then return 0; fi
+	fi
+	if _pick_tcti_blind_first_device; then return 0; fi
+	die "No usable TCTI: device/tabrmd probes failed (or no getrandom access). Try TPM2_SCENARIO_PREFER_TABRMD=1 with tpm2-abrmd, TPM2_SCENARIO_LEGACY_PICK_TCTI=1 to match oldest pick order, or fix kernel/udev."
+}
+
+scenario_begin() {
+	WORKDIR="$(mktemp -d)"
+	cd "${WORKDIR}"
+	trap 'rm -rf "${WORKDIR:-}"' EXIT
+}
+
+tpm2_evict_make_persistent() {
+	local transient_ctx=$1 persistent=$2
+	tpm2_evictcontrol -C o -c "${transient_ctx}" "${persistent}" "${_OWNER[@]}" 2>/dev/null \
+		|| tpm2_evictcontrol -C o "${_OWNER[@]}" -c "${transient_ctx}" -p "${persistent}" 2>/dev/null \
+		|| tpm2_evictcontrol -C o "${_OWNER[@]}" -c "${transient_ctx}" --persistent "${persistent}" 2>/dev/null \
+		|| tpm2_evictcontrol -A o "${_OWNER[@]}" -c "${transient_ctx}" -S "${persistent}" 2>/dev/null \
+		|| die "tpm2_evictcontrol: cannot persist object"
+}
+
+tpm2_evict_remove_persistent() {
+	local persistent=$1
+	tpm2_evictcontrol -C o -c "${persistent}" "${_OWNER[@]}" 2>/dev/null \
+		|| tpm2_evictcontrol -C o "${_OWNER[@]}" -c "${persistent}" 2>/dev/null \
+		|| tpm2_evictcontrol -A o "${_OWNER[@]}" -S "${persistent}" 2>/dev/null \
+		|| true
+}
+
+tpm2_sign_message() {
+	local keyctx=$1
+	local p=()
+	if [[ -n "${TPM_SIGN_KEY_AUTH:-}" ]]; then
+		p=(-p "${TPM_SIGN_KEY_AUTH}")
+	fi
+	tpm2_sign -c "${keyctx}" "${p[@]}" -g sha256 -o sig.bin msg.bin && return 0
+	tpm2_sign -c "${keyctx}" "${p[@]}" -g sha256 -o sig.bin -- msg.bin && return 0
+	if tpm2_hash -C o -g sha256 -o msg.hash -t msg.ticket msg.bin; then
+		tpm2_sign -c "${keyctx}" "${p[@]}" -g sha256 -o sig.bin -d msg.hash -t msg.ticket && return 0
+	fi
+	die "tpm2_sign failed"
+}
+
+# tpm2_flushcontext(5.7): positional arg is only a *session* context file or a numeric transient handle
+# (see tools/tpm2_flushcontext.c — object ESYS context paths are not supported). Some builds add -c.
+# With Linux tpmrm, transient objects are released when the process exits; skipping flush is safe for
+# short scenario scripts.
+tpm2_flush_context() {
+	local ctx=$1
+	if tpm2_flushcontext -c "${ctx}" 2>/dev/null; then
+		return 0
+	fi
+	if tpm2_flushcontext "${ctx}" 2>/dev/null; then
+		return 0
+	fi
+	return 0
+}

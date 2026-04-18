@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Business: NV 普通索引定义/写/读/删（TwPM 推荐：nv-read-public-owner, tbl-nv-definespace/write/read/undefinespace）
+# Env: NV_IDX default 0x0180FF02（避免与 tpm2_acceptance_pi.sh 默认冲突）
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "${HERE}/tpm2_scenario_common.inc.sh"
+scenario_begin
+pick_tcti
+require_tpm2_tools
+scenario_owner_init
+
+NV_IDX="${NV_IDX:-0x0180FF02}"
+NV_SIZE=64
+
+log "TCTI=${TPM2TOOLS_TCTI} NV_IDX=${NV_IDX}"
+if tpm2_nvreadpublic "${NV_IDX}" >/dev/null 2>&1; then
+	die "NV ${NV_IDX} already defined; NV_IDX=..."
+fi
+
+log "== nvreadpublic (probe; undefined index may error) =="
+tpm2_nvreadpublic "${NV_IDX}" 2>/dev/null || log "(ok if undefined)"
+
+log "== nvdefine / nvwrite / nvread / nvundefine =="
+tpm2_nvdefine -C o "${_OWNER[@]}" -s "${NV_SIZE}" -a "ownerwrite|ownerread" "${NV_IDX}"
+PAYLOAD="$(printf '%*s' "${NV_SIZE}" '' | tr ' ' 'B')"
+printf '%s' "${PAYLOAD}" >nv_payload.bin
+tpm2_nvwrite -C o "${_OWNER[@]}" "${NV_IDX}" -i nv_payload.bin
+tpm2_nvread -C o "${_OWNER[@]}" "${NV_IDX}" -s "${NV_SIZE}" -o nv_read.bin
+cmp -s nv_payload.bin nv_read.bin || die "NV mismatch"
+tpm2_nvundefine -C o "${_OWNER[@]}" "${NV_IDX}"
+
+log "== PASS scenario_04 =="
+trap - EXIT
+rm -rf "${WORKDIR}"
+exit 0

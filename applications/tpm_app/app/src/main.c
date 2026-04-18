@@ -200,10 +200,10 @@ static void tpm_thread_entry(void *p0, void *p1, void *p2)
 		uint32_t rsp_size = TPM_MAX_BUF_SIZE;
 		uint8_t *rsp_ptr = g_tpm_rsp_buf; // 写到全局响应缓冲区
 		LOG_RAW("TPM <- receive: =%d bytes\n", tpm_cmd_len);
-		for (int i = 0; i < tpm_cmd_len; i++) {
-			LOG_RAW("%02x ", tpm_cmd_buf[i]);
-		}
-		LOG_RAW("\n");
+		// for (int i = 0; i < tpm_cmd_len; i++) {
+		// 	LOG_RAW("%02x ", tpm_cmd_buf[i]);
+		// }
+		// LOG_RAW("\n");
 		/* 执行算法逻辑tpm_cmd_buf 中已经是 handle_fifo_reg 拼接好的完整字节流*/
 		twpm_run_command(tpm_cmd_len, tpm_cmd_buf, &rsp_size, &rsp_ptr);
 		io_toggle_pin(PA05);io_toggle_pin(PA05);
@@ -214,10 +214,10 @@ static void tpm_thread_entry(void *p0, void *p1, void *p2)
 		g_tpm_rsp_ptr = 0; // 重置读指针，等待主机来取
 
 		LOG_RAW("TPM <-rsp: %d bytes\n",rsp_size);
-		for (int i = 0; i < rsp_size; i++) {
-			LOG_RAW("%02x ", g_tpm_rsp_buf[i]);
-		}
-		LOG_RAW("\n");
+		// for (int i = 0; i < rsp_size; i++) {
+		// 	LOG_RAW("%02x ", g_tpm_rsp_buf[i]);
+		// }
+		// LOG_RAW("\n");
 
 		/* 命令执行完成后进入 completion 阶段，等待主机读响应。 */
 		g_flow_state = TPM_FLOW_CMD_COMPLETION;
