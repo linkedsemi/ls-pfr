@@ -103,7 +103,9 @@ static uint32_t g_tpm_expected_len = 0;  // 从 Header 解析出的指令总长
 static uint8_t g_tpm_rsp_buf[TPM_MAX_BUF_SIZE]; // 存储算法输出的结果
 static uint32_t g_tpm_rsp_len = 0;               // 结果总长度
 static uint32_t g_tpm_rsp_ptr = 0;               // 当前主机读到了第几个字节
-
+/* SPI 回调在 ISR 上下文：勿在 handle_fifo_reg 里 LOG_INF（会打乱变参/缓冲）。只记时间，在线程里打印。 */
+static volatile int64_t g_cmd_fifo_first_ms = -1;
+static volatile int64_t g_cmd_fifo_complete_ms = -1;
 
 // #define TWPM_RAM_BASE       ((void *)DT_REG_ADDR(DT_NODELABEL(twpmram)))
 #define TWPM_RAM_BASE        ((void *)DT_REG_ADDR(DT_ALIAS(twpmram)))
@@ -331,6 +333,21 @@ static void tpm_abort_command_flow(void)
 	sync_sts_from_state();
 }
 
+static void tpm_reset_cmd_reception_ready(void)
+{
+	g_tpm_cmd_ptr = 0;
+	g_tpm_expected_len = 0;
+	tpm_cmd_len = 0;
+	memset(g_tpm_cmd_buf, 0, sizeof(g_tpm_cmd_buf));
+	memset(tpm_cmd_buf, 0, sizeof(tpm_cmd_buf));
+
+	g_flow_state = TPM_FLOW_READY;
+	g_sts_expect = true;
+	g_sts_data_avail = false;
+	g_sts_command_ready = true;
+	sync_sts_from_state();
+}
+
 static uint8_t pick_next_locality_from_requests(void)
 {
 	for (int loc = 4; loc >= 0; --loc) {
@@ -527,6 +544,9 @@ static void handle_fifo_reg(const struct device *dev, bool is_write, uint8_t spi
 		if (g_tpm_cmd_ptr < TPM_MAX_BUF_SIZE) {
 			g_tpm_cmd_buf[g_tpm_cmd_ptr] = (uint8_t)(word_val & 0xFF);
 			g_tpm_cmd_ptr++;
+			if (g_tpm_cmd_ptr == 1U) {
+				g_cmd_fifo_first_ms = k_uptime_get();
+			}
 		} else {
 			LOG_ERR("TPM Buffer Full!");
 			return;
@@ -544,15 +564,10 @@ static void handle_fifo_reg(const struct device *dev, bool is_write, uint8_t spi
 		//状态管理与 STS 更新
 		if (g_tpm_expected_len > 0 && g_tpm_cmd_ptr >= g_tpm_expected_len) {
 			/* --- 收到最后一个字节 --- */
-			// 更新状态：Expect 清零，准备计算
-			/* 设备已接收到完整命令：清掉 commandReady/dataAvail 与 Expect */
 			g_sts_expect = false;
 			g_sts_data_avail = false;
 			g_sts_command_ready = false;
-			g_flow_state = TPM_FLOW_CMD_RECEPTION_LAST;
-			sync_sts_from_state();
 
-			// 提交任务给处理线程
 			tpm_cmd_len = g_tpm_cmd_ptr;
 			if (tpm_cmd_len > sizeof(tpm_cmd_buf)) {
 				LOG_ERR("TPM command too long: %u", tpm_cmd_len);
@@ -566,17 +581,18 @@ static void handle_fifo_reg(const struct device *dev, bool is_write, uint8_t spi
 				return;
 			}
 			memcpy(tpm_cmd_buf, g_tpm_cmd_buf, tpm_cmd_len);
-			// Wait for STS.GO before executing, matching the reference TPM flow.
 
-			// 重置计数器，迎接下一个命令
 			g_tpm_cmd_ptr = 0;
 			g_tpm_expected_len = 0;
 
-			// LOG_DBG("TPM Cmd fully received and triggered.");
-			// io_toggle_pin(PA05);io_toggle_pin(PA05);
-			// io_toggle_pin(PA05);io_toggle_pin(PA05);
-			// io_toggle_pin(PA05);io_toggle_pin(PA05);
-		}else{
+			/* TIS 规定可在收齐 FIFO 后再写 STS 的 tpmGo；Linux tpm_tis_spi 的 GO
+			 * 往往晚于末字节很久，probe 超时窗口会先到期。收齐即投递执行线程。
+			 */
+			g_flow_state = TPM_FLOW_CMD_EXECUTION;
+			sync_sts_from_state();
+			g_cmd_fifo_complete_ms = k_uptime_get();
+			k_sem_give(&tpm_cmd_sem);
+		} else {
 			// io_toggle_pin(PA05);io_toggle_pin(PA05);
 			// io_toggle_pin(PA05);io_toggle_pin(PA05);
 			// io_toggle_pin(PA05);io_toggle_pin(PA05);
@@ -664,22 +680,41 @@ static void handle_sts_reg(const struct device *dev, bool is_write)
 			}
 			break;
 		case TPM_FLOW_READY:
-		case TPM_FLOW_CMD_RECEPTION:
-		case TPM_FLOW_CMD_EXECUTION:
 			if (command_ready) {
-				tpm_abort_command_flow();
+				/* Host may re-assert commandReady during startup/probe.
+				 * Keep interface in READY/EXPECT instead of falling back to IDLE.
+				 */
+				tpm_reset_cmd_reception_ready();
 			}
 			break;
-		case TPM_FLOW_CMD_RECEPTION_LAST:
+		case TPM_FLOW_CMD_RECEPTION:
 			if (command_ready) {
-				tpm_abort_command_flow();
-			} else if (tpm_go) {
+				/* Do not wipe an in-flight command. Linux probe may toggle
+				 * commandReady while bytes are already streaming in.
+				 */
+				if (g_tpm_cmd_ptr == 0U) {
+					tpm_reset_cmd_reception_ready();
+				}
+			}
+			break;
+		case TPM_FLOW_CMD_EXECUTION:
+			/* Ignore commandReady while a command is executing to avoid
+			 * clobbering an in-flight response state.
+			 */
+			break;
+		case TPM_FLOW_CMD_RECEPTION_LAST:
+			/* Some hosts may set commandReady and TPM_GO in close succession
+			 * (or even the same STS write). Once full command bytes are
+			 * received, prioritize TPM_GO to start execution immediately.
+			 */
+			if (tpm_go) {
 				g_flow_state = TPM_FLOW_CMD_EXECUTION;
 				g_sts_expect = false;
 				g_sts_command_ready = false;
 				g_sts_data_avail = false;
 				k_sem_give(&tpm_cmd_sem);
-
+			} else if (command_ready) {
+				tpm_abort_command_flow();
 			}
 			break;
 		case TPM_FLOW_CMD_COMPLETION:
