@@ -5,7 +5,7 @@
 #include "i2c/i2c_util.h"
 #include "mctp.h"
 
-LOG_MODULE_DECLARE(mctp, LOG_LEVEL_DBG);
+LOG_MODULE_REGISTER(mctp_smbus, LOG_LEVEL_DBG);
 
 static uint16_t mctp_smbus_read(void *mctp_p, void *msg_p)
 {

@@ -20,6 +20,7 @@ zephyr_library_link_libraries(hrot_hal)
 zephyr_library_include_directories(
 	${CERBERUS_ROOT}/core
 	${CERBERUS_ROOT}/projects/zephyr
+	${CMAKE_SOURCE_DIR}/src
 )
 
 file(GLOB_RECURSE CERBERUS_CORE_SOURCES "${CERBERUS_ROOT}/core/*.c")
@@ -51,7 +52,6 @@ zephyr_library_sources(
 if (CONFIG_CERBERUS_MCTP)
 	zephyr_library_sources(
 		${CERBERUS_CORE_DIR}/cmd_interface/cmd_channel.c
-		${CERBERUS_CORE_DIR}/cmd_interface/cmd_interface.c
 		${CERBERUS_CORE_DIR}/cmd_interface/device_manager.c
 		${CERBERUS_CORE_DIR}/common/observable.c
 		${CERBERUS_CORE_DIR}/crypto/checksum.c
@@ -59,6 +59,8 @@ if (CONFIG_CERBERUS_MCTP)
 		${CERBERUS_CORE_DIR}/mctp/mctp_base_protocol.c
 		${CERBERUS_CORE_DIR}/mctp/mctp_control_protocol_commands.c
 		${CERBERUS_CORE_DIR}/mctp/mctp_interface.c
+		${CERBERUS_CORE_DIR}/mctp/port/mctp_port.c
+		${CERBERUS_CORE_DIR}/mctp/port/mctp_port_stubs.c
 	)
 endif ()
 
