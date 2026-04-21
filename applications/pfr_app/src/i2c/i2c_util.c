@@ -27,20 +27,8 @@ const struct device *dev_i2c[I2C_BUS_MAX_NUM];
 
 struct k_mutex i2c_mutex[I2C_BUS_MAX_NUM];
 
-/* 打桩开关：当前默认启用 stub，实现为空。
- * 后续移植真实 I2C 时，可在编译选项里去掉 I2C_UTIL_STUB 或将其置为 0。 */
-#ifndef I2C_UTIL_STUB
-#define I2C_UTIL_STUB 1
-#endif
-
 int i2c_freq_set(uint8_t i2c_bus, uint8_t i2c_speed_mode)
 {
-#if I2C_UTIL_STUB
-	ARG_UNUSED(i2c_bus);
-	ARG_UNUSED(i2c_speed_mode);
-
-	return 0;
-#else
 	if (check_i2c_bus_valid(i2c_bus) < 0) {
 		LOG_ERR("i2c bus %d is invalid", i2c_bus);
 		return -1;
@@ -51,17 +39,10 @@ int i2c_freq_set(uint8_t i2c_bus, uint8_t i2c_speed_mode)
 	dev_config_raw = I2C_MODE_CONTROLLER | I2C_SPEED_SET(i2c_speed_mode);
 
 	return i2c_configure(dev_i2c[i2c_bus], dev_config_raw);
-#endif
 }
 
 int i2c_master_read(I2C_MSG *msg, uint8_t retry)
 {
-#if I2C_UTIL_STUB
-	ARG_UNUSED(msg);
-	ARG_UNUSED(retry);
-
-	return 0;
-#else
 	if (msg == NULL) {
 		LOG_DBG("Parameter \"msg\" passed in as NULL");
 		return -1;
@@ -136,17 +117,10 @@ exit:
 		LOG_ERR("I2C %d master read release mutex fail with ret %d", msg->bus, status);
 
 	return ret;
-#endif
 }
 
 int i2c_master_write(I2C_MSG *msg, uint8_t retry)
 {
-#if I2C_UTIL_STUB
-	ARG_UNUSED(msg);
-	ARG_UNUSED(retry);
-
-	return 0;
-#else
 	if (msg == NULL) {
 		LOG_DBG("Parameter \"msg\" passed in as NULL");
 		return -1;
@@ -201,16 +175,10 @@ exit:
 		LOG_ERR("I2C %d master write release mutex fail with ret %d", msg->bus, status);
 
 	return ret;
-#endif
 }
 
 void i2c_scan(uint8_t bus, uint8_t *target_addr, uint8_t *target_addr_len)
 {
-#if I2C_UTIL_STUB
-	ARG_UNUSED(bus);
-	ARG_UNUSED(target_addr);
-	ARG_UNUSED(target_addr_len);
-#else
 	if (target_addr == NULL) {
 		LOG_DBG("Parameter \"target_addr\" passed in as NULL");
 		return;
@@ -242,19 +210,15 @@ void i2c_scan(uint8_t bus, uint8_t *target_addr, uint8_t *target_addr_len)
 			msgs[0].len = 0U;
 			msgs[0].flags = I2C_MSG_WRITE | I2C_MSG_STOP;
 			if (i2c_transfer(dev_i2c[bus], &msgs[0], 1, i + j) == 0) {
-				target_addr[*target_addr_len] = (i + j) << 1;
+				target_addr[*target_addr_len] = i + j;
 				(*target_addr_len)++;
 			}
 		}
 	}
-#endif
 }
 
 void util_init_I2C(void)
 {
-#if I2C_UTIL_STUB
-	/* stub: 不做任何 I2C 初始化 */
-#else
 	int status;
 
 #ifdef DEV_I2C_0
@@ -353,19 +317,15 @@ void util_init_I2C(void)
 	if (status)
 		LOG_ERR("i2c15 mutex init fail");
 #endif
-#endif
 }
 
 int check_i2c_bus_valid(uint8_t bus)
 {
-#if I2C_UTIL_STUB
-	ARG_UNUSED(bus);
+	if (bus >= I2C_BUS_MAX_NUM)
+		return -1;
 
-	return 0;
-#else
 	if (dev_i2c[bus] == NULL)
 		return -1;
 
 	return 0;
-#endif
 }

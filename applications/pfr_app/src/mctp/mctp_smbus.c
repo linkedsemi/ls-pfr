@@ -74,6 +74,7 @@ static uint16_t mctp_smbus_write(void *mctp_p, void *msg_p)
 	status = i2c_master_write(&i2c_msg, 5);
 	if (status) {
 		LOG_ERR("i2c_master_write failed: %d", status);
+		return MCTP_ERROR;
 	}
 
 	return MCTP_SUCCESS;
