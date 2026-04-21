@@ -94,6 +94,7 @@ static void bmc_extrst_enable_ctrl(bool enable)
 
 int BMCBootHold(void)
 {
+	return 0;
 	const struct device *flash_dev = NULL;
 
 	/* Hold BMC Reset */
@@ -128,6 +129,7 @@ int BMCBootHold(void)
 
 int PCHBootHold(void)
 {
+	return 0;
 	const struct device *flash_dev = NULL;
 	const struct platform_gpio_ctrl_ops *gpio_ops = get_platform_gpio_ctrl_ops();
 
@@ -165,6 +167,7 @@ int PCHBootHold(void)
 
 int BMCBootRelease(void)
 {
+	return 0;
 	const struct device *dev_m = NULL;
 	const struct device *flash_dev = NULL;
 
@@ -206,6 +209,7 @@ int BMCBootRelease(void)
 
 int PCHBootRelease(void)
 {
+	return 0;
 	const struct device *dev_m = NULL;
 	const struct device *flash_dev = NULL;
 	const struct platform_gpio_ctrl_ops *gpio_ops = get_platform_gpio_ctrl_ops();

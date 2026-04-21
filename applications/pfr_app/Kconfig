@@ -20,6 +20,13 @@ config PFR_MCTP
 	help
 		Enable the lightweight MCTP SMBus module for mailbox FIFO receive and I2C transmit.
 
+config CERBERUS_MCTP
+	bool "Enable Cerberus MCTP protocol stack"
+	default y
+	depends on PFR_MCTP
+	help
+	  Enable MCTP protocol/control processing in middlewares/cerberus/core.
+
 config BMC_STAGING_SIZE
 	  default 0x03DE0000
 	  hex "BMC staging region size in BMC flash"
