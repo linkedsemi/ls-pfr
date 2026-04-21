@@ -89,6 +89,7 @@ static void mctp_tx_task(void *arg, void *dummy0, void *dummy1)
 	while (1) {
 		mctp_tx_msg mctp_msg = { 0 };
 		int ret = k_msgq_get(&mctp_inst->mctp_tx_queue, &mctp_msg, K_FOREVER);
+		uint16_t write_ret;
 		if (ret || !mctp_msg.buf || !mctp_msg.len) {
 			if (mctp_msg.buf) {
 				k_free(mctp_msg.buf);
@@ -96,7 +97,11 @@ static void mctp_tx_task(void *arg, void *dummy0, void *dummy1)
 			continue;
 		}
 
-		mctp_inst->write_data(mctp_inst, &mctp_msg);
+		write_ret = mctp_inst->write_data(mctp_inst, &mctp_msg);
+		if (write_ret != MCTP_SUCCESS) {
+			LOG_ERR("mctp tx failed: addr=0x%02x len=%d ret=0x%x",
+				mctp_msg.ext_params.smbus_ext_params.addr, mctp_msg.len, write_ret);
+		}
 		k_free(mctp_msg.buf);
 	}
 }

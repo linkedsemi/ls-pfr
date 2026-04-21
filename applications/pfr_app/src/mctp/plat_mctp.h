@@ -2,14 +2,14 @@
 
 #include "mctp.h"
 
-#if defined(CONFIG_BOARD_AST2700A0_DCSCM)
+#if defined(CONFIG_BOARD_LSQSH_EVB)
 #define I2C_BUS_BMC 0x05
 #else
 #define I2C_BUS_BMC 0x00
 #endif
 
-#if defined(CONFIG_BOARD_AST2700_DCSCM)
-#define I2C_BUS_PCH 0x05
+#if defined(CONFIG_BOARD_LSQSH_EVB)
+#define I2C_BUS_PCH 0x06
 #else
 #define I2C_BUS_PCH 0x02
 #endif
