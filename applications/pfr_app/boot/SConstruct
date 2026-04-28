@@ -1,0 +1,50 @@
+import os
+import sys
+env = Environment(ENV = os.environ)
+env['SDK_ROOT'] = Dir('../../../../modules/hal/linkedsemi')
+env['MBEDTLS_ROOT'] = '../../../../modules/crypto/mbedtls'
+env['PYTHON'] = sys.executable
+env['IC'] = 'qsh'
+env.SConscript(env['SDK_ROOT'].File('soc/SConscript'),exports=['env'])
+src = [
+    'boot_ram.c',
+    'reset_handler.c',
+    'crypt_mbedtls.c',
+    'ecdsa_alt_no_zephyr.c',
+    env.subst('$SDK_ROOT/hal_driver/src/otbn/ls_otbn_ecc.c'),
+    env.subst('$SDK_ROOT/hal_driver/src/otbn/text_array/otbn_text.c'),
+    env.subst('$MBEDTLS_ROOT/library/asn1parse.c'),
+    env.subst('$MBEDTLS_ROOT/library/asn1write.c'),
+    env.subst('$MBEDTLS_ROOT/library/bignum.c'),
+    env.subst('$MBEDTLS_ROOT/library/bignum_core.c'),
+    env.subst('$MBEDTLS_ROOT/library/bignum_mod.c'),
+    env.subst('$MBEDTLS_ROOT/library/bignum_mod_raw.c'),
+    env.subst('$MBEDTLS_ROOT/library/constant_time.c'),
+    env.subst('$MBEDTLS_ROOT/library/ecp.c'),
+    env.subst('$MBEDTLS_ROOT/library/ecp_curves.c'),
+    # env.subst('$MBEDTLS_ROOT/library/ecdsa_alt_no_zephyr.c'),
+    env.subst('$MBEDTLS_ROOT/library/oid.c'),
+    env.subst('$MBEDTLS_ROOT/library/platform_util.c'),
+]
+inc = [
+    './',
+    env.subst('$MBEDTLS_ROOT/include'),
+]
+env['LINKSCRIPT'] = File(env.subst('./bram.ld'))
+env['BIN_MERGE'] = File('../tools/bin_merge.py')
+env['BOOT_SECURE_HEADER_TOOL'] = File('../tools/pfr_boot_header_add_secure.py')
+target = env.image_build('boot_ram',src,inc,with_startup=False)
+env.Append(CPPDEFINES = ['BOOT_RAM=1','GLOBAL_OUTPUT_LVL=3'])
+env.Append(CPPDEFINES = [('MBEDTLS_CONFIG_FILE', '\\"mbedtls_config_pfr_boot.h\\"')])
+env.Append(CCFLAGS = '-save-temps')
+env.Append(LINKFLAGS = ' -nostartfiles')
+env.AddPostAction(target,Action('$OBJDUMP -d -z -x $TARGET > ${TARGET.base}.asm'))
+env.AddPostAction(target,Action('$OBJCOPY -O ihex $TARGET ${TARGET.base}.hex'))
+env.AddPostAction(target,Action('$READELF -s $TARGET > ${TARGET.base}.defsym'))
+env.AddPostAction(target,Action('$OBJCOPY -O binary ${TARGET.base}.elf ${TARGET.base}.bin'))
+env.AddPostAction(target,Action('$PYTHON $BOOT_SECURE_HEADER_TOOL ${TARGET.base}.bin ${TARGET.base}_header.bin'))
+env.AddPostAction(target,Action('$PYTHON $SDK_ROOT/tools/qsh/header_show.py ${TARGET.base}_header.bin'))
+env.AddPostAction(target,Action('$PYTHON $BIN_MERGE -i ${TARGET.base}_header.bin -a 0x0000 -i2 ${TARGET.base}_header.bin -a2 0x10000 -o ${TARGET.base}_header_double.bin'))
+env.AddPostAction(target,Mkdir('./bin'))
+env.AddPostAction(target,Copy('./bin/${TARGET.filebase}_header.bin','${TARGET.base}_header.bin'))
+env.AddPostAction(target,Copy('./bin/${TARGET.filebase}_header_double.bin','${TARGET.base}_header_double.bin'))

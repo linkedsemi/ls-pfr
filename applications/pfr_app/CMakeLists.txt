@@ -44,3 +44,48 @@ add_subdirectory(middlewares)
 if(TARGET mbedTLSBase)
   target_link_libraries(app PRIVATE mbedTLSBase)
 endif()
+
+# 在 zephyr.bin 生成之后：加 PFR 安全头 -> pfr_app.bin，再双份拷贝 -> pfr_app_double.bin
+# 不能用 add_custom_command(TARGET zephyr_final POST_BUILD)：zephyr_final 在 zephyr/
+# 子目录创建，与应用顶层 CMakeLists 不在同一 directory scope，会报错。
+if(CONFIG_BUILD_OUTPUT_BIN)
+  set(pfr_build_tools ${CMAKE_CURRENT_SOURCE_DIR}/tools)
+  set(pfr_header_tool ${pfr_build_tools}/pfr_app_header_add_secure.py)
+  set(pfr_header_show_tool ${pfr_build_tools}/pfr_app_header_show.py)
+  set(pfr_bin_merge_tool ${pfr_build_tools}/bin_merge.py)
+  set(pfr_p384_key ${pfr_build_tools}/rk384_prv.pem)
+  set(boot_ram_header_double_bin ${CMAKE_CURRENT_SOURCE_DIR}/boot/bin/boot_ram_header_double.bin)
+  set(pfr_zephyr_bin_dir ${APPLICATION_BINARY_DIR}/zephyr)
+  set(pfr_zephyr_bin ${pfr_zephyr_bin_dir}/${CONFIG_KERNEL_BIN_NAME}.bin)
+  set(pfr_app_bin ${pfr_zephyr_bin_dir}/pfr_app.bin)
+  set(pfr_app_double_bin ${pfr_zephyr_bin_dir}/pfr_app_double.bin)
+  set(pfr_app_and_boot_double_bin ${pfr_zephyr_bin_dir}/pfr_app_and_boot_double.bin)
+
+  add_custom_command(
+    OUTPUT ${pfr_app_bin} ${pfr_app_double_bin} ${pfr_app_and_boot_double_bin}
+    COMMAND ${PYTHON_EXECUTABLE} ${pfr_header_tool}
+            ${pfr_zephyr_bin} ${pfr_app_bin}
+            --p384-private-key ${pfr_p384_key}
+    COMMAND ${PYTHON_EXECUTABLE} ${pfr_header_show_tool} ${pfr_app_bin}
+    COMMAND ${PYTHON_EXECUTABLE} ${pfr_bin_merge_tool}
+            -i ${pfr_app_bin}
+            -a 0x0
+            -i2 ${pfr_app_bin}
+            -a2 0x60000
+            -o ${pfr_app_double_bin}
+    COMMAND ${PYTHON_EXECUTABLE} ${pfr_bin_merge_tool}
+            -i ${boot_ram_header_double_bin}
+            -a 0x0
+            -i2 ${pfr_app_double_bin}
+            -a2 0x20000
+            -o ${pfr_app_and_boot_double_bin}
+    DEPENDS ${pfr_zephyr_bin} ${boot_ram_header_double_bin}
+    WORKING_DIRECTORY ${pfr_zephyr_bin_dir}
+    COMMENT "Generate pfr_app.bin and pfr_app_double.bin from ${CONFIG_KERNEL_BIN_NAME}.bin"
+    VERBATIM
+  )
+  add_custom_target(
+    pfr_app_packaged_images ALL
+    DEPENDS ${pfr_app_bin} ${pfr_app_double_bin} ${pfr_app_and_boot_double_bin}
+  )
+endif()
