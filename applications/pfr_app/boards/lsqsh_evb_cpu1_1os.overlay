@@ -11,41 +11,42 @@
 		#address-cells = <1>;
 		#size-cells = <1>;
 
-        active_partition: partition@200000 {
-            label = "active";
-            reg = <0x200000 DT_SIZE_K(384)>;
-            attr = <(PMP_R | PMP_W)>;
-        };
+        /* active @0x20000，其后分区同尺寸、地址顺序紧接（无空洞） */
+		active_partition: partition@20000 {
+			label = "active";
+			reg = <0x20000 DT_SIZE_K(384)>;
+			attr = <(PMP_R | PMP_W)>;
+		};
 
-        recovery_partition: partition@260000 {
-            label = "recovery";
-            reg = <0x260000 DT_SIZE_K(384)>;
-            attr = <(PMP_R | PMP_W)>;
-        };
+		recovery_partition: partition@80000 {
+			label = "recovery";
+			reg = <0x80000 DT_SIZE_K(384)>;
+			attr = <(PMP_R | PMP_W)>;
+		};
 
-        state_partition: partition@2c0000 {
-            label = "state";
-            reg = <0x2C0000 DT_SIZE_K(64)>;
-            attr = <(PMP_R | PMP_W)>;
-        };
+		state_partition: partition@e0000 {
+			label = "state";
+			reg = <0xe0000 DT_SIZE_K(64)>;
+			attr = <(PMP_R | PMP_W)>;
+		};
 
-        intel_state_partition: partition@2d0000 {
-            label = "intel_state";
-            reg = <0x2D0000 DT_SIZE_K(64)>;
-            attr = <(PMP_R | PMP_W)>;
-        };
+		intel_state_partition: partition@f0000 {
+			label = "intel_state";
+			reg = <0xf0000 DT_SIZE_K(64)>;
+			attr = <(PMP_R | PMP_W)>;
+		};
 
-        key_partition: partition@2e0000 {
-            label = "key";
-            reg = <0x2E0000 DT_SIZE_K(64)>;
-            attr = <(PMP_R | PMP_W)>;
-        };
+		key_partition: partition@100000 {
+			label = "key";
+			reg = <0x100000 DT_SIZE_K(64)>;
+			attr = <(PMP_R | PMP_W)>;
+		};
 
-        afm_act_1_partition: partition@2f0000 {
-            label = "afm_act_1";
-            reg = <0x2F0000 DT_SIZE_K(64)>;
-            attr = <(PMP_R | PMP_W)>;
-        };
+		afm_act_1_partition: partition@110000 {
+			label = "afm_act_1";
+			reg = <0x110000 DT_SIZE_K(64)>;
+			attr = <(PMP_R | PMP_W)>;
+		};
     };
 };
 
