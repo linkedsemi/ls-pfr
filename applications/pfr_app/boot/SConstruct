@@ -31,8 +31,8 @@ inc = [
     env.subst('$MBEDTLS_ROOT/include'),
 ]
 env['LINKSCRIPT'] = File(env.subst('./bram.ld'))
-env['BIN_MERGE'] = File('../build_tools/bin_merge.py')
-env['BOOT_SECURE_HEADER_TOOL'] = File('../build_tools/pfr_boot_header_add_secure.py')
+env['BIN_MERGE'] = File('../tools/bin_merge.py')
+env['BOOT_SECURE_HEADER_TOOL'] = File('../tools/pfr_boot_header_add_secure.py')
 target = env.image_build('boot_ram',src,inc,with_startup=False)
 env.Append(CPPDEFINES = ['BOOT_RAM=1','GLOBAL_OUTPUT_LVL=3'])
 env.Append(CPPDEFINES = [('MBEDTLS_CONFIG_FILE', '\\"mbedtls_config_pfr_boot.h\\"')])

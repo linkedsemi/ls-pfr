@@ -49,7 +49,7 @@ endif()
 # 不能用 add_custom_command(TARGET zephyr_final POST_BUILD)：zephyr_final 在 zephyr/
 # 子目录创建，与应用顶层 CMakeLists 不在同一 directory scope，会报错。
 if(CONFIG_BUILD_OUTPUT_BIN)
-  set(pfr_build_tools ${CMAKE_CURRENT_SOURCE_DIR}/build_tools)
+  set(pfr_build_tools ${CMAKE_CURRENT_SOURCE_DIR}/tools)
   set(pfr_header_tool ${pfr_build_tools}/pfr_app_header_add_secure.py)
   set(pfr_header_show_tool ${pfr_build_tools}/pfr_app_header_show.py)
   set(pfr_bin_merge_tool ${pfr_build_tools}/bin_merge.py)
