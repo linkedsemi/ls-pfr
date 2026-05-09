@@ -110,7 +110,6 @@ int authentication_image(void *AoData, void *EventContext)
 				pfr_manifest->pfr_hash->hash_out, pfr_manifest->pfr_hash->length,
 				pfr_manifest->recovery_pfm);
 	} else if (EventData->operation == VERIFY_ACTIVE) {
-		pfr_manifest->address = 0x1600;
 		LOG_INF("Verify active");
 		status = pfr_manifest->active_image_base->verify(pfr_manifest);
 	}

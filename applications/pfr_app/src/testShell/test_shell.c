@@ -8,6 +8,7 @@
 #include <zephyr/shell/shell.h>
 #include <zephyr/sys/util.h>
 #include <zephyr/logging/log.h>
+#include <stdint.h>
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,12 +17,16 @@
 #include "AspeedStateMachine/AspeedStateMachine.h"
 #include "Smbus_mailbox/Smbus_mailbox.h"
 #include "pfr/pfr_ufm.h"
+#include "burn_flash/burn_1v8_flash.h"
 #if defined(CONFIG_INTEL_PFR)
 #include "intel_pfr/intel_pfr_definitions.h"
 #include "intel_pfr/intel_pfr_provision.h"
 #endif
 
 LOG_MODULE_REGISTER(test_shell, LOG_LEVEL_INF);
+
+/* Shell read_spif_flash 单次最大读取长度（字节），避免栈过大 */
+#define TEST_SHELL_READ_SPIF_FLASH_MAX 512U
 
 #define SPIF_DEV_NUM 4
 
@@ -497,6 +502,133 @@ static int cmd_asm_ufm_status(const struct shell *shell, size_t argc, char **arg
 	return 0;
 }
 
+/*
+ * Shell 使用的 SPIF 编号与 burn_1v8_flash 一致：1~4 对应设备树 spif1~spif4。
+ */
+static int parse_spif_idx_1_based(const struct shell *shell, const char *arg, uint8_t *out_idx)
+{
+	char *endptr = NULL;
+	unsigned long v = strtoul(arg, &endptr, 0);
+
+	if ((endptr == NULL) || (*endptr != '\0')) {
+		shell_error(shell, "invalid spif index '%s'", arg);
+		return -EINVAL;
+	}
+
+	if ((v < 1UL) || (v > 4UL)) {
+		shell_error(shell, "spif index must be 1~4 (spif1~spif4), got %lu", v);
+		return -EINVAL;
+	}
+
+	*out_idx = (uint8_t)v;
+	return 0;
+}
+
+/*
+ * test copy_flash <src_spif 1-4> <src_addr> <dst_spif 1-4> <dst_addr> <size>
+ * 地址与长度须与 burn 模块擦写粒度对齐（默认 4096 字节）。
+ */
+static int cmd_copy_flash(const struct shell *shell, size_t argc, char **argv)
+{
+	ARG_UNUSED(argc);
+
+	uint8_t src_spif;
+	uint8_t dst_spif;
+	char *endptr = NULL;
+
+	if (parse_spif_idx_1_based(shell, argv[1], &src_spif) != 0) {
+		return -EINVAL;
+	}
+
+	unsigned long src_addr = strtoul(argv[2], &endptr, 0);
+	if ((endptr == NULL) || (*endptr != '\0')) {
+		shell_error(shell, "invalid src_addr '%s'", argv[2]);
+		return -EINVAL;
+	}
+
+	if (parse_spif_idx_1_based(shell, argv[3], &dst_spif) != 0) {
+		return -EINVAL;
+	}
+
+	endptr = NULL;
+	unsigned long dst_addr = strtoul(argv[4], &endptr, 0);
+	if ((endptr == NULL) || (*endptr != '\0')) {
+		shell_error(shell, "invalid dst_addr '%s'", argv[4]);
+		return -EINVAL;
+	}
+
+	endptr = NULL;
+	unsigned long size = strtoul(argv[5], &endptr, 0);
+	if ((endptr == NULL) || (*endptr != '\0')) {
+		shell_error(shell, "invalid size '%s'", argv[5]);
+		return -EINVAL;
+	}
+
+	if (size > UINT32_MAX || src_addr > UINT32_MAX || dst_addr > UINT32_MAX) {
+		shell_error(shell, "address or size too large");
+		return -EINVAL;
+	}
+
+	int rc = burn_1v8_flash_region_copy(src_spif, (uint32_t)src_addr, dst_spif, (uint32_t)dst_addr,
+					    (uint32_t)size);
+
+	if (rc != 0) {
+		shell_error(shell, "copy_flash failed: %d", rc);
+		return rc;
+	}
+
+	shell_print(shell, "copy_flash ok: spif%u 0x%08lx -> spif%u 0x%08lx, len 0x%08lx", src_spif,
+		    src_addr, dst_spif, dst_addr, size);
+	return 0;
+}
+
+/*
+ * test read_spif_flash <spif 1-4> <addr> <len>
+ * len 不超过 TEST_SHELL_READ_SPIF_FLASH_MAX，打印 hex dump。
+ */
+static int cmd_read_spif_flash(const struct shell *shell, size_t argc, char **argv)
+{
+	ARG_UNUSED(argc);
+
+	uint8_t spif_idx;
+	char *endptr = NULL;
+
+	if (parse_spif_idx_1_based(shell, argv[1], &spif_idx) != 0) {
+		return -EINVAL;
+	}
+
+	unsigned long addr = strtoul(argv[2], &endptr, 0);
+	if ((endptr == NULL) || (*endptr != '\0')) {
+		shell_error(shell, "invalid addr '%s'", argv[2]);
+		return -EINVAL;
+	}
+
+	endptr = NULL;
+	unsigned long len = strtoul(argv[3], &endptr, 0);
+	if ((endptr == NULL) || (*endptr != '\0')) {
+		shell_error(shell, "invalid len '%s'", argv[3]);
+		return -EINVAL;
+	}
+
+	if ((len == 0UL) || (len > TEST_SHELL_READ_SPIF_FLASH_MAX)) {
+		shell_error(shell, "len must be 1~%u", TEST_SHELL_READ_SPIF_FLASH_MAX);
+		return -EINVAL;
+	}
+
+	uint8_t buf[TEST_SHELL_READ_SPIF_FLASH_MAX];
+
+	int rc = burn_1v8_flash_region_read(spif_idx, (uint32_t)addr, buf, (size_t)len);
+
+	if (rc != 0) {
+		shell_error(shell, "read_spif_flash failed: %d", rc);
+		return rc;
+	}
+
+	shell_print(shell, "spif%u flash @ 0x%08lx, len %lu:", spif_idx, addr, len);
+	shell_hexdump(shell, buf, (size_t)len);
+	return 0;
+}
+
 SHELL_SUBCMD_DICT_SET_CREATE(sub_asm_event, cmd_asm_event,
 	(INIT_DONE, INIT_DONE, "INIT_DONE"),
 	(VERIFY_UNPROVISIONED, VERIFY_UNPROVISIONED, "VERIFY_UNPROVISIONED"),
@@ -570,6 +702,14 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_asm_cmds,
 SHELL_STATIC_SUBCMD_SET_CREATE(sub_test_cmds,
 	SHELL_CMD(asm, &sub_asm_cmds, "Aspeed state machine test commands", NULL),
 	SHELL_CMD(spif, &sub_spif_cmds, "SPIF controls", NULL),
+	SHELL_CMD_ARG(copy_flash, NULL,
+		      "Copy NOR via SPIF master: copy_flash <src_spif 1-4> <src_addr> "
+		      "<dst_spif 1-4> <dst_addr> <size> (align to burn chunk, default 4096)",
+		      cmd_copy_flash, 6, 0),
+	SHELL_CMD_ARG(read_spif_flash, NULL,
+		      "Read NOR via SPIF master: read_spif_flash <spif 1-4> <addr> <len> (len<="
+		      STRINGIFY(TEST_SHELL_READ_SPIF_FLASH_MAX) ")",
+		      cmd_read_spif_flash, 4, 0),
 	SHELL_CMD_ARG(ufm_read, NULL,
 		      "Read PROVISION_UFM by item name. Usage: test ufm_read <ITEM|list>",
 		      cmd_ufm_read_provision, 2, 0),

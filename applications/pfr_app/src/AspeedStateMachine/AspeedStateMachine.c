@@ -288,7 +288,7 @@ void do_init(void *o)
 {
 	struct smf_context *state = (struct smf_context *)o;
 
-	LOG_DBG("do_init1 Start");
+	LOG_DBG("do_init Start");
 
 #if defined(CONFIG_OTP_ASPEED) || defined(CONFIG_OTP_SIM)
 #if defined(CONFIG_OTP_KEY_RETIRE) || defined(CONFIG_OTP_KEY_ADD)

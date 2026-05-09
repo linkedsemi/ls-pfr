@@ -1,21 +1,32 @@
 /*
- * Hello PFR sample for Linkedsemi QSH
+ * SPI test entry for Linkedsemi QSH
  * SPDX-License-Identifier: Apache-2.0
  */
 
-#include <stdio.h>
+#include <zephyr/device.h>
 #include <zephyr/kernel.h>
-#include "AspeedStateMachine/AspeedStateMachine.h"
 #include <zephyr/logging/log.h>
-#include <string.h>
+#include <zephyr/sys/printk.h>
+
+#include "AspeedStateMachine/AspeedStateMachine.h"
+#include "burn_flash/burn_1v8_flash.h"
+
 
 LOG_MODULE_REGISTER(main, LOG_LEVEL_INF);
 
+
 int main(void)
 {
-	printf("Hello PFR! Board: %s\n", CONFIG_BOARD);
-	printk("Hello PFR from printk.\n");
+	int ret;
 
+	LOG_INF("SPI test start on %s", CONFIG_BOARD);
+
+	// ret = burn_1v8_flash_copy_run();
+	// if (ret != 0) {
+	// 	LOG_ERR("burn_1v8_flash_copy_run failed: %d", ret);
+	// }
+
+	/* Keep original PFR flow available when needed */
 	AspeedStateMachine();
 	return 0;
 }

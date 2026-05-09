@@ -14,6 +14,18 @@ config INTEL_PFR_CPLD_UPDATE
 	help
 	  Enable CPLD update support under Intel PFR.
 
+config BMC_DUAL_FLASH
+	default n
+	bool "Enable BMC dual flash support"
+	help
+	  Enable if BMC has dual flash
+
+config CPU_DUAL_FLASH
+	default n
+	bool "Enable CPU dual flash support"
+	help
+	  Enable if CPU has dual flash
+
 config PFR_MCTP
 	bool "Enable PFR MCTP over SMBus"
 	default y
@@ -52,7 +64,7 @@ config PCH_STAGING_SIZE
 	The max size of PCH staging area for putting signed PCH capsule.
 
 config BMC_PFR_STAGING_OFFSET
-	default 0xbde0000
+	default 0x100000
 	hex "PFR staging region offset in BMC flash"
 	help
 	The starting offset of PFR staging region, and this is also for Cerberus PFR provisioning.
