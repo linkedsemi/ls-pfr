@@ -18,7 +18,7 @@
 
 #include <zephyr/logging/log_core.h>
 
-LOG_MODULE_REGISTER(spim_util, LOG_LEVEL_INF);
+LOG_MODULE_REGISTER(spim_util, LOG_LEVEL_WRN);
 
 void SPI_Monitor_Enable(const char *dev_name, bool enabled)
 {

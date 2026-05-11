@@ -6,13 +6,17 @@
  * Port: set WAIT_FOR_DO_FULL=1 to enable full PFR/Intel/Cerberus implementation.
  * When 0 (default), only state machine skeleton runs with stub handlers.
  */
+#include "soc.h"
 #ifndef WAIT_FOR_DO_FULL
 #define WAIT_FOR_DO_FULL 0
 #endif
 
 #include <zephyr/kernel.h>
+#include <zephyr/device.h>
+#include <zephyr/devicetree.h>
 #include <zephyr/smf.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/sys/util.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
@@ -67,7 +71,7 @@
 #include "watchdog_timer/wdt_utils.h"
 #include "i2c/i2c_util.h"
 #include "i3c/i3c_util.h"
-
+#include <i2c_filter.h>
 #if defined(CONFIG_PFR_MCTP)
 #include "mctp/mctp.h"
 #include "mctp/mctp_i3c.h"
@@ -268,19 +272,27 @@ int is_pltrst_sync(void)
 
 void init_i2c_filters(void)
 {
-	char bus_dev_name[] = "i2cfilterx";
-	const struct device *flt_dev = NULL;
-#if WAIT_FOR_DO_FULL
-	for (int i = 0; i < 4; i++) {
-		bus_dev_name[9] = i + '0';
-		flt_dev = device_get_binding(bus_dev_name);
-		if (flt_dev) {
-			ast_i2c_filter_init(flt_dev);
-			ast_i2c_filter_en(flt_dev, true, false, true, true);
-			ast_i2c_filter_default(flt_dev, 0);
+	static const struct device *const flt_devs[] = {
+		DEVICE_DT_GET(DT_NODELABEL(i2cf1)),
+		DEVICE_DT_GET(DT_NODELABEL(i2cf2)),
+		DEVICE_DT_GET(DT_NODELABEL(i2cf3)),
+		DEVICE_DT_GET(DT_NODELABEL(i2cf4)),
+	};
+
+	for (size_t i = 0; i < ARRAY_SIZE(flt_devs); i++) {
+		const struct device *flt_dev = flt_devs[i];
+
+		if (!device_is_ready(flt_dev)) {
+			LOG_DBG("i2cf instance %zu not ready, skip", i);
+			continue;
+		}
+
+		linkedsemi_i2c_filter_cold_reset(flt_dev);
+		linkedsemi_i2c_filter_en(flt_dev, true, false, true);
+		for (uint8_t j = 0; j < LINKEDSEMI_I2C_F_ADDR_NUM; j++) {
+			linkedsemi_i2c_filter_enable_channel(flt_dev, j, false);
 		}
 	}
-#endif /* WAIT_FOR_DO_FULL */
 }
 
 

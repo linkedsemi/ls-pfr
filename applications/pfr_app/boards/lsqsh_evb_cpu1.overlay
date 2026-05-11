@@ -164,6 +164,15 @@
 	status = "okay";
 };
 
+/* i2cf3/i2cf4 在 SoC DTS 中绑定 i2c3/i2c4；filter 节点 okay 时必须打开对应 I2C，否则 i2c_filter 驱动里 DEVICE_DT_GET(i2c) 无法生成设备符号 */
+&i2c3 {
+	status = "okay";
+};
+
+&i2c4 {
+	status = "okay";
+};
+
 &i2cf1 {
 	status = "okay";
 };
@@ -172,6 +181,13 @@
 	status = "okay";
 };
 
+&i2cf3 {
+	status = "okay";
+};
+
+&i2cf4 {
+	status = "okay";
+};
 
 &spi3 {
 	cs-gpios = <&gpioi 8 GPIO_ACTIVE_LOW>,

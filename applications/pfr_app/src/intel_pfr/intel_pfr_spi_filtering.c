@@ -6,7 +6,9 @@
 
 #include <stdint.h>
 #include <zephyr/device.h>
+#include <zephyr/devicetree.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/sys/util.h>
 #include <spi_filter.h>
 // #include <zephyr/drivers/i2c/pfr/i2c_filter.h>
 #include "common/common.h"
@@ -20,10 +22,32 @@
 #include "intel_pfr/intel_pfr_spi_filtering.h"
 #include "pfr/pfr_util.h"
 #include "zephyr/logging/log_core.h"
+#include "i2c_filter.h"
 
 #define SPIM_NUM  4
 
-LOG_MODULE_REGISTER(intel_pfr_spi_filtering, LOG_LEVEL_WRN);
+LOG_MODULE_REGISTER(intel_pfr_spi_filtering, LOG_LEVEL_INF);
+
+/*
+ * PFM SMBUS_RULE 里 Bus ID 1~4 对应设备树 i2cf1~i2cf4（与 Zephyr 设备实例一致）。
+ * 历史代码使用 device_get_binding("i2cf0") 等形式，与内核注册的名称（如 i2cf@40090000）不符，
+ * 导致运行时绑定失败。
+ */
+static const struct device *intel_pfr_i2cf_dev_by_bus_id(uint8_t bus_id)
+{
+	static const struct device *const devs[] = {
+		DEVICE_DT_GET(DT_NODELABEL(i2cf1)),
+		DEVICE_DT_GET(DT_NODELABEL(i2cf2)),
+		DEVICE_DT_GET(DT_NODELABEL(i2cf3)),
+		DEVICE_DT_GET(DT_NODELABEL(i2cf4)),
+	};
+
+	if (bus_id == 0U || bus_id > ARRAY_SIZE(devs)) {
+		return NULL;
+	}
+
+	return devs[bus_id - 1U];
+}
 
 void apply_pfm_protection(int spi_device_id)
 {
@@ -36,7 +60,6 @@ void apply_pfm_protection(int spi_device_id)
 		"spif@40076000"
 	};
 
-	char bus_dev_name[] = "i2cfilterx";
 	const struct device *flt_dev = NULL;
 
 	// read PFR_Manifest
@@ -201,33 +224,32 @@ void apply_pfm_protection(int spi_device_id)
 			LOG_HEXDUMP_INF(&region_record[8], 32, "Whitelist: ");
 
 			if (region_record[5] > 0 && region_record[5] < 6 && region_record[6] > 0 && region_record[6] < 17) {
-				// Valid Bus ID should be 1~5 and reflect to I2C_FILTER_0 ~ I2C_FILTER_4
-				// Valid Rule ID should be 1~16 and refect to I2C Filter Driver Rule 0~15
-#ifdef WAIT_FOR_DO_FULL
-				bus_dev_name[9] = (region_record[5] - 1) + '0';
-				flt_dev = device_get_binding(bus_dev_name);
-				if (flt_dev) {
-					status = ast_i2c_filter_en(
-							flt_dev,
-							true,
-							true,
-							0,
-							0);
-					LOG_DBG("ast_i2c_filter_en ret=%d", status);
+				/* Bus ID 1~4 -> i2cf1~i2cf4；Bus ID 5 在本平台上无对应硬件实例（仅 4 路 filter） */
+				flt_dev = intel_pfr_i2cf_dev_by_bus_id((uint8_t)region_record[5]);
+				if (flt_dev != NULL && device_is_ready(flt_dev)) {
 					// The i2c device address in the manifest is 8-bit format.
 					// It should be 7-bit format for i2c filter api.
 					uint8_t slave_addr = region_record[7] >> 1;
-					status = ast_i2c_filter_update(
+					status = linkedsemi_i2c_filter_fill_bitmap(
+						flt_dev,
+						region_record[6] - 1, // Rule ID
+						slave_addr,           // Device Address
+						(uint32_t *)&region_record[8]     // cmd_whitelist
+					);
+					linkedsemi_i2c_filter_enable_channel(flt_dev, region_record[6] - 1, true);
+					status = linkedsemi_i2c_filter_en(
 							flt_dev,
-							region_record[6] - 1, // Rule ID
-							slave_addr,           // Device Address
-							(struct ast_i2c_f_bitmap *)&region_record[8]     // cmd_whitelist
-							);
+							true,
+							true,
+							false);
+
+					LOG_DBG("linkedsemi_i2c_filter_en ret=%d", status);
+
 					LOG_DBG("ast_i2c_filter_update ret=%d", status);
 				} else {
-					LOG_ERR("%s device not found", bus_dev_name);
+					LOG_ERR("i2cf for PFM Bus ID %u not available (use 1~4 for i2cf1~i2cf4)",
+						(unsigned int)region_record[5]);
 				}
-#endif
 			} else {
 				LOG_HEXDUMP_ERR(region_record, 40, "Invalid Bus ID or Rule ID");
 			}
