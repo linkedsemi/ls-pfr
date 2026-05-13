@@ -12,7 +12,7 @@
 
 | 变量 | 含义 |
 |------|------|
-| `TPM2TOOLS_TCTI` | 例如 `device:/dev/tpmrm1` |
+| `TPM2TOOLS_TCTI` | 例如 **`device:/dev/tpmrm0`**。普通 Linux 内核 TPM **不需要** `tpm2-abrmd` / `tabrmd`；`pick_tcti` 里 **tabrmd 只是可选后备**。 |
 | `TPM_OWNER_AUTH` | Owner 口令（若有） |
 | `TPM_SIGN_KEY_AUTH` | 签名对象口令（若有，见 scenario_05） |
 | `TPM2_SCENARIO_SKIP_RAW_SEND` | 设为 **`1`** 时跳过 **`tpm2_scenario_20_*`**（不发 `tpm2_send` 原始包） |
@@ -22,11 +22,26 @@
 | `TPM2_ACCEPTANCE_INCLUDE_EXTENDED_SCENARIOS` | 设为 **`1`** 时验收脚本额外跑 **`24`/`25`/`26`**（默认不跑） |
 | `TPM2_SCENARIO_SKIP_AUDIT_AC` | 设为 **`1`** 时跳过 **`27`**（命令审计 + AC 审计表） |
 | `TPM2_SCENARIO_SKIP_SESSION_AUDIT` | 设为 **`1`** 时 **`27`** 内跳过 **会话审计** 段（仅保留 Owner 侧命令审计） |
+| `TPM2_SCENARIO_TRACE` | 设为 **`1`** 时开启 `bash xtrace`，打印脚本执行到的每条指令（含公共库函数调用） |
+| `TPM2_SCENARIO_OOM_RETRY` | 默认 **`1`**：`tpm2_createprimary`/`tpm2_create`/`tpm2_load` 遇到 `0x902`（对象上下文不足）时自动 `flushcontext -t/-s` 后重试一次；设为 **`0`** 关闭 |
+| `TPM2_SCENARIO_OOM_AS_SKIP` | 默认 **`1`**：若重试后仍是 `0x902`，场景以 **SKIP(90)** 退出；设为 **`0`** 时保持硬失败 |
+| `TPM2_SCENARIO_HASH_ALG` | 场景级 hash 算法（默认 **`sha256`**）。用于已适配脚本里的 `createprimary/sign/hash/certify/gettime/audit digest` 等路径；可设为 **`sha384`** / **`sha512`** 做单脚本验证 |
+| `TPM2_SCENARIO_POLICY_HASH_ALG` | 默认等于 **`TPM2_SCENARIO_HASH_ALG`**（见 **`tpm2_scenario_common.inc.sh`**）。**`tpm2_pcrread` / PolicyPCR / quote 的 PCR 选择**用此值；与对象 **`nameAlg`** 不必相同。若只把 **`HASH_ALG`** 设为 **`sha512`** 而 TPM **无 SHA512 PCR bank**，请 **`export TPM2_SCENARIO_POLICY_HASH_ALG=sha256`**（或由 **`tpm2_run_all_scenarios.sh`** 自动探测回退）。 |
 | `TPM2_ACCEPTANCE_INCLUDE_AUDIT_AC` | 设为 **`1`** 时验收脚本额外跑 **`27`**（**会改** Owner 命令审计 CC 表，退出前脚本会 **clear-list** 自行添加的项；默认不跑） |
 | `TPM2_RUN_ALL_ACCEPTANCE` | 设为 **`1`** 时 **`tpm2_run_all_scenarios.sh`** 在全部场景结束后额外执行 **`tpm2_acceptance_pi.sh`**（验收侧的 `TPM2_ACCEPTANCE_*` 需自行事先 `export`） |
 | `TPM2_RUN_ALL_INCLUDE_SHUTDOWN` | 设为 **`1`** 时在总脚本列表**末尾**追加 **`tpm2_scenario_17_optional_shutdown_startup.sh`**（**危险**；脚本内仍须 **`TPM2_SCENARIO_ALLOW_SHUTDOWN=1`** 才会真执行 shutdown/startup） |
+| `TPM2_RUN_ALL_FLUSH_BETWEEN` | 设为 **`1`** 时总脚本会在每个场景前后执行 `tpm2_flushcontext -t` / `tpm2_flushcontext -s`（缓解 `0x902` 对象上下文不足） |
+| `TPM2_RUN_ALL_HASH_ALGS` | `run_all` 的 hash 算法遍历列表（空格分隔，默认 **`sha256 sha384 sha512`**）。若 **`sha512`** 整轮挂而 **`sha256`/`sha384`** 正常，多为 **未分配 SHA512 PCR bank**：`run_all` 会探测 **`tpm2_pcrread ${HASH}:0`**，失败时对该轮 **`export TPM2_SCENARIO_POLICY_HASH_ALG`**（见下行）。也可直接 **`TPM2_RUN_ALL_HASH_ALGS="sha256 sha384"`** 跳过 **`sha512`**。 |
+| `TPM2_RUN_ALL_POLICY_PCR_FALLBACK` | 仅 **`tpm2_run_all_scenarios.sh`**：在 **`tpm2_getrandom`** 已成功（说明当前 shell 下 TCTI 可用）之后，若 **`tpm2_pcrread ${HASH}:0`** 仍失败，则把 **`TPM2_SCENARIO_POLICY_HASH_ALG`** 设为该回退值（默认 **`sha256`**）。对象 **`createprimary -g`** 等仍用当轮的 **`TPM2_SCENARIO_HASH_ALG`**。跑总测前请 **`export TPM2TOOLS_TCTI=...`**，与单脚本一致。 |
+| `TPM2_RUN_ALL_SKIP_PCR_BANK_PROBE` | 设为 **`1`** 时关闭上述 PCR 探测（策略/PCR 与场景 hash 强制一致，用于你确认 TPM 上确有对应 PCR bank）。 |
+| `TPM2_RUN_ALL_SKIP_TCTI_BOOTSTRAP` | 设为 **`1`** 时 **`tpm2_run_all_scenarios.sh`** 不在开头调用 **`pick_tcti`**（默认会调用一次并 **`export TPM2TOOLS_TCTI`**，让子 **`bash` 场景脚本**与总脚本使用同一 TCTI）。 |
 
 ## 树莓派上使用
+
+```shell
+echo spi0.1 | sudo tee /sys/bus/spi/drivers/tpm_tis_spi/unbind
+echo spi0.1 | sudo tee /sys/bus/spi/drivers/tpm_tis_spi/bind
+```
 
 ### 1. 进入目录
 
@@ -116,7 +131,15 @@ for s in \
   tpm2_scenario_24_gettime.sh \
   tpm2_scenario_25_ecdh_zgen.sh \
   tpm2_scenario_26_policy_or_unseal.sh \
-  tpm2_scenario_27_audit_and_ac.sh
+  tpm2_scenario_27_audit_and_ac.sh \
+  tpm2_scenario_28_duplicate_rewrap_import.sh \
+  tpm2_scenario_29_makecredential_activatecredential.sh \
+  tpm2_scenario_30_quote_attest.sh \
+  tpm2_scenario_31_policyauthorize_policysigned.sh \
+  tpm2_scenario_32_certifycreation_certifyx509.sh \
+  tpm2_scenario_33_nv_policy_and_lock_paths.sh \
+  tpm2_scenario_34_duplicate_import_advanced.sh \
+  tpm2_scenario_35_quote_advanced.sh
 do
   echo "==== $s ===="
   "./$s" || echo "FAIL $s (exit $?)"
@@ -134,13 +157,31 @@ export TPM2_SCENARIO_ALLOW_SHUTDOWN=1
 
 按**固定顺序**依次执行各 `tpm2_scenario_*.sh`（与上文「显式列出」顺序一致），**不含** `tpm2_scenario_common.inc.sh`；**默认不含** `scenario_17`。任一脚本失败会记数，全部跑完后若有失败则总脚本 **`exit 1`**。子进程继承当前环境的 `TPM2TOOLS_TCTI`、`TPM_OWNER_AUTH`、`TPM2_SCENARIO_SKIP_RAW_SEND` 等。
 
+总脚本**开头**会 **`source tpm2_scenario_common.inc.sh` 并调用一次 `pick_tcti`**，再 **`export TPM2TOOLS_TCTI`**，避免子 `bash` 与父环境默认 TCTI 不一致。若 **`TPM2TOOLS_TCTI` 未设置**且本机**没有** `/dev/tpmrm*`、`/dev/tpm*` 等字符设备，会直接报错退出（常见于**未做 TPM 透传的 WSL2**、无设备的 SSH 跳板机）；请在**能看到 TPM 设备节点**的环境跑，或显式 **`export TPM2TOOLS_TCTI=...`**（含 swtpm 等非 device TCTI）。不需要该行为时设 **`TPM2_RUN_ALL_SKIP_TCTI_BOOTSTRAP=1`**。
+
 基础用法：
 
 ```bash
 cd /path/to/pfr_tpm_development/applications/tpm_app/tools
 export TPM2TOOLS_TCTI=device:/dev/tpmrm0
 export TPM_OWNER_AUTH='...'   # 需要时
+# export TPM2_RUN_ALL_FLUSH_BETWEEN=1   # 可选：每个场景前后 flush transient/session
 ./tpm2_run_all_scenarios.sh
+```
+
+按 hash 算法遍历（每个算法完整跑一轮场景）：
+
+```bash
+export TPM2_RUN_ALL_HASH_ALGS="sha256 sha384 sha512"
+./tpm2_run_all_scenarios.sh
+```
+
+单脚本指定算法（例如只验证 certify/gettime 路径）：
+
+```bash
+export TPM2_SCENARIO_HASH_ALG=sha384
+./tpm2_scenario_11_object_certify.sh
+./tpm2_scenario_24_gettime.sh
 ```
 
 跑完所有场景后再跑 **`tpm2_acceptance_pi.sh`**（验收脚本自己的开关仍用 `TPM2_ACCEPTANCE_*`，请事先 `export`）：
@@ -181,7 +222,7 @@ export TPM2_RUN_ALL_INCLUDE_SHUTDOWN=1
 | `tpm2_scenario_13_loadexternal_rsa_pem.sh` | `tbl-loadexternal`（OpenSSL PEM） |
 | `tpm2_scenario_14_ecc_ecdh_keygen.sh` | `tbl-ecc-parameters`，`tbl-ecdh-keygen`，`tbl-ecc-ephemeral`（无 ECC 则 SKIP） |
 | `tpm2_scenario_15_nv_counter_increment.sh` | `tbl-nv-increment` + NV counter 定义；默认 `NV_IDX=0x0180FF03` |
-| `tpm2_scenario_16_nv_extend.sh` | `tbl-nv-extend`；默认 `NV_IDX=0x0180FF04` |
+| `tpm2_scenario_16_nv_extend.sh` | `tbl-nv-extend`；**未设置 `NV_IDX` 时**在 **`0x0180FF06`–`0x0180FF1F`** 内自动选第一个空闲索引（避免与残留或其它场景默认冲突）；显式 **`NV_IDX=...`** 时要求该索引未占用 |
 | `tpm2_scenario_17_optional_shutdown_startup.sh` | `shutdown` / `startup` 状态机；**默认 SKIP**；仅当 `TPM2_SCENARIO_ALLOW_SHUTDOWN=1` 时执行（**危险**） |
 | `tpm2_scenario_18_incremental_selftest_testparms.sh` | `tbl-incrementalselftest`，`tbl-testparms` |
 | `tpm2_scenario_19_pcr_policy_locality.sh` | **Trial** 策略会话 + **`tpm2_policypcr`**（`sha256:0`，digest 与 session 一致）+ **`tpm2_policylocality`**（**`zero`**；无该子命令则 SKIP）。不含「用策略会话授权真实 object」的全链（见下） |
@@ -192,36 +233,188 @@ export TPM2_RUN_ALL_INCLUDE_SHUTDOWN=1
 | `tpm2_scenario_25_ecdh_zgen.sh` | **`tbl-ecdh-zgen`**：ECC ECDH primary 上 **`tpm2_ecdhkeygen`** + **`tpm2_ecdhzgen`**；无 ECC / 无命令 / 失败则 **SKIP** |
 | `tpm2_scenario_26_policy_or_unseal.sh` | **`tbl-policyor`**：`policypcr` digest 与 **`policypassword`** digest **OR**，**`keyedhash`** 密封对象 + **password 分支** **`unseal`** |
 | `tpm2_scenario_27_audit_and_ac.sh` | **`tbl-setcommandcodeauditstatus`** / **`tbl-getcommandauditdigest`** / **`tbl-getsessionauditdigest`**（背书 **`-C e`** 签名密钥 + **`--audit-session`**）；**`tbl-ac-*`**：将 **`TPM2_CC_AC_GetCapability` / `AC_Send` / `Policy_AC_SendSelect`** 加入 Owner 审计表再 **`getcommandauditdigest`**，**EXIT 时 clear-list**；**不**执行 **`tpm2_clear`** |
+| `tpm2_scenario_28_duplicate_rewrap_import.sh` | 对象迁移链路：**`duplicate`** + **`import`**（同 TPM 内 old/new parent 迁移）；关键步骤内置 transient retry（`flushcontext -s/-t` + `sleep 1`） |
+| `tpm2_scenario_29_makecredential_activatecredential.sh` | 凭据激活链路：**`makecredential`** + **`activatecredential`**（EK/AK）；关键步骤内置 transient retry（`flushcontext -s/-t` + `sleep 1`） |
+| `tpm2_scenario_30_quote_attest.sh` | 平台证明链路：**`quote`** + **`checkquote`**（PCR 报告与签名校验）；关键步骤内置 transient retry（`flushcontext -s/-t` + `sleep 1`） |
+| `tpm2_scenario_31_policyauthorize_policysigned.sh` | 策略授权长链：**`policysigned`** + **`policyauthorize`**（兼容参数风格，产出策略 digest） |
+| `tpm2_scenario_32_certifycreation_certifyx509.sh` | 创建证明链：**`certifycreation`** + **`tpm2_certifyX509certutil`**（partial cert）+ （罕见）**`tpm2_certify[xX]509`** TPM 封装 |
+| `tpm2_scenario_33_nv_policy_and_lock_paths.sh` | NV policy + lock 路径（`policypassword` digest、policy read/write、readlock/writelock 尝试） |
+| `tpm2_scenario_34_duplicate_import_advanced.sh` | duplicate/import 多轮 **`nameAlg`**（与 **`scenario_28`** 相同 **`dup.policy` + policy duplicate 会话）；**`TPM2_SCENARIO_VERBOSE_SC34=1`** |
+| `tpm2_scenario_35_quote_advanced.sh` | quote 高阶组合（多 PCR 选择 + 多 nonce） |
 
-## TPM / TCTI 上出现大量 `tcti_device_receive` / `errno 14` / `0xA000A`
+## TPM / TCTI 出现 `tcti_device_receive` / `errno 14` / `0xA000A`
 
-这通常是 **内核 `tpm_tis` / `tpmrm` 与设备不同步**（例如连续跑很多场景后句柄或会话未释放、或 `/dev/tpmrm*` 与 `/dev/tpm*` 混用）。可依次尝试：**换 TCTI**（`export TPM2TOOLS_TCTI=device:/dev/tpmrm1` 或另一编号）、**场景之间 `sleep 1`**、**关闭其它占用 TPM 的进程**、**重新加载 `tpm` 模块或重启**。与脚本逻辑无关的 `StartAuthSession` / `createprimary` 连续失败多属此类。
+### 现象与结论
 
-**自动选 TCTI**（未设置 `TPM2TOOLS_TCTI`）时，**默认**与最初脚本一致：**先**对 **`/dev/tpm0..5`**、**`/dev/tpmrm0..5`** 做 **`tpm2_getrandom` + `tpm2_startauthsession --policy`**（**`/dev/tpm*` 先于 `tpmrm*`**），**再**试 **`tabrmd`**。若在 **fTPM + `tpmrm` 上仍频繁 0xA000A**，可装 **`tpm2-abrmd`** 并设 **`TPM2_SCENARIO_PREFER_TABRMD=1`**，让 **`tabrmd` 优先**。若要**完全回到最早**「只按节点存在性、**tpmrm 先于 tpm**、**不做任何探测**」的选路，设 **`TPM2_SCENARIO_LEGACY_PICK_TCTI=1`**。若只需跳过 **policy session** 探测（仍要求 **`tpm2_getrandom` 能打开设备**），可设 **`TPM2_SCENARIO_SKIP_TCTI_PROBE=1`**。
+- 常见报错：`tcti_device_receive`、`errno 14 (EFAULT)`、`0xA000A`、`StartAuthSession` 偶发失败。
+- 这类问题通常来自 **内核 TPM 驱动 / TCTI 传输层不稳定**（`tpm_tis` / `tpmrm` / `tabrmd` 路径），不属于某个单独场景脚本业务逻辑错误。
 
-说明：**`tpmrm` + `StartAuthSession` / 0xA000A** 来自 **内核 / TCTI 与 TPM 栈**，不是某个业务 case 脚本写错；此前对话里你已在 **未大改 `pick_tcti` 时** 出现过同类日志。后来为缓解该问题多次调整 **自动选 TCTI 顺序与探测**，会改变**选用哪条设备节点**或**更早失败**，容易让人误以为「一改脚本才坏」。底层问题仍在时，**`TPM2_SCENARIO_LEGACY_PICK_TCTI=1`** 可与旧行为对齐，但 **0xA000A 本身不一定会消失**。
+### 快速排查顺序（建议按此执行）
 
-若已选 **`device:...tpmrm*`** 且 **`tpm2-abrmd` 的 `tabrmd` 也能通过同样的探测**，脚本会**自动改用 `tabrmd`**（同一物理 TPM 上常能消除 `nvdefine` 一类会话失败）。必须钉死 **`tpmrm`** 时设 **`TPM2_SCENARIO_FORCE_DEVICE_TCTI=1`**。未装 **`tpm2-abrmd`** 时该步会静默跳过。
+1. 固定单一 TCTI 重试（避免混用）：
+   - `export TPM2TOOLS_TCTI=device:/dev/tpmrm0`（或 `tpmrm1` / `tpm0`）
+2. 关闭其它 TPM 占用进程，场景之间加短暂间隔（如 `sleep 1`）。
+3. 若设备节点路径不稳定，尝试 `tabrmd`（安装 `tpm2-abrmd` 后）。
+4. 仍不稳定时，重载 TPM 驱动或重启系统后再测。
 
-若环境里**已 export** `TPM2TOOLS_TCTI=device:/dev/tpmrm1` 之类，但**该节点探测失败**，脚本会**静默**改选其它 `tpmrm*` / `tpm*`（探测与回退说明默认不打印，避免误导；排错时设 **`TPM2_SCENARIO_VERBOSE_PICK_TCTI=1`**）。若你希望**探测失败即退出**（不 fallback），可设置 **`TPM2_SCENARIO_STRICT_TCTI=1`**。
+### 自动选路规则与相关开关
 
-若上述**全部失败**，会 **无探测地盲选**第一个 **`/dev/tpm*`**（再 **`/dev/tpmrm*`**）。不希望盲选时设 **`TPM2_SCENARIO_NO_BLIND_TCTI=1`**。
+- 未设置 `TPM2TOOLS_TCTI` 时，脚本默认探测顺序：
+  - 先探测 **`/dev/tpm0..5`、`/dev/tpmrm0..5`**（`getrandom + startauthsession --policy`）
+  - 再尝试可选的 **`tabrmd`**（未安装则跳过；**只有 `tpmrm0` 时不必装 tabrmd**）
+- 常用控制开关：
+  - `TPM2_SCENARIO_PREFER_TABRMD=1`：优先尝试 `tabrmd`
+  - `TPM2_SCENARIO_LEGACY_PICK_TCTI=1`：回到旧行为（按节点存在性选路，不做探测）
+  - `TPM2_SCENARIO_SKIP_TCTI_PROBE=1`：跳过 policy session 探测
+  - `TPM2_SCENARIO_FORCE_DEVICE_TCTI=1`：已选 `device:/dev/tpmrm*` 时不自动切到 `tabrmd`
+  - `TPM2_SCENARIO_STRICT_TCTI=1`：探测失败即退出，不回退
+  - `TPM2_SCENARIO_VERBOSE_PICK_TCTI=1`：打印探测/回退细节，便于定位
+  - `TPM2_SCENARIO_NO_BLIND_TCTI=1`：禁用最后的“盲选设备节点”兜底
+
+### 备注
+
+- 自动选路策略调整可能改变“选中哪个设备节点”或“何时失败”，看起来像“脚本改坏了”。
+- 若底层传输不稳定，切回 `TPM2_SCENARIO_LEGACY_PICK_TCTI=1` 只能对齐旧行为，**不保证消除 `0xA000A`**。
+
+## 常见兼容问题（按脚本整理）
+
+### `scenario_14` / `scenario_25`（ECC）
+
+- **现象**：
+  - `CreatePrimary` 报 `0x2D2`（scheme 不兼容）
+  - `ECDH_ZGen` 报 `0x182`（attributes 不兼容）
+  - `tpm2_ecdhkeygen` 参数不兼容（`-t` vs `-o`）
+- **处理**：
+  - 自动优先尝试兼容模板（如 `ecc256` / `ecc256:null`）
+  - `createprimary` 后立即 `readpublic` 校验 context
+  - 自动识别 `tpm2_ecdhkeygen` 参数风格（新旧版本）
+  - `scenario_25` 默认使用 `unrestricted decrypt` ECC key（可由 `TPM2_SCENARIO_ECC_PRIMARY_ATTRS` 覆盖）
+- **结果**：不支持 ECC 或命令缺失时按设计 `SKIP`，支持路径走完整正向链路。
+
+### `scenario_20`（raw negative）
+
+- **现象**：在 `tpmrm` 路径出现短响应/无响应，或被 `tpm2_send` parser 拒绝。
+- **处理**：
+  - `no/short response` 默认接受（`TPM2_SCENARIO_RAW_ACCEPT_SHORT=1`）
+  - parser 拒绝记为 `SKIP`，不记 `FAIL`
+- **严格模式**：`export TPM2_SCENARIO_RAW_ACCEPT_SHORT=0`。
+
+### `scenario_21`（policy restart + changeauth）
+
+- **现象**：部分 `tpm2-tools` 版本对 `flushcontext <ctx-file>` 不兼容。
+- **处理**：统一使用 `tpm2_flush_context` 兼容封装（内部尝试多种参数风格）。
+
+### hash 遍历（`run_all` + 单脚本）
+
+- **现状**：主要对象/签名/哈希路径已支持 `TPM2_SCENARIO_HASH_ALG`，`run_all` 支持 `TPM2_RUN_ALL_HASH_ALGS` 多算法遍历。
+- **注意**：
+  - 并非所有 `sha256` 字面量都可机械替换
+  - 策略 digest / PCR bank / 老版本 `tpm2-tools` 语法兼容路径可能保留固定算法
+  - 建议按 `sha256 -> sha384 -> sha512` 渐进验证
+
+### `scenario_26`（policyor + unseal）
+
+- **现象**：
+  - `policyor build failed` / `Invalid or Unspecified policy digest algorithm`
+  - `0x1C4`（参数上下文不匹配）
+  - `tpm2_create` 报 `Cannot specify -G and -i together`
+  - 会话链路偶发 `0xA000A`
+- **处理**：
+  - 使用兼容 `policyor` 语法：`-l "sha256:policy.pass,policy.pcr"`
+  - 在 trial `policyor` 前先执行一次 `tpm2_policypassword`
+  - `tpm2_create` 密封对象使用文件输入 `-i`，不再与 `-G` 冲突
+  - 保留会话重试 + `flushcontext -s/-t` + `sleep 1`
+- **结果**：保持完整正向链路（非负测、非阉割）并已通过验证。
+
+### `scenario_27`（command audit + AC）
+
+- **现象**：
+  - 签名子密钥模板与属性组合在部分工具版本冲突
+  - `setcommandauditstatus` / `getcommandauditdigest` 偶发 `0xA000A`
+- **处理**：
+  - 统一签名子密钥模板：`-G rsa2048:rsassa-sha256:null`
+  - 统一签名属性：`fixedtpm|fixedparent|sensitivedataorigin|userwithauth|restricted|sign`
+  - 审计命令增加重试封装（`_scas_retry` / `_gcad_retry`）
+  - 重试间执行 `flushcontext -s/-t` + `sleep 1`
+- **结果**：完整通过（命令审计 + 会话审计），仍为正向功能测试。
+
+### `scenario_29`（makecredential / activatecredential，EK+AK）
+
+- **现象**：
+  - `Esys_StartAuthSession` / `tpm2_createak` 报 **`0x7000B`**（ESAPI: bad value）
+  - `Unsupported hash algorithm (16384)`（`16384 == 0x4000`；与 **`128 << 7`** 同值，常与 **AES 128 位密钥参数**被误当成 **哈希算法 ID** 的 host 侧解析问题一起出现）
+- **含义**：
+  - 脚本的 **`tpm2_create` / createloaded** 路径若先失败，才会落到 **`tpm2_createak`**；尾部日志若全是 **`createak`**，请看 **`.ak.err.log` 开头**或脚本打印的 **head**，那里通常是真正的 **`tpm2_create`** 失败原因（如 **`0x902`**、背书口令、模板不兼容）。
+  - **`createak` + 16384** 多数是 **`tpm2-tools` / `libtss2-esys` / OpenSSL 组合版本不一致**或已知 ESYS 会话加密路径 bug，**不是** TwPM 宣告支持算法 `16384`。
+- **处理**：
+  - 同一发行版上 **`tpm2-tools` 与 `libtss2-*` 成套升级**（避免混用旧 ESYS 与新 tools）。
+  - 背书层次已设口令时设置 **`TPM_ENDORSEMENT_AUTH`**；Owner 回退路径需要 **`TPM_OWNER_AUTH`**；必要时 **`TPM2_SCENARIO_AK_PARENT_AUTH`**。
+  - 脚本已固定 **`tpm2_createak -g sha256`**；自定义 **`TPM2_SCENARIO_HASH_ALG`** 仅影响 **`tpm2_create`** 路径，且会过滤到 **sha256/sha384/sha512**。
+
+### `scenario_32`（certifycreation / certifyx509）
+
+- **现象**：`Unknown signing scheme, got: "cc.sig"`；或 **`certifycreation` 前几轮静默失败**后只剩上述报错。
+- **原因（certifycreation 参数）**：新版 **`tpm2_certifycreation(1)`** 中 **`-o` = 签名输出**，**`--attestation` = 证明数据**，**`-s` = 方案**（如 **`rsassa`**）。若误用旧写法 **`-o cc.attest -s cc.sig`**，会把 **`cc.sig`** 当成 scheme。
+- **原因（更常见根因）**：**`tpm2_create(1)`** 里 **`-d` = `--creation-hash`（摘要文件）**，**`--creation-data` = creation 数据**；**`-c` = `--key-context`（CreateLoaded）**。若把 **`creation.data` 绑到 `-d`、把摘要路径绑到 `-c`**，则 **`creation.hash` 内容不对或为 CreateLoaded 路径**，**`certifycreation` 会先失败**；脚本若再回退错误 **`legacy`** 调用就会出现 **`cc.sig`** 当 scheme 的二次报错。
+- **处理**：子密钥创建改为 **`--creation-data` + `-t` + `-d creation.hash`**；**`certifycreation`** 固定使用 **`--attestation` + `-o cc.sig`**（可选 **`-s rsassa`**），失败时保留 **`cc.err.log`**。
+- **certify X509**：多数发行版 **没有** **`tpm2_certifyx509`** TPM 封装命令；脚本默认尽量调用 **`tpm2_certifyX509certutil(1)`** 生成 **`scen32_partial_x509.der`**（供 **`TPM2_CertifyX509`** 的 partial certificate 输入，**不经 TPM**）。若 PATH 里仍有 **`tpm2_certifyX509`/`tpm2_certifyx509`**，再尝试 TPM 封装路径。
+- **开关**：**`TPM2_SCENARIO_SKIP_CERTIFYX509_BLOCK=1`** 跳过整段 X509；**`TPM2_SCENARIO_REQUIRE_CERTIFYX509_HELPER=1`** 在未找到 certutil 且无 TPM 封装时 **FAIL**；**`TPM2_SCENARIO_PARTIAL_X509_OUT`** / **`_DAYS`** / **`_SUBJECT`** / **`_ISSUER`** 可覆盖 partial cert 输出与字段。
+
+### `scenario_33`（NV policy + read/write lock）
+
+- **现象**：**`SKIP nvwritelock` / `SKIP nvreadlock`**（**`TPM_RC_ATTRIBUTES`**）。
+- **原因**：**`NV_WriteLock` / `NV_ReadLock`** 要求索引定义时带有 **`WRITESTCLEAR` 或 `WRITEDEFINE`**，以及 **`READ_STCLEAR` 或 `READDEFINE`**（TPM 2.0 Part 3）。仅有 **`policyread|policywrite|ownerread|ownerwrite`** 时锁命令必然被拒。
+- **处理**：脚本默认 **`tpm2_nvdefine -a`** 增加 **`write_stclear|read_stclear`**（规范友好名带下划线；**`writestclear`** 会被工具拒绝）；若固件拒绝该组合则回退并无锁 SKIP；可用 **`TPM2_SCENARIO_NV33_ATTRS`** 覆盖属性字符串；**`TPM2_SCENARIO_VERBOSE_NV33=1`** 在锁失败时重复打印 stderr。
+
+### `scenario_34`（duplicate / import 多轮 hash）
+
+- **现象**：每轮 **`WARN: round hash=... failed`**。
+- **原因**：与 **`scenario_28`** 相同，可迁移子密钥需要 **`dup.policy`（PolicyCommandCode TPM2_CC_Duplicate）** 且 **`tpm2_duplicate`** 必须带 **`-p session:...`**；旧 **`scenario_34`** 未建策略会话会直接失败。另：**`tpm2_import`** 的 **`-i`** 应为 **`tpm2_duplicate` 输出的加密私钥（`-r db.priv`）**，不是 **`db.pub`**。
+- **处理**：脚本已与 **`scenario_28`** 对齐并修正 **`tpm2_import`**；多轮 **`sha256`/`sha384`/`sha512`** 自动去重；失败轮会打印 **stderr 摘录**；**`TPM2_SCENARIO_VERBOSE_SC34=1`** 打印完整 **`.sc34.err.log`** 尾部。
+- **`summary: pass=1 fail=2` 含义**：默认跑 **多轮 nameAlg**（去重后常见 3 轮）。**`fail`** 只是 **失败轮次数**，不是脚本整体失败；只要 **`pass≥1`** 即 **`PASS scenario_34`**。许多固件/Profile 下 **`sha384`/`sha512` 作存储父密钥或子密钥 `nameAlg` 会报属性/算法不支持**，属预期差异。
+- **`Esys_Create(0x2D5)` / wrong structure size**：若 **`dup.policy` 用默认 SHA256 trial（32 字节）却 **`tpm2_create -g sha384`**（需要 48 字节 `authPolicy`），会触发该 RC。脚本已对 trial / duplicate 的 **`tpm2_startauthsession` 使用 `-g "${halg}"` / `--hash-algorithm=`** 与 **`nameAlg` 对齐**。
+- **trial 连 Retry 仍失败且无摘录**：旧实现把 **`tpm2_retry_transient` 包在 trial 外会丢掉 stderr**；现改为 trial / dup session **把每次 `tpm2_startauthsession` 的 stdout/stderr 记入 `.sc34.err.log`（`=== try:` 块）**。若汇总为 **`no variant succeeded`**，多为 **固件不接受该 digest 的 policy/trial 会话**（TwPM 等常 **仅实现 SHA256**），无法在栈上同时满足 **`nameAlg=sha384` 与 48B `authPolicy`**；请 **`TPM2_SCENARIO_DUP34_HALGS=sha256`**。
+- **只要测 sha256**：**`export TPM2_SCENARIO_DUP34_HALGS=sha256`** 再跑，则 **`fail=0`**（若该轮成功）。
 
 ## 其他脚本
 
-- **`tpm2_run_all_scenarios.sh`**：总入口，按固定顺序调用各 **`tpm2_scenario_*.sh`**（见 **§5b**）；可选 **`TPM2_RUN_ALL_ACCEPTANCE`** / **`TPM2_RUN_ALL_INCLUDE_SHUTDOWN`**。
-- **`tpm2_acceptance_pi.sh`**：综合冒烟（NV + 持久化 RSA 签名）；**默认**在同一 **`TPM2TOOLS_TCTI` / `TPM_OWNER_AUTH`** 下继续跑 **`03`/`08`/`19`/`21`/`22`**。**`20`（原始畸形包）** 因各主机 **RC** 可能不同，**默认不跑**；需要时设 **`TPM2_ACCEPTANCE_INCLUDE_RAW_SEND=1`**。**`24`/`25`/`26`** 设 **`TPM2_ACCEPTANCE_INCLUDE_EXTENDED_SCENARIOS=1`**。**`27`（命令审计 + AC 审计表 + 会话审计）** 设 **`TPM2_ACCEPTANCE_INCLUDE_AUDIT_AC=1`**（会短暂改 Owner 审计 CC 表，脚本退出前会清理自行添加项）。仅跑核心两项时设 **`TPM2_ACCEPTANCE_SKIP_SCENARIO_EXTRAS=1`**。
+| 脚本 | 作用 | 默认行为 | 常用开关 |
+|------|------|----------|----------|
+| `tpm2_run_all_scenarios.sh` | 总入口，按固定顺序运行各 `tpm2_scenario_*.sh`（见 §5b） | 不含 `scenario_17`；任一失败最终 `exit 1` | `TPM2_RUN_ALL_ACCEPTANCE=1`（末尾附加 acceptance）、`TPM2_RUN_ALL_INCLUDE_SHUTDOWN=1`（末尾追加 `17`） |
+| `tpm2_acceptance_pi.sh` | 综合冒烟（NV + 持久化 RSA 签名 + 核心场景组合） | 默认追加跑 `03`/`08`/`19`/`21`/`22`；默认不跑 `20`/`24`/`25`/`26`/`27` | `TPM2_ACCEPTANCE_INCLUDE_RAW_SEND=1`（含 `20`）、`TPM2_ACCEPTANCE_INCLUDE_EXTENDED_SCENARIOS=1`（含 `24`/`25`/`26`）、`TPM2_ACCEPTANCE_INCLUDE_AUDIT_AC=1`（含 `27`）、`TPM2_ACCEPTANCE_SKIP_SCENARIO_EXTRAS=1`（仅核心两项） |
+| `tpm2_stress_ac_positive.sh` | AC 正例压测（`AC_GetCapability`，可选 `AC_Send`）+ RC 分布统计 | 默认仅压 `AC_GetCapability`，`AC_Send` 默认关闭 | `TPM2_STRESS_AC_ITERS`、`TPM2_STRESS_AC_SLEEP_MS`、`TPM2_STRESS_AC_INCLUDE_SEND=1`、`TPM2_STRESS_AC_HANDLE`、`TPM2_STRESS_AC_SEND_*` |
+| `tpm2_stress_ac_extended.sh` | AC 扩展压测（多句柄 + 多 payload 组合） | 默认遍历内置组合；每组调用 `tpm2_stress_ac_positive.sh` | `TPM2_STRESS_AC_EXT_ITERS` |
+| `tpm2_stress_audit_digest.sh` | 审计链路压测（`setcommandauditstatus` / `getcommandauditdigest` / 可选 `getsessionauditdigest`） | 默认同时压 command+session audit | `TPM2_STRESS_AUDIT_ITERS`、`TPM2_STRESS_AUDIT_SLEEP_MS`、`TPM2_STRESS_AUDIT_INCLUDE_SESSION=0/1` |
+| `tpm2_stress_session_context_limits.sh` | session/context 边界压测（start/save/load/flush 循环） | 默认循环压 session context | `TPM2_STRESS_CTX_ITERS` |
+| `tpm2_stress_da_longrun.sh` | DA 参数长期行为压测（错误口令连续尝试） | 默认执行长跑错误鉴权并周期采样 DA 相关属性 | `TPM2_STRESS_DA_ITERS`、`TPM2_STRESS_DA_MAXTRIES`、`TPM2_STRESS_DA_RECOVERY`、`TPM2_STRESS_DA_LOCKOUT_RECOVERY` |
+| `tpm2_scenario_fieldupgrade_validate.sh` | `fieldupgrade` 前置校验模板（包签名+版本策略+TPM连通性） | 默认仅做 validate，不执行 apply | `TPM2_FIELDUPGRADE_*`；联调可设 **`TPM2_FIELDUPGRADE_DEMO_ASSETS=1`** 自动生成假包与路径 |
+| `tpm2_scenario_fieldupgrade_apply.sh` | `fieldupgrade` 真实升级驱动（受护栏保护，调用外部升级命令） | 默认拒绝 apply；需显式双确认与外部命令 | `TPM2_FIELDUPGRADE_APPLY=1`、`TPM2_FIELDUPGRADE_ACK`、`TPM2_FIELDUPGRADE_ALLOW_PROD=1`、`TPM2_FIELDUPGRADE_APPLY_CMD`；同上 **`TPM2_FIELDUPGRADE_DEMO_ASSETS=1`** 可省手写路径 |
+| `tpm2_scenario_powercut_consistency_driver.sh` | 断电一致性 driver 模板（需外部 power controller） | 默认执行 NV 标记写入 + 断电循环 + 重启后一致性检查 | `TPM2_POWERCUT_*` |
+
+说明：
+
+- `tpm2_acceptance_pi.sh` 继承当前环境里的 `TPM2TOOLS_TCTI`、`TPM_OWNER_AUTH`。
+- 启用 `TPM2_ACCEPTANCE_INCLUDE_AUDIT_AC=1` 时会临时修改 Owner 审计 CC 表，脚本退出前会清理自增项。
 
 ## 未单独拆脚本的可选项
 
-以下仍建议**主要在 TwPM** 或更长策略链里验证：
+以下项目当前仍建议在 TwPM 或专用长链脚本中进一步扩展验证：
 
-- `duplicate` / `rewrap` / `import` 全链路  
-- `makecredential` / `activatecredential` 全链路  
-- `tbl-quote`  
-- 各类 **`tbl-policy*` 组合**（`19`/`21` 仍不覆盖 **`policyor` / `policyauthorize` / NV 实授权** 等长链；见 **`20`** 的负例 **`tpm2_send`** 与 TwPM 字节对齐）  
-- **`startup-clear-cold` / `startup-clear-repeat` / `startup-state`**：主机脚本仍**不**默认模拟冷/重复 Startup（**`17`** 仅 **`shutdown-clear` + `startup-clear-after-shutdown`**，且需显式允许）  
-- **原始 `AC_GetCapability` / `AC_Send` 正例包**（非仅审计表登记）：需合法 **AC 句柄与参数**，仍以 **TwPM bypass** 或后续 **`tpm2_send`** 专用字节流扩展；**`27`** 已覆盖 **审计表 + `getcommandauditdigest` / `getsessionauditdigest`**  
-- AC 命令、`fieldupgrade`、审计摘要等  
+| 项目 | 当前状态 | 建议验证方式 |
+|------|----------|--------------|
+| `duplicate` / `rewrap` / `import` 全链路 | 已由 `scenario_28` 覆盖基础迁移链路 | 继续补齐跨层级/跨算法迁移与失败路径验证 |
+| `makecredential` / `activatecredential` 全链路 | 已由 `scenario_29` 覆盖基础链路 | 继续结合 EK/AK 证书链与多工具版本做端到端验证 |
+| `tbl-quote` | 已由 `scenario_30` 覆盖基础链路 | 继续扩展更多 PCR 选择和策略分支 |
+| `certifycreation` / `certifyx509` | 已由 `scenario_32` 覆盖基础链路 | 继续扩展证书模板与跨工具版本参数兼容矩阵 |
+| 原始 `AC_GetCapability` / `AC_Send` 正例包 | 已由 `tpm2_stress_ac_positive.sh` 覆盖基础正例压测 | 增加多 AC 句柄、不同 payload 与并发压测组合 |
+| 扩展审计摘要稳定性 | 已由 `tpm2_stress_audit_digest.sh` 覆盖 command/session audit 压测 | 增加更长时长、断续重连与失败注入场景 |
+| `tbl-policy*` 长链组合 | 已由 `31`/`33` 覆盖更多长链（`policyauthorize`、NV policy 路径） | 继续扩展 `policysigned` / NV 实授权失败分支与恢复路径 |
+| session/context 边界 | 已由 `tpm2_stress_session_context_limits.sh` 覆盖基础压测 | 增加更高并发与更长时长运行 |
+| DA 参数长期行为 | 已由 `tpm2_stress_da_longrun.sh` 覆盖基础长跑 | 增加 lockout 恢复时间窗与跨重启观测 |
+| `startup-clear-cold` / `startup-clear-repeat` / `startup-state` | 默认不在主机脚本模拟 | 通过受控重启与 `scenario_17`（显式允许）进行专项验证 |
+| 其他高级项（如 `fieldupgrade`） | 未单列 | 按平台能力拆分专项脚本并单独评审前置条件 |
 
-（需要更长策略链或平台能力。）
+说明：
+
+- 这些项通常需要更长策略链、更多前置资源或平台能力，不适合作为默认冒烟场景。
+- 当前 `tools/` 已覆盖高频基础路径；未覆盖项建议按“可复现、可清理、可回滚”原则逐项补齐。

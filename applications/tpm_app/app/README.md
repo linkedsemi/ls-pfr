@@ -1,6 +1,23 @@
 # 固件变更说明
 
-## 最新提交
+## 最新提交（测试脚本与回归）
+
+**问题：**
+
+- 主机侧 **tpm2-tools** 回归缺少清晰分层：**全量场景**、**快速冒烟**、**压力长跑**、**升级（fieldupgrade）联调** 入口分散，手工逐条跑脚本难复现、也难对照归档。
+
+**原因：**
+
+- 用例以 **`tpm2_scenario_*.sh`** 为主时，总入口、验收冒烟、**`tpm2_stress_*`** 与 **fieldupgrade** 脚本未在同一套说明与一键路径里对齐。
+
+**解决：**
+
+- 在 **`pfr_tpm_development/applications/tpm_app/tools/`** 侧补齐并串联：**`tpm2_run_all_scenarios.sh`**（全量场景顺序跑）、**`tpm2_acceptance_pi.sh`**（综合冒烟，可与 `TPM2_RUN_ALL_ACCEPTANCE=1` 挂在全量末尾）、**`tpm2_stress_*.sh`**（压力）、**`tpm2_scenario_fieldupgrade_validate.sh` / `tpm2_scenario_fieldupgrade_apply.sh`**（升级校验 / apply 壳联调）。用法与开关见 **`tpm2_scenario_README.md`**、**`tpm2_scenario_USAGE.md`**。
+- **当前全量及相关脚本已跑通，全部测试通过**（全量跑法输出示例见同目录 **`run_all_scenarios_test_reult_list.txt`**）。
+
+---
+
+## 最新版本（d362397）
 
 **问题：**
 

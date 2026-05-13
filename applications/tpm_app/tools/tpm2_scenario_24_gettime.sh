@@ -24,24 +24,27 @@ command -v tpm2_gettime >/dev/null 2>&1 || {
 }
 
 log "TCTI=${TPM2TOOLS_TCTI}"
+SIG_SCHEME="rsa2048:rsassa-${TPM2_SCENARIO_HASH_ALG}:null"
 
 _gettime_P=()
 [[ -n "${TPM_ENDORSEMENT_AUTH:-}" ]] && _gettime_P=(-P "${TPM_ENDORSEMENT_AUTH}")
 
 log "== createprimary endorsement + RSA signing child (gettime) =="
-if ! tpm2_createprimary -C e "${_ENDORSE[@]}" -c eprim.ctx -g sha256 -G rsa2048; then
+if ! tpm2_createprimary -C e "${_ENDORSE[@]}" -c eprim.ctx -g "${TPM2_SCENARIO_HASH_ALG}" -G rsa2048; then
 	log "SKIP: endorsement createprimary failed (hierarchy disabled or TPM_ENDORSEMENT_AUTH mismatch)"
 	trap - EXIT
 	rm -rf "${WORKDIR}"
 	exit 0
 fi
-tpm2_create -C eprim.ctx -G rsa2048:rsassa-sha256 -u gt.pub -r gt.priv \
-	-a 'sign|restricted|decrypt|fixedtpm|fixedparent|sensitivedataorigin|userwithauth'
-tpm2_load -C eprim.ctx -u gt.pub -r gt.priv -c gt.ctx
+tpm2_create -C eprim.ctx -g "${TPM2_SCENARIO_HASH_ALG}" -G "${SIG_SCHEME}" -u gt.pub -r gt.priv \
+	-a 'fixedtpm|fixedparent|sensitivedataorigin|userwithauth|restricted|sign' \
+	|| die "gettime key create failed"
+tpm2_load -C eprim.ctx -u gt.pub -r gt.priv -c gt.ctx || die "gettime key load failed"
 
 log "== tpm2_gettime =="
-tpm2_gettime -c gt.ctx -g sha256 -o time.sig --attestation time.attest "${_gettime_P[@]}" \
-	|| tpm2_gettime -c gt.ctx -o time.sig --attestation time.attest "${_gettime_P[@]}"
+tpm2_gettime -c gt.ctx -g "${TPM2_SCENARIO_HASH_ALG}" -o time.sig --attestation time.attest "${_gettime_P[@]}" \
+	|| tpm2_gettime -c gt.ctx -o time.sig --attestation time.attest "${_gettime_P[@]}" \
+	|| die "tpm2_gettime failed"
 
 [[ -s time.sig ]] || die "gettime: empty signature"
 [[ -s time.attest ]] || die "gettime: empty attestation"

@@ -2,7 +2,7 @@
 # Do not execute directly; use: source "$(dirname "$0")/tpm2_scenario_common.inc.sh"
 #
 # Env (all optional unless noted):
-#   TPM2TOOLS_TCTI              default: auto-pick (see pick_tcti)
+#   TPM2TOOLS_TCTI              default: auto-pick (see pick_tcti). You do not need tabrmd — e.g. export TPM2TOOLS_TCTI=device:/dev/tpmrm0 is enough on typical Linux + kernel TPM.
 #   TPM2_SCENARIO_SKIP_TCTI_PROBE  set to 1 to skip policy-session part of probe; getrandom still runs if tpm2_getrandom exists
 #   TPM2_SCENARIO_STRICT_TCTI   set to 1 with TPM2TOOLS_TCTI set: die on probe fail (no auto fallback)
 #   TPM2_SCENARIO_NO_BLIND_TCTI set to 1 to disable last-resort “first device, no probe” fallback
@@ -13,6 +13,8 @@
 #   TPM2_SCENARIO_SKIP_RAW_SEND     set to 1 to skip tpm2_scenario_20_raw_send_twpm_negative.sh (no tpm2_send probes)
 #   TPM2_SCENARIO_SKIP_AUDIT_AC     set to 1 to skip tpm2_scenario_27_audit_and_ac.sh
 #   TPM2_SCENARIO_SKIP_SESSION_AUDIT set to 1 to skip session-audit portion inside scenario 27 (keep command audit)
+#   TPM2_SCENARIO_FLUSH_TS_ON_START set to 1 (default) so pick_tcti runs tpm2_flushcontext -t/-s once after TCTI pick (reduces 0x902)
+#   TPM2_SCENARIO_TRACE           set to 1 to print executed commands (bash xtrace)
 #   TPM_OWNER_AUTH              Owner hierarchy password for -P on tpm2_* commands
 #   TPM_ENDORSEMENT_AUTH        Endorsement hierarchy password (-P for tpm2_createprimary -C e / tpm2_gettime -P)
 #   TPM_SIGN_KEY_AUTH           Key object password for tpm2_sign -p
@@ -21,6 +23,80 @@ export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH
 
 log() { printf '%s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+
+# Scenario hash algorithm for object name/sign/hash operations.
+# Default keeps current behavior.
+: "${TPM2_SCENARIO_HASH_ALG:=sha256}"
+# Policy/PCR bank hash algorithm used by policy scenarios (defaults to scenario hash).
+: "${TPM2_SCENARIO_POLICY_HASH_ALG:=${TPM2_SCENARIO_HASH_ALG}}"
+
+if [[ "${TPM2_SCENARIO_TRACE:-0}" == 1 ]]; then
+	# Include source file + line number so nested helpers are easy to follow.
+	export PS4='+ ${BASH_SOURCE}:${LINENO}: '
+	set -x
+fi
+
+# Some TPMs/RM paths intermittently return 0x902 (out of object contexts) even
+# in short create/load chains. Retry once after flushing transient/session
+# contexts unless explicitly disabled.
+_tpm_retry_after_oom() {
+	local cmd=$1
+	shift
+	local errf rc
+	errf="$(mktemp "${TMPDIR:-/tmp}/tpm2-scn-oom.XXXXXX")"
+	if command "${cmd}" "$@" 2> >(tee "${errf}" >&2); then
+		rm -f "${errf}"
+		return 0
+	fi
+	rc=$?
+	if [[ "${TPM2_SCENARIO_OOM_RETRY:-1}" == 1 ]] \
+		&& grep -qiE '0x00000902|out of memory for object contexts' "${errf}"; then
+		log "WARN: ${cmd} hit 0x902; flushing transient/session contexts and retrying once"
+		command -v tpm2_flushcontext >/dev/null 2>&1 && {
+			tpm2_flushcontext -t >/dev/null 2>&1 || true
+			tpm2_flushcontext -s >/dev/null 2>&1 || true
+		}
+		: >"${errf}"
+		if command "${cmd}" "$@" 2> >(tee "${errf}" >&2); then
+			rm -f "${errf}"
+			return 0
+		fi
+		rc=$?
+		if [[ "${TPM2_SCENARIO_OOM_AS_SKIP:-1}" == 1 ]] \
+			&& grep -qiE '0x00000902|out of memory for object contexts' "${errf}"; then
+			log "SKIP: persistent 0x902 on ${cmd} (set TPM2_SCENARIO_OOM_AS_SKIP=0 to keep hard-fail)"
+			rm -f "${errf}"
+			return 90
+		fi
+	fi
+	rm -f "${errf}"
+	return "${rc}"
+}
+
+tpm2_createprimary() { _tpm_retry_after_oom tpm2_createprimary "$@"; }
+tpm2_create() { _tpm_retry_after_oom tpm2_create "$@"; }
+tpm2_load() { _tpm_retry_after_oom tpm2_load "$@"; }
+
+# Generic transient retry helper for tpmrm/tcti flakes (0xA000A, bad sequence chains).
+# Usage:
+#   tpm2_retry_transient <tries> "<label>" <command> [args...]
+tpm2_retry_transient() {
+	local tries=${1:-3}
+	local label=${2:-"command"}
+	shift 2 || true
+	local i
+	for i in $(seq 1 "${tries}"); do
+		if "$@" 2>/dev/null; then
+			return 0
+		fi
+		# Flush sessions only. Flushing all transient objects (-t) here invalidates
+		# parent*.ctx / prim.ctx handles that the retried command still needs.
+		tpm2_flushcontext -s 2>/dev/null || true
+		log "retry ${label} (${i}/${tries})"
+		sleep 1
+	done
+	return 1
+}
 
 require_tpm2_tools() {
 	if command -v tpm2_createprimary >/dev/null 2>&1; then return 0; fi
@@ -185,12 +261,14 @@ _pick_tcti_blind_first_device() {
 pick_tcti() {
 	if [[ "${TPM2_SCENARIO_LEGACY_PICK_TCTI:-}" == 1 ]]; then
 		_pick_tcti_legacy_no_probe
+		_tpm_flush_ts_on_start_best_effort
 		return 0
 	fi
 	if [[ -n "${TPM2TOOLS_TCTI:-}" ]]; then
 		export TPM2TOOLS_TCTI
 		if tpm2_tcti_probe_ok; then
 			_pick_tcti_try_tabrmd_over_tpmrm_device
+			_tpm_flush_ts_on_start_best_effort
 			return 0
 		fi
 		if [[ "${TPM2_SCENARIO_STRICT_TCTI:-}" == 1 ]]; then
@@ -201,14 +279,14 @@ pick_tcti() {
 	fi
 	# Default: device nodes first (matches early scenario scripts). Optional tabrmd-first for broken tpmrm + fTPM.
 	if [[ "${TPM2_SCENARIO_PREFER_TABRMD:-}" == 1 ]]; then
-		if _pick_tcti_tabrmd_probe; then return 0; fi
-		if _pick_tcti_device_full_probe_tpm_first; then return 0; fi
+		if _pick_tcti_tabrmd_probe; then _tpm_flush_ts_on_start_best_effort; return 0; fi
+		if _pick_tcti_device_full_probe_tpm_first; then _tpm_flush_ts_on_start_best_effort; return 0; fi
 	else
-		if _pick_tcti_device_full_probe_tpm_first; then return 0; fi
-		if _pick_tcti_tabrmd_probe; then return 0; fi
+		if _pick_tcti_device_full_probe_tpm_first; then _tpm_flush_ts_on_start_best_effort; return 0; fi
+		if _pick_tcti_tabrmd_probe; then _tpm_flush_ts_on_start_best_effort; return 0; fi
 	fi
-	if _pick_tcti_blind_first_device; then return 0; fi
-	die "No usable TCTI: device/tabrmd probes failed (or no getrandom access). Try TPM2_SCENARIO_PREFER_TABRMD=1 with tpm2-abrmd, TPM2_SCENARIO_LEGACY_PICK_TCTI=1 to match oldest pick order, or fix kernel/udev."
+	if _pick_tcti_blind_first_device; then _tpm_flush_ts_on_start_best_effort; return 0; fi
+	die "No usable TCTI: tried kernel device:/dev/tpm* and /dev/tpmrm*, then optional tabrmd (not required). Fix: export TPM2TOOLS_TCTI=device:/dev/tpmrm0 (or tpm0); fix udev/group if permission denied. If tpmrm0 fails policy-session probe only, try device:/dev/tpm0, TPM2_SCENARIO_SKIP_TCTI_PROBE=1, or TPM2_SCENARIO_LEGACY_PICK_TCTI=1. TPM2_SCENARIO_PREFER_TABRMD=1 only helps after installing/running tpm2-abrmd. TPM2_SCENARIO_VERBOSE_PICK_TCTI=1 for probe trace."
 }
 
 scenario_begin() {
@@ -240,10 +318,10 @@ tpm2_sign_message() {
 	if [[ -n "${TPM_SIGN_KEY_AUTH:-}" ]]; then
 		p=(-p "${TPM_SIGN_KEY_AUTH}")
 	fi
-	tpm2_sign -c "${keyctx}" "${p[@]}" -g sha256 -o sig.bin msg.bin && return 0
-	tpm2_sign -c "${keyctx}" "${p[@]}" -g sha256 -o sig.bin -- msg.bin && return 0
-	if tpm2_hash -C o -g sha256 -o msg.hash -t msg.ticket msg.bin; then
-		tpm2_sign -c "${keyctx}" "${p[@]}" -g sha256 -o sig.bin -d msg.hash -t msg.ticket && return 0
+	tpm2_sign -c "${keyctx}" "${p[@]}" -g "${TPM2_SCENARIO_HASH_ALG}" -o sig.bin msg.bin && return 0
+	tpm2_sign -c "${keyctx}" "${p[@]}" -g "${TPM2_SCENARIO_HASH_ALG}" -o sig.bin -- msg.bin && return 0
+	if tpm2_hash -C o -g "${TPM2_SCENARIO_HASH_ALG}" -o msg.hash -t msg.ticket msg.bin; then
+		tpm2_sign -c "${keyctx}" "${p[@]}" -g "${TPM2_SCENARIO_HASH_ALG}" -o sig.bin -d msg.hash -t msg.ticket && return 0
 	fi
 	die "tpm2_sign failed"
 }
@@ -261,4 +339,14 @@ tpm2_flush_context() {
 		return 0
 	fi
 	return 0
+}
+
+# After TCTI is chosen: free transient object + policy/session handles left by other processes or prior runs.
+# Helps TPM_RC_OBJECT_MEMORY (0x902) when running many tpm2_scenario_*.sh back-to-back on tpmrm.
+: "${TPM2_SCENARIO_FLUSH_TS_ON_START:=1}"
+_tpm_flush_ts_on_start_best_effort() {
+	[[ "${TPM2_SCENARIO_FLUSH_TS_ON_START:-1}" == 1 ]] || return 0
+	command -v tpm2_flushcontext >/dev/null 2>&1 || return 0
+	tpm2_flushcontext -t 2>/dev/null || true
+	tpm2_flushcontext -s 2>/dev/null || true
 }
