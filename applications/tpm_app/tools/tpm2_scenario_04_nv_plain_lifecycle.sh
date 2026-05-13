@@ -21,13 +21,18 @@ log "== nvreadpublic (probe; undefined index may error) =="
 tpm2_nvreadpublic "${NV_IDX}" 2>/dev/null || log "(ok if undefined)"
 
 log "== nvdefine / nvwrite / nvread / nvundefine =="
-tpm2_nvdefine -C o "${_OWNER[@]}" -s "${NV_SIZE}" -a "ownerwrite|ownerread" "${NV_IDX}"
+# Same transient TCTI failures (0xA000A / cascading 0x70007) as other scenarios — retry flushes + delay.
+tpm2_retry_transient 5 "nvdefine" tpm2_nvdefine -C o "${_OWNER[@]}" -s "${NV_SIZE}" -a "ownerwrite|ownerread" "${NV_IDX}" ||
+	die "nvdefine failed after retries (check TCTI / TPM busy)"
 PAYLOAD="$(printf '%*s' "${NV_SIZE}" '' | tr ' ' 'B')"
 printf '%s' "${PAYLOAD}" >nv_payload.bin
-tpm2_nvwrite -C o "${_OWNER[@]}" "${NV_IDX}" -i nv_payload.bin
-tpm2_nvread -C o "${_OWNER[@]}" "${NV_IDX}" -s "${NV_SIZE}" -o nv_read.bin
+tpm2_retry_transient 5 "nvwrite" tpm2_nvwrite -C o "${_OWNER[@]}" "${NV_IDX}" -i nv_payload.bin ||
+	die "nvwrite failed after retries"
+tpm2_retry_transient 5 "nvread" tpm2_nvread -C o "${_OWNER[@]}" "${NV_IDX}" -s "${NV_SIZE}" -o nv_read.bin ||
+	die "nvread failed after retries"
 cmp -s nv_payload.bin nv_read.bin || die "NV mismatch"
-tpm2_nvundefine -C o "${_OWNER[@]}" "${NV_IDX}"
+tpm2_retry_transient 5 "nvundefine" tpm2_nvundefine -C o "${_OWNER[@]}" "${NV_IDX}" ||
+	die "nvundefine failed after retries"
 
 log "== PASS scenario_04 =="
 trap - EXIT

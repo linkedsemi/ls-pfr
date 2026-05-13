@@ -57,6 +57,18 @@ _gsad() {
 	fi
 }
 
+_scas_retry() {
+	local tries=${1:-3}
+	shift || true
+	tpm2_retry_transient "${tries}" "setcommandauditstatus" _scas "$@"
+}
+
+_gcad_retry() {
+	local tries=${1:-3}
+	shift || true
+	tpm2_retry_transient "${tries}" "getcommandauditdigest" _gcad "$@"
+}
+
 _added_getrandom=0
 _added_ac_get=0
 _added_ac_send=0
@@ -81,6 +93,7 @@ _cleanup_audit_lists() {
 trap '_cleanup_audit_lists; rm -rf "${WORKDIR:-}"' EXIT
 
 log "TCTI=${TPM2TOOLS_TCTI}"
+SIG_SCHEME="rsa2048:rsassa-${TPM2_SCENARIO_HASH_ALG}:null"
 
 if ! command -v tpm2_setcommandauditstatus >/dev/null 2>&1; then
 	if ! command -v tpm2 >/dev/null 2>&1 || ! tpm2 setcommandauditstatus --help >/dev/null 2>&1; then
@@ -109,44 +122,48 @@ else
 	log "(SKIP: properties-variable)"
 fi
 
-log "== setcommandauditstatus -g sha256 (Owner) =="
-_scas -C o "${_OWNER[@]}" -g sha256 || die "setcommandauditstatus -g sha256 failed"
+log "== setcommandauditstatus -g ${TPM2_SCENARIO_HASH_ALG} (Owner) =="
+_scas_retry 3 -C o "${_OWNER[@]}" -g "${TPM2_SCENARIO_HASH_ALG}" || die "setcommandauditstatus failed"
 
 log "== Owner signing key for getcommandauditdigest =="
-tpm2_createprimary -C o "${_OWNER[@]}" -c aprim.ctx -g sha256 -G rsa2048
-tpm2_create -C aprim.ctx -G rsa2048:rsassa-sha256 -u sign.pub -r sign.priv \
-	-a 'sign|restricted|decrypt|fixedtpm|fixedparent|sensitivedataorigin|userwithauth'
+tpm2_createprimary -C o "${_OWNER[@]}" -c aprim.ctx -g "${TPM2_SCENARIO_HASH_ALG}" -G rsa2048
+rm -f sign.pub sign.priv
+tpm2_create -C aprim.ctx -g "${TPM2_SCENARIO_HASH_ALG}" -G "${SIG_SCHEME}" -u sign.pub -r sign.priv \
+	-a 'fixedtpm|fixedparent|sensitivedataorigin|userwithauth|restricted|sign' \
+	|| die "tpm2_create signing child failed"
+[[ -s sign.pub && -s sign.priv ]] || die "tpm2_create did not produce sign.pub/sign.priv"
 tpm2_load -C aprim.ctx -u sign.pub -r sign.priv -c sign.ctx
+[[ -s sign.ctx ]] || die "tpm2_load did not produce sign.ctx"
 
 log "== tbl-getcommandauditdigest (baseline) =="
-_gcad -g sha256 -f plain -m ca0.msg -s ca0.sig -c sign.ctx || die "getcommandauditdigest baseline failed"
+_gcad_retry 3 -g "${TPM2_SCENARIO_HASH_ALG}" -f plain -m ca0.msg -s ca0.sig -c sign.ctx || die "getcommandauditdigest baseline failed"
 [[ -s ca0.msg ]] && [[ -s ca0.sig ]] || die "empty command audit attestation"
 
 log "== add TPM2_CC_GetRandom to audit set, exercise, clear =="
-_scas -C o "${_OWNER[@]}" TPM2_CC_GetRandom || die "add GetRandom to audit set"
+_scas_retry 3 -C o "${_OWNER[@]}" TPM2_CC_GetRandom || die "add GetRandom to audit set"
 _added_getrandom=1
 tpm2_getrandom 8 --hex >/dev/null
-_gcad -g sha256 -f plain -m ca1.msg -s ca1.sig -c sign.ctx || die "getcommandauditdigest after GetRandom failed"
-_scas -C o "${_OWNER[@]}" --clear-list TPM2_CC_GetRandom || true
+_gcad_retry 3 -g "${TPM2_SCENARIO_HASH_ALG}" -f plain -m ca1.msg -s ca1.sig -c sign.ctx || die "getcommandauditdigest after GetRandom failed"
+_scas_retry 3 -C o "${_OWNER[@]}" --clear-list TPM2_CC_GetRandom || true
 _added_getrandom=0
 
 log "== tbl-ac-* on audit list (setcommandauditstatus friendly CC) =="
-if _scas -C o "${_OWNER[@]}" TPM2_CC_AC_GetCapability; then
+if _scas_retry 3 -C o "${_OWNER[@]}" TPM2_CC_AC_GetCapability; then
 	_added_ac_get=1
 else
 	log "WARN: could not add TPM2_CC_AC_GetCapability to audit list (SKIP AC-get branch)"
 fi
-if _scas -C o "${_OWNER[@]}" TPM2_CC_AC_Send; then
+if _scas_retry 3 -C o "${_OWNER[@]}" TPM2_CC_AC_Send; then
 	_added_ac_send=1
 else
 	log "WARN: could not add TPM2_CC_AC_Send to audit list"
 fi
-if _scas -C o "${_OWNER[@]}" TPM2_CC_Policy_AC_SendSelect; then
+if _scas_retry 3 -C o "${_OWNER[@]}" TPM2_CC_Policy_AC_SendSelect; then
 	_added_ac_pol=1
 else
 	log "WARN: could not add TPM2_CC_Policy_AC_SendSelect to audit list"
 fi
-_gcad -g sha256 -f plain -m ca_ac.msg -s ca_ac.sig -c sign.ctx || log "WARN: getcommandauditdigest after AC CC registration failed"
+_gcad_retry 3 -g "${TPM2_SCENARIO_HASH_ALG}" -f plain -m ca_ac.msg -s ca_ac.sig -c sign.ctx || log "WARN: getcommandauditdigest after AC CC registration failed"
 
 # Optional: full TPM2_AC_GetCapability command buffer (TPM_ST_NO_SESSIONS, CC=0x194).
 _ac_hex8() {
@@ -204,20 +221,41 @@ if [[ "${TPM2_SCENARIO_SKIP_SESSION_AUDIT:-}" == 1 ]]; then
 else
 	_gsess_P=()
 	[[ -n "${TPM_ENDORSEMENT_AUTH:-}" ]] && _gsess_P=(-P "${TPM_ENDORSEMENT_AUTH}")
-	if tpm2_createprimary -C e "${_ENDORSE[@]}" -c eprim.ctx -g sha256 -G rsa2048 2>/dev/null; then
-		tpm2_create -C eprim.ctx -G rsa2048:rsassa-sha256 -u es.pub -r es.priv \
-			-a 'sign|restricted|decrypt|fixedtpm|fixedparent|sensitivedataorigin|userwithauth' 2>/dev/null \
+	if tpm2_createprimary -C e "${_ENDORSE[@]}" -c eprim.ctx -g "${TPM2_SCENARIO_HASH_ALG}" -G rsa2048 2>/dev/null; then
+		rm -f es.pub es.priv
+		tpm2_create -C eprim.ctx -g "${TPM2_SCENARIO_HASH_ALG}" -G "${SIG_SCHEME}" -u es.pub -r es.priv \
+			-a 'fixedtpm|fixedparent|sensitivedataorigin|userwithauth|restricted|sign' 2>/dev/null \
 			|| tpm2_create -C eprim.ctx -G rsa2048 -u es.pub -r es.priv
+		[[ -s es.pub && -s es.priv ]] || {
+			log "SKIP: endorsement child create produced no es.pub/es.priv"
+			tpm2_flushcontext eprim.ctx 2>/dev/null || true
+			log "SKIP session audit: endorsement signing child create failed"
+			goto_session_done=1
+		}
+		if [[ "${goto_session_done:-0}" -eq 1 ]]; then
+			:
+		else
 		tpm2_load -C eprim.ctx -u es.pub -r es.priv -c esign.ctx
+		[[ -s esign.ctx ]] || {
+			log "SKIP: endorsement child load produced no esign.ctx"
+			tpm2_flushcontext eprim.ctx 2>/dev/null || true
+			log "SKIP session audit: endorsement signing child load failed"
+			goto_session_done=1
+		}
+		fi
+		if [[ "${goto_session_done:-0}" -eq 1 ]]; then
+			unset goto_session_done
+		else
 		tpm2_startauthsession -S aud.ctx --audit-session
 		tpm2_getrandom 8 -S aud.ctx 2>/dev/null || tpm2_getrandom 1 -S aud.ctx
-		_gsad -g sha256 -f plain -m sa.msg -s sa.sig -c esign.ctx -S aud.ctx "${_gsess_P[@]}" \
+		_gsad -g "${TPM2_SCENARIO_HASH_ALG}" -f plain -m sa.msg -s sa.sig -c esign.ctx -S aud.ctx "${_gsess_P[@]}" \
 			|| _gsad -m sa.msg -s sa.sig -c esign.ctx -S aud.ctx "${_gsess_P[@]}" \
 			|| log "SKIP: getsessionauditdigest failed (endorsement / session)"
 		[[ -s sa.msg ]] 2>/dev/null && [[ -s sa.sig ]] 2>/dev/null && log "    session audit attestation OK" || true
 		tpm2_flushcontext aud.ctx 2>/dev/null || true
 		tpm2_flushcontext esign.ctx 2>/dev/null || true
 		tpm2_flushcontext eprim.ctx 2>/dev/null || true
+		fi
 	else
 		log "SKIP session audit: createprimary -C e failed (set TPM_ENDORSEMENT_AUTH or TPM2_SCENARIO_SKIP_SESSION_AUDIT=1)"
 	fi

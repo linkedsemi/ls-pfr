@@ -8,8 +8,9 @@ pick_tcti
 require_tpm2_tools
 scenario_owner_init
 
-tpm2_createprimary -C o "${_OWNER[@]}" -c pri.ctx -g sha256 -G rsa2048
-tpm2_create -C pri.ctx -G rsa2048:rsassa-sha256 \
+SIG_SCHEME="rsa2048:rsassa-${TPM2_SCENARIO_HASH_ALG}"
+tpm2_createprimary -C o "${_OWNER[@]}" -c pri.ctx -g "${TPM2_SCENARIO_HASH_ALG}" -G rsa2048
+tpm2_create -C pri.ctx -g "${TPM2_SCENARIO_HASH_ALG}" -G "${SIG_SCHEME}" \
 	-u k.pub -r k.priv \
 	-a 'sign|fixedtpm|fixedparent|sensitivedataorigin|userwithauth'
 tpm2_load -C pri.ctx -u k.pub -r k.priv -c key.ctx
@@ -27,7 +28,7 @@ else
 fi
 
 printf 'ctx-msg' >msg.bin
-tpm2_sign -c key.reload.ctx -g sha256 -o sig.bin msg.bin
+tpm2_sign -c key.reload.ctx -g "${TPM2_SCENARIO_HASH_ALG}" -o sig.bin msg.bin
 
 tpm2_flush_context key.reload.ctx
 

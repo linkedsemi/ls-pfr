@@ -9,11 +9,11 @@ require_tpm2_tools
 scenario_owner_init
 
 log "TCTI=${TPM2TOOLS_TCTI}"
-log "== pcrread sha256 banks 0-7 =="
-tpm2_pcrread sha256:0,1,2,3,4,5,6,7
+log "== pcrread ${TPM2_SCENARIO_POLICY_HASH_ALG} banks 0-7 =="
+tpm2_pcrread "${TPM2_SCENARIO_POLICY_HASH_ALG}:0,1,2,3,4,5,6,7"
 
-log "== pcrread sha256:0 (single) =="
-tpm2_pcrread sha256:0
+log "== pcrread ${TPM2_SCENARIO_POLICY_HASH_ALG}:0 (single) =="
+tpm2_pcrread "${TPM2_SCENARIO_POLICY_HASH_ALG}:0"
 
 log "== PASS scenario_03 =="
 trap - EXIT

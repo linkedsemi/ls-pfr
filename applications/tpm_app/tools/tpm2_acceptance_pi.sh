@@ -15,6 +15,10 @@
 #   TPM_SIGN_KEY_AUTH  optional signing key password (passed as -p to tpm2_sign)
 #   NV_IDX           default 0x0180FF01
 #   PERSIST          default 0x8100FF01
+#   TPM2_ACCEPTANCE_TOOLS_DIR  optional: directory containing tpm2_scenario_*.sh. If unset, the script searches
+#                              its own directory, parent dirs, then the cwd at invocation (and parents) for
+#                              tpm2_scenario_03_pcr_read.sh + tpm2_scenario_common.inc.sh (covers copy-to-mktemp + run from tools/).
+#                              Example override: export TPM2_ACCEPTANCE_TOOLS_DIR=/path/to/.../tpm_app/tools
 #   TPM2_ACCEPTANCE_SKIP_SCENARIO_EXTRAS  set to 1 to skip 03/08/19/21/22 (core NV+RSA only)
 #   TPM2_ACCEPTANCE_INCLUDE_RAW_SEND  set to 1 to also run tpm2_scenario_20_raw_send_twpm_negative.sh（畸形包 RC 因固件而异，默认不跑）
 #   TPM2_ACCEPTANCE_INCLUDE_EXTENDED_SCENARIOS  set to 1 to also run 24/25/26（背书 gettime、ECDH-ZGen、policyor+unseal；失败面大于基础场景）
@@ -24,6 +28,11 @@
 # Requirements: tpm2-tools installed; user can open the TPM device node.
 
 set -euo pipefail
+
+# Resolve repo `tools/` for host scenario extras *before* cd to isolated WORKDIR:
+# many runners copy only this script to mktemp; scenarios stay in the tree where the user invoked bash from.
+_ACCEPT_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
+_ACCEPT_START_PWD="$(pwd -P 2>/dev/null || pwd)"
 
 # Non-login / GUI-launched shells sometimes ship a minimal PATH without /usr/bin.
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH}"
@@ -223,11 +232,42 @@ PERSIST_ACTIVE=0
 log "Persistent sign + evict OK."
 
 if [[ "${TPM2_ACCEPTANCE_SKIP_SCENARIO_EXTRAS:-}" != 1 ]]; then
-	TOOLS_HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-	log "== Host scenario extras: PCR + policy + PolicyPCR/Locality + policyrestart/changeauth + NV locks =="
+	if [[ -n "${TPM2_ACCEPTANCE_TOOLS_DIR:-}" ]]; then
+		TOOLS_HERE="$(cd "${TPM2_ACCEPTANCE_TOOLS_DIR}" && pwd)" || die "TPM2_ACCEPTANCE_TOOLS_DIR is not a directory: ${TPM2_ACCEPTANCE_TOOLS_DIR}"
+	else
+		_tools_has_scenarios() { [[ -f "$1/tpm2_scenario_03_pcr_read.sh" && -f "$1/tpm2_scenario_common.inc.sh" ]]; }
+		TOOLS_HERE=""
+		if _tools_has_scenarios "${_ACCEPT_SCRIPT_DIR}"; then
+			TOOLS_HERE="${_ACCEPT_SCRIPT_DIR}"
+		else
+			_scan_d="${_ACCEPT_SCRIPT_DIR}"
+			for _scan_i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+				_scan_d="$(dirname "${_scan_d}")"
+				[[ "${_scan_d}" == "/" ]] && break
+				if _tools_has_scenarios "${_scan_d}"; then
+					TOOLS_HERE="${_scan_d}"
+					break
+				fi
+			done
+		fi
+		if [[ -z "${TOOLS_HERE}" ]]; then
+			_scan_d="${_ACCEPT_START_PWD}"
+			for _scan_i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do
+				if _tools_has_scenarios "${_scan_d}"; then
+					TOOLS_HERE="${_scan_d}"
+					break
+				fi
+				[[ "${_scan_d}" == "/" ]] && break
+				_scan_d="$(dirname "${_scan_d}")"
+			done
+		fi
+	fi
+	_probe="${TOOLS_HERE}/tpm2_scenario_03_pcr_read.sh"
+	[[ -n "${TOOLS_HERE}" && -f "${_probe}" ]] || die "Missing ${_probe:-tpm2_scenario_03 under TOOLS_HERE}. Host extras need the full tools/ tree: run from repo tools/, or export TPM2_ACCEPTANCE_TOOLS_DIR=.../tpm_app/tools, or invoke from that tree (script in mktemp but cwd under tools is auto-detected). Or TPM2_ACCEPTANCE_SKIP_SCENARIO_EXTRAS=1."
+	log "== Host scenario extras: PCR + policy + PolicyPCR/Locality + policyrestart/changeauth + NV locks (TOOLS_HERE=${TOOLS_HERE}) =="
 	for s in tpm2_scenario_03_pcr_read.sh tpm2_scenario_08_policy_session_basic.sh tpm2_scenario_19_pcr_policy_locality.sh \
 		tpm2_scenario_21_policy_restart_object_changeauth.sh tpm2_scenario_22_nv_readwritelock.sh; do
-		[[ -f "${TOOLS_HERE}/${s}" ]] || die "Missing ${TOOLS_HERE}/${s} (copy tools/ from tree)"
+		[[ -f "${TOOLS_HERE}/${s}" ]] || die "Missing ${TOOLS_HERE}/${s} (set TPM2_ACCEPTANCE_TOOLS_DIR or copy entire tools/)"
 		log "==== ${s} ===="
 		bash "${TOOLS_HERE}/${s}" || die "${s} failed"
 	done

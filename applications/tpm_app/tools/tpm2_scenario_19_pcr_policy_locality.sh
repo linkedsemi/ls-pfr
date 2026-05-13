@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Business: Trial policy session + PolicyPCR / PolicyLocality（digest 与 tpm2-tools 5.x 对齐）
-#   - PolicyPCR：绑定 sha256:0（默认由 TPM 读当前 PCR；也可用 -f pcr.bin）
+#   - PolicyPCR：绑定 ${TPM2_SCENARIO_POLICY_HASH_ALG}:0（默认由 TPM 读当前 PCR；也可用 -f pcr.bin）
 #   - PolicyLocality：仅测 locality **zero**（与用户态 /dev/tpm* 常见命令来源一致）；
 #     locality 1–4 的「满足策略」依赖平台/固件注入，本脚本不强行验收。
 set -euo pipefail
@@ -32,11 +32,11 @@ _start_trial_session() {
 	tpm2_startauthsession -S "${out}"
 }
 
-log "== PolicyPCR (trial session, sha256:0, digest to file) =="
+log "== PolicyPCR (trial session, ${TPM2_SCENARIO_POLICY_HASH_ALG}:0, digest to file) =="
 command -v tpm2_policypcr >/dev/null 2>&1 || die "tpm2_policypcr not found (install tpm2-tools)"
 _start_trial_session trial_pcr.ctx
 # -l: bank + indices; omit -f so TPM supplies current PCR values for the selection
-tpm2_policypcr -S trial_pcr.ctx -l "sha256:0" -L policy_pcr.digest
+tpm2_policypcr -S trial_pcr.ctx -l "${TPM2_SCENARIO_POLICY_HASH_ALG}:0" -L policy_pcr.digest
 _getpolicydigest -S trial_pcr.ctx -o policy_pcr.session.digest
 # digest written with -L should match session policy buffer
 cmp -s policy_pcr.digest policy_pcr.session.digest || die "PolicyPCR: policy file vs session digest mismatch"
