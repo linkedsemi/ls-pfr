@@ -109,3 +109,8 @@
 - **`twpm_init()`** 之后起 **`tpm_bringup`** 线程（32 KiB 栈），顺序跑 **`TPM2_Startup(CLEAR)`**、**`twpm_prest_selftest()`（full）**；**`main`** 只等信号量。
 - **`init.c`**：预自检；**`run_command.c`**：修正 **setjmp / `jb_valid`**。
 - **`main`**：挂 SPI 回调、创建 **`tpm_worker`** 后打 **ready** 日志，便于主机对齐 bind。
+
+## Set type conflict
+**原因：**
+SET 在modules/hal/linkedsemi/hal_driver/api/HAL_def.h和modules/ms-tpm-20-ref/TPMCmd/tpm/include/Implementation.h冲突
+**解决：**
