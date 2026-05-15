@@ -26,6 +26,13 @@ target_sources(app PRIVATE
 )
 target_include_directories(app PRIVATE include)
 target_link_libraries(app PRIVATE ms-tpm-20-ref)
+#Compile the wolf file in this folder first!!!!solve SET conflict
+if(TARGET ms-tpm-20-ref)
+  target_include_directories(ms-tpm-20-ref BEFORE PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../wolf
+  )
+endif()
+
 target_compile_definitions(app PRIVATE WOLFSSL_USER_SETTINGS)
 
 if(TPM_APP_BUILD_TEST)
