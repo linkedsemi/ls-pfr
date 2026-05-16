@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Business: NV 普通索引定义/写/读/删（TwPM 推荐：nv-read-public-owner, tbl-nv-definespace/write/read/undefinespace）
-# Env: NV_IDX default 0x0180FF02（避免与 tpm2_acceptance_pi.sh 默认冲突）
+# Env: NV_IDX default 0x0180FF02（避免与 tpm2_acceptance_pi.sh 默认冲突）。
+#      若索引已存在（上次中断或其它脚本占用），脚本会先尝试 owner nvundefine 再定义；仍失败则报错并提示换 NV_IDX 或手工清理。
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${HERE}/tpm2_scenario_common.inc.sh"
@@ -14,7 +15,11 @@ NV_SIZE=64
 
 log "TCTI=${TPM2TOOLS_TCTI} NV_IDX=${NV_IDX}"
 if tpm2_nvreadpublic "${NV_IDX}" >/dev/null 2>&1; then
-	die "NV ${NV_IDX} already defined; NV_IDX=..."
+	log "NOTE: NV ${NV_IDX} already defined; attempting owner nvundefine (rerun / leftover index)"
+	tpm2_nvundefine -C o "${_OWNER[@]}" "${NV_IDX}" 2>/dev/null || true
+fi
+if tpm2_nvreadpublic "${NV_IDX}" >/dev/null 2>&1; then
+	die "NV ${NV_IDX} still defined after nvundefine (check TPM_OWNER_AUTH, policy-only NV, or platform-reserved index). Use another index, e.g. NV_IDX=0x0180FF0A, or tpm2_nvundefine -C o -P \"...\" ${NV_IDX}"
 fi
 
 log "== nvreadpublic (probe; undefined index may error) =="

@@ -10,6 +10,7 @@
 #   TPM2_RUN_ALL_ACCEPTANCE=1       全部场景跑完后额外执行 tpm2_acceptance_pi.sh（请先 export 其 TPM2_ACCEPTANCE_*）
 #   TPM2_RUN_ALL_INCLUDE_SHUTDOWN=1  在列表末尾追加 tpm2_scenario_17（会改 shutdown/startup；勿在生产 TPM 默认开）
 #   TPM2_RUN_ALL_FLUSH_BETWEEN=1     每个场景前后执行 tpm2_flushcontext -t/-s（缓解 0x902 对象上下文不足）
+#   TPM2_RUN_ALL_COOL_DOWN_AFTER_FAIL_SECS  任一场景非 SKIP 失败后、下一场景开始前 sleep 秒数（默认 0；tpmrm 在 scenario_28 等后出现整轮 No usable TCTI 时可设 2–5）
 #   TPM2_RUN_ALL_HASH_ALGS           需要遍历的 hash 算法列表（空格分隔），默认 "sha256 sha384 sha512"
 #   TPM2_RUN_ALL_POLICY_PCR_FALLBACK 当本机已能 tpm2_getrandom 但 tpm2_pcrread ${HASH}:0 仍失败时（常见：未分配 SHA512 PCR bank），
 #                                    本脚本对该轮 export TPM2_SCENARIO_POLICY_HASH_ALG（默认 sha256）；
@@ -129,6 +130,10 @@ _run() {
 		else
 			log "FAIL ${script} (exit ${rc})"
 			failures=$((failures + 1))
+			if [[ "${TPM2_RUN_ALL_COOL_DOWN_AFTER_FAIL_SECS:-0}" =~ ^[1-9][0-9]*$ ]]; then
+				log "NOTE: TPM2_RUN_ALL_COOL_DOWN_AFTER_FAIL_SECS=${TPM2_RUN_ALL_COOL_DOWN_AFTER_FAIL_SECS} — sleeping before next scenario"
+				sleep "${TPM2_RUN_ALL_COOL_DOWN_AFTER_FAIL_SECS}"
+			fi
 		fi
 		_flush_between
 	fi

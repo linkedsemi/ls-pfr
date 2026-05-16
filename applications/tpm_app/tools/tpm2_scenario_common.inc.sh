@@ -14,7 +14,17 @@
 #   TPM2_SCENARIO_SKIP_AUDIT_AC     set to 1 to skip tpm2_scenario_27_audit_and_ac.sh
 #   TPM2_SCENARIO_SKIP_SESSION_AUDIT set to 1 to skip session-audit portion inside scenario 27 (keep command audit)
 #   TPM2_SCENARIO_FLUSH_TS_ON_START set to 1 (default) so pick_tcti runs tpm2_flushcontext -t/-s once after TCTI pick (reduces 0x902)
+#   TPM2_SCENARIO_TCTI_USER_PROBE_RETRIES  when TPM2TOOLS_TCTI is preset: tpm2_tcti_probe_ok attempts (default 4; helps tpmrm recover after 0xA000A / scenario_28)
+#   TPM2_SCENARIO_TCTI_USER_PROBE_SLEEP_SECS  sleep between those attempts (default 1)
+#   TPM2_SCENARIO_TCTI_AUTO_PICK_ROUNDS  full auto-pick passes before die (default 2; second pass after TPM2_SCENARIO_TCTI_AUTO_PICK_SLEEP_SECS)
+#   TPM2_SCENARIO_TCTI_AUTO_PICK_SLEEP_SECS  sleep between auto-pick rounds (default 2)
 #   TPM2_SCENARIO_TRACE           set to 1 to print executed commands (bash xtrace)
+#   TPM2_SCENARIO_29_ENDORSE_POLICY_HALG  scenario_29 only: tpm2_startauthsession -g for endorsement PolicySecret (default sha256; avoids 0xA9D when TPM2_SCENARIO_HASH_ALG=sha512)
+#   TPM2_SCENARIO_29_AK_NAME_ALG  scenario_29 only: tpm2_create -g for AK nameAlg (default sha256 when scenario hash is sha384/sha512; avoids makecredential/activatecredential 0x2C4 on Pi)
+#   TPM2_SCENARIO_29_EK_NAME_ALG  scenario_29 only: tpm2_createprimary -g for EK nameAlg (default sha256 when scenario hash is sha384/sha512; pairs with AK for credential blob)
+#   TPM2_SCENARIO_28_CLEAN_TRANSIENTS  set to 1: tpm2_scenario_28 runs contextsave/flush/load on old parent even for sha256 (tight-slot TPMs / Pi)
+#   TPM2_SCENARIO_28_RECOVER_SLEEP_SECS  seconds to sleep before recovery flush after child create fails (default 2; reduces tpmrm wedge after 0xA000A)
+#   TPM2_SCENARIO_28_CHILD_NAME_ALG  optional tpm2_create -g for migratable child (default: sha256 when scenario hash is sha384/sha512)
 #   TPM_OWNER_AUTH              Owner hierarchy password for -P on tpm2_* commands
 #   TPM_ENDORSEMENT_AUTH        Endorsement hierarchy password (-P for tpm2_createprimary -C e / tpm2_gettime -P)
 #   TPM_SIGN_KEY_AUTH           Key object password for tpm2_sign -p
@@ -258,26 +268,8 @@ _pick_tcti_blind_first_device() {
 	return 1
 }
 
-pick_tcti() {
-	if [[ "${TPM2_SCENARIO_LEGACY_PICK_TCTI:-}" == 1 ]]; then
-		_pick_tcti_legacy_no_probe
-		_tpm_flush_ts_on_start_best_effort
-		return 0
-	fi
-	if [[ -n "${TPM2TOOLS_TCTI:-}" ]]; then
-		export TPM2TOOLS_TCTI
-		if tpm2_tcti_probe_ok; then
-			_pick_tcti_try_tabrmd_over_tpmrm_device
-			_tpm_flush_ts_on_start_best_effort
-			return 0
-		fi
-		if [[ "${TPM2_SCENARIO_STRICT_TCTI:-}" == 1 ]]; then
-			die "TPM2TOOLS_TCTI=${TPM2TOOLS_TCTI} failed probe (getrandom + policy session). Try device:/dev/tpm0, another tpmrmN, or unset TPM2TOOLS_TCTI."
-		fi
-		_pick_tcti_log "WARN: TPM2TOOLS_TCTI=${TPM2TOOLS_TCTI} failed probe; auto-picking another device (unset TPM2TOOLS_TCTI or set TPM2_SCENARIO_STRICT_TCTI=1 to forbid fallback)"
-		unset TPM2TOOLS_TCTI
-	fi
-	# Default: device nodes first (matches early scenario scripts). Optional tabrmd-first for broken tpmrm + fTPM.
+# One pass: tabrmd/device probe order + blind fallback; returns 0 if TPM2TOOLS_TCTI is set and flushed.
+_pick_tcti_discover_and_flush() {
 	if [[ "${TPM2_SCENARIO_PREFER_TABRMD:-}" == 1 ]]; then
 		if _pick_tcti_tabrmd_probe; then _tpm_flush_ts_on_start_best_effort; return 0; fi
 		if _pick_tcti_device_full_probe_tpm_first; then _tpm_flush_ts_on_start_best_effort; return 0; fi
@@ -286,7 +278,50 @@ pick_tcti() {
 		if _pick_tcti_tabrmd_probe; then _tpm_flush_ts_on_start_best_effort; return 0; fi
 	fi
 	if _pick_tcti_blind_first_device; then _tpm_flush_ts_on_start_best_effort; return 0; fi
-	die "No usable TCTI: tried kernel device:/dev/tpm* and /dev/tpmrm*, then optional tabrmd (not required). Fix: export TPM2TOOLS_TCTI=device:/dev/tpmrm0 (or tpm0); fix udev/group if permission denied. If tpmrm0 fails policy-session probe only, try device:/dev/tpm0, TPM2_SCENARIO_SKIP_TCTI_PROBE=1, or TPM2_SCENARIO_LEGACY_PICK_TCTI=1. TPM2_SCENARIO_PREFER_TABRMD=1 only helps after installing/running tpm2-abrmd. TPM2_SCENARIO_VERBOSE_PICK_TCTI=1 for probe trace."
+	return 1
+}
+
+pick_tcti() {
+	if [[ "${TPM2_SCENARIO_LEGACY_PICK_TCTI:-}" == 1 ]]; then
+		_pick_tcti_legacy_no_probe
+		_tpm_flush_ts_on_start_best_effort
+		return 0
+	fi
+	if [[ -n "${TPM2TOOLS_TCTI:-}" ]]; then
+		export TPM2TOOLS_TCTI
+		local _ur="${TPM2_SCENARIO_TCTI_USER_PROBE_RETRIES:-4}"
+		local _us="${TPM2_SCENARIO_TCTI_USER_PROBE_SLEEP_SECS:-1}"
+		local _ui
+		for ((_ui = 1; _ui <= _ur; _ui++)); do
+			if tpm2_tcti_probe_ok; then
+				_pick_tcti_try_tabrmd_over_tpmrm_device
+				_tpm_flush_ts_on_start_best_effort
+				return 0
+			fi
+			if ((_ui < _ur)); then
+				sleep "${_us}"
+			fi
+		done
+		if [[ "${TPM2_SCENARIO_STRICT_TCTI:-}" == 1 ]]; then
+			die "TPM2TOOLS_TCTI=${TPM2TOOLS_TCTI} failed probe (getrandom + policy session). Try device:/dev/tpm0, another tpmrmN, or unset TPM2TOOLS_TCTI."
+		fi
+		_pick_tcti_log "WARN: TPM2TOOLS_TCTI=${TPM2TOOLS_TCTI} failed probe after ${_ur} attempt(s); auto-picking another device (unset TPM2TOOLS_TCTI or set TPM2_SCENARIO_STRICT_TCTI=1 to forbid fallback)"
+		unset TPM2TOOLS_TCTI
+	fi
+	# Default: device nodes first (matches early scenario scripts). Optional tabrmd-first for broken tpmrm + fTPM.
+	# Repeat: heavy scenarios (e.g. 27/28) can wedge tpmrm briefly; a second pass after sleep often recovers (Pi5 + run_all).
+	local _ar="${TPM2_SCENARIO_TCTI_AUTO_PICK_ROUNDS:-2}"
+	local _as="${TPM2_SCENARIO_TCTI_AUTO_PICK_SLEEP_SECS:-2}"
+	local _ai
+	for ((_ai = 1; _ai <= _ar; _ai++)); do
+		if _pick_tcti_discover_and_flush; then
+			return 0
+		fi
+		if ((_ai < _ar)); then
+			sleep "${_as}"
+		fi
+	done
+	die "No usable TCTI: tried kernel device:/dev/tpm* and /dev/tpmrm*, then optional tabrmd (not required). Fix: export TPM2TOOLS_TCTI=device:/dev/tpmrm0 (or tpm0); fix udev/group if permission denied. If tpmrm0 fails policy-session probe only, try device:/dev/tpm0, TPM2_SCENARIO_SKIP_TCTI_PROBE=1, or TPM2_SCENARIO_LEGACY_PICK_TCTI=1. TPM2_SCENARIO_PREFER_TABRMD=1 only helps after installing/running tpm2-abrmd. TPM2_SCENARIO_VERBOSE_PICK_TCTI=1 for probe trace. After scenario_28 0xA000A cascades, try TPM2_SCENARIO_TCTI_AUTO_PICK_ROUNDS=4, TPM2_RUN_ALL_COOL_DOWN_AFTER_FAIL_SECS=3, or reboot."
 }
 
 scenario_begin() {
@@ -295,13 +330,32 @@ scenario_begin() {
 	trap 'rm -rf "${WORKDIR:-}"' EXIT
 }
 
-tpm2_evict_make_persistent() {
+tpm2_evict_try_persistent() {
 	local transient_ctx=$1 persistent=$2
 	tpm2_evictcontrol -C o -c "${transient_ctx}" "${persistent}" "${_OWNER[@]}" 2>/dev/null \
 		|| tpm2_evictcontrol -C o "${_OWNER[@]}" -c "${transient_ctx}" -p "${persistent}" 2>/dev/null \
 		|| tpm2_evictcontrol -C o "${_OWNER[@]}" -c "${transient_ctx}" --persistent "${persistent}" 2>/dev/null \
 		|| tpm2_evictcontrol -A o "${_OWNER[@]}" -c "${transient_ctx}" -S "${persistent}" 2>/dev/null \
-		|| die "tpm2_evictcontrol: cannot persist object"
+		|| { command -v tpm2 >/dev/null 2>&1 && tpm2 evictcontrol -C o -c "${transient_ctx}" "${persistent}" "${_OWNER[@]}" 2>/dev/null; }
+}
+
+# Persist transient @transient_ctx to @persistent and write serialized persistent context to @out_ctx
+# (required for tpm2_create -C parent on tpm2-tools; raw handle 0x8101xxxx is unreliable as -C).
+tpm2_evict_try_persistent_out() {
+	local transient_ctx=$1 persistent=$2 out_ctx=$3
+	tpm2_evictcontrol -C o -c "${transient_ctx}" -o "${out_ctx}" "${persistent}" "${_OWNER[@]}" 2>/dev/null \
+		|| tpm2_evictcontrol -C o -c "${transient_ctx}" "${persistent}" "${_OWNER[@]}" -o "${out_ctx}" 2>/dev/null \
+		|| tpm2_evictcontrol -C o -c "${transient_ctx}" "${persistent}" -o "${out_ctx}" "${_OWNER[@]}" 2>/dev/null \
+		|| tpm2_evictcontrol -C o "${_OWNER[@]}" -c "${transient_ctx}" -p "${persistent}" -o "${out_ctx}" 2>/dev/null \
+		|| tpm2_evictcontrol -C o "${_OWNER[@]}" -c "${transient_ctx}" --persistent "${persistent}" -o "${out_ctx}" 2>/dev/null \
+		|| tpm2_evictcontrol -A o "${_OWNER[@]}" -c "${transient_ctx}" -S "${persistent}" -o "${out_ctx}" 2>/dev/null \
+		|| { command -v tpm2 >/dev/null 2>&1 && tpm2 evictcontrol -C o -c "${transient_ctx}" "${persistent}" "${_OWNER[@]}" -o "${out_ctx}" 2>/dev/null; } \
+		|| { command -v tpm2 >/dev/null 2>&1 && tpm2 evictcontrol -C o -c "${transient_ctx}" -o "${out_ctx}" "${persistent}" "${_OWNER[@]}" 2>/dev/null; }
+}
+
+tpm2_evict_make_persistent() {
+	local transient_ctx=$1 persistent=$2
+	tpm2_evict_try_persistent "${transient_ctx}" "${persistent}" || die "tpm2_evictcontrol: cannot persist object"
 }
 
 tpm2_evict_remove_persistent() {
@@ -309,7 +363,33 @@ tpm2_evict_remove_persistent() {
 	tpm2_evictcontrol -C o -c "${persistent}" "${_OWNER[@]}" 2>/dev/null \
 		|| tpm2_evictcontrol -C o "${_OWNER[@]}" -c "${persistent}" 2>/dev/null \
 		|| tpm2_evictcontrol -A o "${_OWNER[@]}" -S "${persistent}" 2>/dev/null \
+		|| { command -v tpm2 >/dev/null 2>&1 && tpm2 evictcontrol -C o -c "${persistent}" "${_OWNER[@]}" 2>/dev/null; } \
 		|| true
+}
+
+# Raspberry Pi / minimal tpm2-tools: wrappers tpm2_contextsave may be missing; unified "tpm2" still exposes subcommands.
+tpm2_tool_contextsave() {
+	if command -v tpm2_contextsave >/dev/null 2>&1; then
+		tpm2_contextsave "$@"
+		return $?
+	fi
+	if command -v tpm2 >/dev/null 2>&1; then
+		tpm2 contextsave "$@" 2>/dev/null && return 0
+		tpm2 tpm2_contextsave "$@" 2>/dev/null && return 0
+	fi
+	return 127
+}
+
+tpm2_tool_contextload() {
+	if command -v tpm2_contextload >/dev/null 2>&1; then
+		tpm2_contextload "$@"
+		return $?
+	fi
+	if command -v tpm2 >/dev/null 2>&1; then
+		tpm2 contextload "$@" 2>/dev/null && return 0
+		tpm2 tpm2_contextload "$@" 2>/dev/null && return 0
+	fi
+	return 127
 }
 
 tpm2_sign_message() {

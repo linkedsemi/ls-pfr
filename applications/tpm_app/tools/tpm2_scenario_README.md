@@ -233,8 +233,8 @@ export TPM2_RUN_ALL_INCLUDE_SHUTDOWN=1
 | `tpm2_scenario_25_ecdh_zgen.sh` | **`tbl-ecdh-zgen`**：ECC ECDH primary 上 **`tpm2_ecdhkeygen`** + **`tpm2_ecdhzgen`**；无 ECC / 无命令 / 失败则 **SKIP** |
 | `tpm2_scenario_26_policy_or_unseal.sh` | **`tbl-policyor`**：`policypcr` digest 与 **`policypassword`** digest **OR**，**`keyedhash`** 密封对象 + **password 分支** **`unseal`** |
 | `tpm2_scenario_27_audit_and_ac.sh` | **`tbl-setcommandcodeauditstatus`** / **`tbl-getcommandauditdigest`** / **`tbl-getsessionauditdigest`**（背书 **`-C e`** 签名密钥 + **`--audit-session`**）；**`tbl-ac-*`**：将 **`TPM2_CC_AC_GetCapability` / `AC_Send` / `Policy_AC_SendSelect`** 加入 Owner 审计表再 **`getcommandauditdigest`**，**EXIT 时 clear-list**；**不**执行 **`tpm2_clear`** |
-| `tpm2_scenario_28_duplicate_rewrap_import.sh` | 对象迁移链路：**`duplicate`** + **`import`**（同 TPM 内 old/new parent 迁移）；关键步骤内置 transient retry（`flushcontext -s/-t` + `sleep 1`） |
-| `tpm2_scenario_29_makecredential_activatecredential.sh` | 凭据激活链路：**`makecredential`** + **`activatecredential`**（EK/AK）；关键步骤内置 transient retry（`flushcontext -s/-t` + `sleep 1`） |
+| `tpm2_scenario_28_duplicate_rewrap_import.sh` | 对象迁移链路：**`duplicate`** + **`import`**（同 TPM 内 old/new parent 迁移）；transient retry 同前。**`sha384`/`sha512`**（或 **`TPM2_SCENARIO_28_CLEAN_TRANSIENTS=1`**）：先 **`tpm2_tool_contextsave`** → flush → load；否则 **persist** 时用 **`tpm2_evict_try_persistent_out`** 写 **`-o` 序列化 persistent 上下文** 到 **`oldparent.ctx`** 供 **`tpm2_create -C`**（裸句柄不可靠，见 tpm2_evictcontrol(1) `-o`）。子密钥 **`nameAlg`** 在父为 **`sha384`/`sha512`** 时默认 **`sha256`**（可用 **`TPM2_SCENARIO_28_CHILD_NAME_ALG`** 覆盖）。EXIT/PASS 时 **evict** 回收句柄。 |
+| `tpm2_scenario_29_makecredential_activatecredential.sh` | 凭据激活：**`makecredential`** + **`activatecredential`**（EK/AK）；**activatecredential** 先 **plain** 再 **endorse PolicySecret**（policy 会话 **`-g`** 默认 **sha256**）；**EK/AK `nameAlg`** 在 **sha384/sha512** 场景默认 **sha256**（**`TPM2_SCENARIO_29_EK_NAME_ALG`** / **`TPM2_SCENARIO_29_AK_NAME_ALG`** 可覆盖）；**sha384/sha512** 时若已设 **`TPM2TOOLS_TCTI`** 则 **`makecredential`** 优先走该 TCTI 再回退 **`none`**；**`makecredential`** 前刷新 **`ak.name`**。 |
 | `tpm2_scenario_30_quote_attest.sh` | 平台证明链路：**`quote`** + **`checkquote`**（PCR 报告与签名校验）；关键步骤内置 transient retry（`flushcontext -s/-t` + `sleep 1`） |
 | `tpm2_scenario_31_policyauthorize_policysigned.sh` | 策略授权长链：**`policysigned`** + **`policyauthorize`**（兼容参数风格，产出策略 digest） |
 | `tpm2_scenario_32_certifycreation_certifyx509.sh` | 创建证明链：**`certifycreation`** + **`tpm2_certifyX509certutil`**（partial cert）+ （罕见）**`tpm2_certify[xX]509`** TPM 封装 |
@@ -350,6 +350,7 @@ export TPM2_RUN_ALL_INCLUDE_SHUTDOWN=1
   - 同一发行版上 **`tpm2-tools` 与 `libtss2-*` 成套升级**（避免混用旧 ESYS 与新 tools）。
   - 背书层次已设口令时设置 **`TPM_ENDORSEMENT_AUTH`**；Owner 回退路径需要 **`TPM_OWNER_AUTH`**；必要时 **`TPM2_SCENARIO_AK_PARENT_AUTH`**。
   - 脚本已固定 **`tpm2_createak -g sha256`**；自定义 **`TPM2_SCENARIO_HASH_ALG`** 仅影响 **`tpm2_create`** 路径，且会过滤到 **sha256/sha384/sha512**。
+  - **`activatecredential`**：脚本 **先** 无 **`session:`** 的 plain 路径（本脚本 **`tpm2_createprimary` EK 无 `-L`** → **空 authPolicy**）；**再** **`PolicySecret(-c e)`**；policy 会话 **`-g`** 默认 **sha256**（避免 **`TPM2_SCENARIO_POLICY_HASH_ALG`** 随 **`sha512`** 导致 **`0xA9D`**）；覆盖用 **`TPM2_SCENARIO_29_ENDORSE_POLICY_HALG`**。**`makecredential`** 前 **`tpm2_readpublic -n ak.name`** 刷新 **AK 名称**。**EK 的 `tpm2_createprimary -g`（nameAlg）** 与 **AK 的 `tpm2_create -g`** 在 **`sha384`/`sha512`** 场景默认 **`sha256`**（与 **AK 签名 `-G …rsassa-sha512…`** 解耦），减轻 **Pi 上 `0x2C4`**；覆盖 **`TPM2_SCENARIO_29_EK_NAME_ALG`** / **`TPM2_SCENARIO_29_AK_NAME_ALG`**。**`makecredential`**：在 **`sha384`/`sha512`** 且已配置 **`TPM2TOOLS_TCTI`** 时优先用 **硬件 TCTI** 生成凭据包，再回退 **`TCTI=none`**，避免仅主机侧 blob 与 **`ActivateCredential`** 不一致。
 
 ### `scenario_32`（certifycreation / certifyx509）
 
