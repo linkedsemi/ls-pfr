@@ -1,6 +1,33 @@
 # 固件变更说明
 
-## 最新提交（测试脚本与回归）
+
+## 主机 tpm2-tools（树莓派版本兼容）
+
+**问题：**
+
+- 树莓派 2 / 5 上 **tpm2-tools 版本不同**，同一套场景脚本结果不一致（报错码、TCTI、子命令差异）。
+- **sha384 / sha512** 场景、**duplicate / makecredential**、**NV 重复定义**、长跑后 **TCTI 不可用** 等偶发失败。
+
+**原因：**
+
+- 工具与 **tpmrm** 行为因系统版本而异；部分路径对 **nameAlg、对象槽、凭据 blob、NV 残留** 更敏感。
+
+**解决：**
+
+- 在 **`applications/tpm_app/tools/`** 调整 **`tpm2_scenario_common.inc.sh`**（TCTI 选择与重试）、**`scenario_04` / `28` / `29`**、**`tpm2_run_all_scenarios.sh`**，使 **Pi 2 / Pi 5 共用一套脚本**。
+- 细节与开关见 **`tpm2_scenario_README.md`**；典型：`export TPM2TOOLS_TCTI=device:/dev/tpmrm0`，全量 `./tpm2_run_all_scenarios.sh`。
+
+---
+
+## b271970 
+
+**问题：**
+- Set type conflict
+**原因：**
+SET 在modules/hal/linkedsemi/hal_driver/api/HAL_def.h和modules/ms-tpm-20-ref/TPMCmd/tpm/include/Implementation.h冲突
+**解决：**
+
+## 754313a
 
 **问题：**
 
@@ -17,7 +44,7 @@
 
 ---
 
-## 最新版本（d362397）
+## d362397
 
 **问题：**
 
@@ -37,7 +64,7 @@
 
 ---
 
-## 最新版本（be5c9c6）
+## be5c9c6
 
 **问题：**
 
@@ -109,8 +136,3 @@
 - **`twpm_init()`** 之后起 **`tpm_bringup`** 线程（32 KiB 栈），顺序跑 **`TPM2_Startup(CLEAR)`**、**`twpm_prest_selftest()`（full）**；**`main`** 只等信号量。
 - **`init.c`**：预自检；**`run_command.c`**：修正 **setjmp / `jb_valid`**。
 - **`main`**：挂 SPI 回调、创建 **`tpm_worker`** 后打 **ready** 日志，便于主机对齐 bind。
-
-## Set type conflict
-**原因：**
-SET 在modules/hal/linkedsemi/hal_driver/api/HAL_def.h和modules/ms-tpm-20-ref/TPMCmd/tpm/include/Implementation.h冲突
-**解决：**

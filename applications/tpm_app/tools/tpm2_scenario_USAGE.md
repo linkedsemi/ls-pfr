@@ -14,6 +14,8 @@ cd /path/to/pfr_tpm_development/applications/tpm_app/tools
 export TPM2TOOLS_TCTI=device:/dev/tpmrm0
 # 如需 owner 口令：
 # export TPM_OWNER_AUTH='your-owner-auth'
+# echo spi0.1 | sudo tee /sys/bus/spi/drivers/tpm_tis_spi/unbind
+# echo spi0.1 | sudo tee /sys/bus/spi/drivers/tpm_tis_spi/bind
 ```
 
 ## 3) 单脚本运行
