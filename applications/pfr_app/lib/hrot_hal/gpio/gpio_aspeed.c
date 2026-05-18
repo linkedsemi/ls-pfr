@@ -33,6 +33,70 @@
 LOG_MODULE_REGISTER(gpio_aspeed, LOG_LEVEL_INF);
 static bool first_time_boot = true;
 
+static int set_master_pair_active_low(const struct gpio_dt_spec *active_cs,
+				      const struct gpio_dt_spec *inactive_cs)
+{
+	int ret;
+
+	ret = gpio_pin_configure_dt(active_cs, GPIO_OUTPUT_ACTIVE);
+	if (ret) {
+		LOG_ERR("Failed to configure active CS pin %s:%u, ret=%d",
+			active_cs->port->name, active_cs->pin, ret);
+		return ret;
+	}
+
+	ret = gpio_pin_configure_dt(inactive_cs, GPIO_OUTPUT_INACTIVE);
+	if (ret) {
+		LOG_ERR("Failed to configure inactive CS pin %s:%u, ret=%d",
+			inactive_cs->port->name, inactive_cs->pin, ret);
+		return ret;
+	}
+
+	return 0;
+}
+
+static int select_master_cs_by_monitor(const char *dev_name)
+{
+	const char *peer_name = NULL;
+	const struct device *dev = NULL;
+	const struct device *peer_dev = NULL;
+	const struct gpio_dt_spec *active_cs = NULL;
+	const struct gpio_dt_spec *inactive_cs = NULL;
+
+	if (!strcmp(dev_name, BMC_SPI_MONITOR)) {
+		peer_name = BMC_SPI_MONITOR_2;
+	} else if (!strcmp(dev_name, BMC_SPI_MONITOR_2)) {
+		peer_name = BMC_SPI_MONITOR;
+	} else if (!strcmp(dev_name, PCH_SPI_MONITOR)) {
+		peer_name = PCH_SPI_MONITOR_2;
+	} else if (!strcmp(dev_name, PCH_SPI_MONITOR_2)) {
+		peer_name = PCH_SPI_MONITOR;
+	} else {
+		return 0;
+	}
+
+	dev = device_get_binding(dev_name);
+	peer_dev = device_get_binding(peer_name);
+	if ((dev == NULL) || (peer_dev == NULL)) {
+		LOG_ERR("Failed to bind monitor device %s or %s", dev_name, peer_name);
+		return -ENODEV;
+	}
+
+	active_cs = spif_spi_cs(dev);
+	inactive_cs = spif_spi_cs(peer_dev);
+	if ((active_cs == NULL) || (inactive_cs == NULL)) {
+		LOG_ERR("Failed to get CS GPIO spec for %s or %s", dev_name, peer_name);
+		return -EINVAL;
+	}
+
+	if (!device_is_ready(active_cs->port) || !device_is_ready(inactive_cs->port)) {
+		LOG_ERR("GPIO controller not ready for %s or %s", dev_name, peer_name);
+		return -ENODEV;
+	}
+
+	return set_master_pair_active_low(active_cs, inactive_cs);
+}
+
 struct aspeed_spim_config {
 	mm_reg_t ctrl_base;
 	uint32_t irq_num;
@@ -108,6 +172,12 @@ int BMCBootHold(void)
 	if (flash_dev) {
 		spi_nor_re_init(flash_dev);
 		spi_nor_rst_by_cmd(flash_dev);
+		uint32_t flash_size = flash_get_flash_size(flash_dev);
+		if (flash_size == 0) {
+			LOG_ERR("Failed to get flash size");
+			return -1;
+		}
+		LOG_INF("flash size: %d", flash_size);
 	} else {
 		LOG_ERR("Failed to bind spi1@0");
 	}
@@ -168,6 +238,7 @@ int BMCBootRelease(void)
 	const struct device *dev_m = NULL;
 	const struct device *flash_dev = NULL;
 
+	switch_spim_mux(BMC_SPI_MONITOR, SPIM_EXT_MUX_ROT);
 	flash_dev = device_get_binding("spi1@0");
 	if (flash_dev) {
 		spi_nor_re_init(flash_dev);
@@ -176,11 +247,11 @@ int BMCBootRelease(void)
 		LOG_ERR("Failed to bind spi1@0");
 	}
 
-
 	dev_m = device_get_binding(BMC_SPI_MONITOR);
 	/* config spi monitor as monitor mode */
 	switch_spim_mux(BMC_SPI_MONITOR, SPIM_EXT_MUX_BMC_PCH);
 #if defined(CONFIG_BMC_DUAL_FLASH)
+	switch_spim_mux(BMC_SPI_MONITOR_2, SPIM_EXT_MUX_ROT);
 	flash_dev = device_get_binding("spi1@1");
 	if (flash_dev) {
 		spi_nor_re_init(flash_dev);
@@ -210,6 +281,7 @@ int PCHBootRelease(void)
 	const struct device *flash_dev = NULL;
 	const struct platform_gpio_ctrl_ops *gpio_ops = get_platform_gpio_ctrl_ops();
 
+	switch_spim_mux(PCH_SPI_MONITOR, SPIM_EXT_MUX_ROT);
 	flash_dev = device_get_binding("spi2@0");
 	if (flash_dev) {
 		spi_nor_re_init(flash_dev);
@@ -223,6 +295,7 @@ int PCHBootRelease(void)
 	switch_spim_mux(PCH_SPI_MONITOR, SPIM_EXT_MUX_BMC_PCH);
 
 #if defined(CONFIG_CPU_DUAL_FLASH)
+	switch_spim_mux(PCH_SPI_MONITOR_2, SPIM_EXT_MUX_ROT);
 	flash_dev = device_get_binding("spi2@1");
 	if (flash_dev) {
 		spi_nor_re_init(flash_dev);
@@ -289,7 +362,6 @@ int get_i3c_mng_owner(void)
 
 int switch_spim_mux(const char *dev_name, enum spim_ext_mux_sel mux_sel)
 {
-	UNUSED(dev_name);
 	UNUSED(mux_sel);
 
 	const struct device *dev = device_get_binding(dev_name);
@@ -302,7 +374,17 @@ int switch_spim_mux(const char *dev_name, enum spim_ext_mux_sel mux_sel)
 		spif_operation_mode_config(dev, true);
 		spif_passthrough_analog_mux_enable(dev, true);
 	} else {
-		spif_switch_to_master(dev);
+		// int ret;
+		spif_switch_to_master_force(dev);
+		if (!spif_pinctrl_master_mode_check(dev)) {
+			LOG_ERR("%s is not in master pinctrl state", dev_name);
+			return -1;
+		}
+		// ret = select_master_cs_by_monitor(dev_name);
+		// if (ret) {
+		// 	LOG_ERR("Failed to switch CS for %s, ret=%d", dev_name, ret);
+		// 	return ret;
+		// }
 	}
 	return 0;
 }

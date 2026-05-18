@@ -8,6 +8,7 @@
 #include <zephyr/shell/shell.h>
 #include <zephyr/sys/util.h>
 #include <zephyr/logging/log.h>
+#include <stdint.h>
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,12 +17,21 @@
 #include "AspeedStateMachine/AspeedStateMachine.h"
 #include "Smbus_mailbox/Smbus_mailbox.h"
 #include "pfr/pfr_ufm.h"
+#include "burn_flash/burn_1v8_flash.h"
 #if defined(CONFIG_INTEL_PFR)
 #include "intel_pfr/intel_pfr_definitions.h"
 #include "intel_pfr/intel_pfr_provision.h"
 #endif
+#if defined(CONFIG_I2C_FILTER_LINKEDSEMI)
+#include <zephyr/devicetree.h>
+#include <zephyr/sys/sys_io.h>
+#include <i2c_filter.h>
+#endif
 
 LOG_MODULE_REGISTER(test_shell, LOG_LEVEL_INF);
+
+/* Shell read_spif_flash 单次最大读取长度（字节），避免栈过大 */
+#define TEST_SHELL_READ_SPIF_FLASH_MAX 512U
 
 #define SPIF_DEV_NUM 4
 
@@ -497,6 +507,359 @@ static int cmd_asm_ufm_status(const struct shell *shell, size_t argc, char **arg
 	return 0;
 }
 
+/*
+ * Shell 使用的 SPIF 编号与 burn_1v8_flash 一致：1~4 对应设备树 spif1~spif4。
+ */
+static int parse_spif_idx_1_based(const struct shell *shell, const char *arg, uint8_t *out_idx)
+{
+	char *endptr = NULL;
+	unsigned long v = strtoul(arg, &endptr, 0);
+
+	if ((endptr == NULL) || (*endptr != '\0')) {
+		shell_error(shell, "invalid spif index '%s'", arg);
+		return -EINVAL;
+	}
+
+	if ((v < 1UL) || (v > 4UL)) {
+		shell_error(shell, "spif index must be 1~4 (spif1~spif4), got %lu", v);
+		return -EINVAL;
+	}
+
+	*out_idx = (uint8_t)v;
+	return 0;
+}
+
+/*
+ * test copy_flash <src_spif 1-4> <src_addr> <dst_spif 1-4> <dst_addr> <size>
+ * 地址与长度须与 burn 模块擦写粒度对齐（默认 4096 字节）。
+ */
+static int cmd_copy_flash(const struct shell *shell, size_t argc, char **argv)
+{
+	ARG_UNUSED(argc);
+
+	uint8_t src_spif;
+	uint8_t dst_spif;
+	char *endptr = NULL;
+
+	if (parse_spif_idx_1_based(shell, argv[1], &src_spif) != 0) {
+		return -EINVAL;
+	}
+
+	unsigned long src_addr = strtoul(argv[2], &endptr, 0);
+	if ((endptr == NULL) || (*endptr != '\0')) {
+		shell_error(shell, "invalid src_addr '%s'", argv[2]);
+		return -EINVAL;
+	}
+
+	if (parse_spif_idx_1_based(shell, argv[3], &dst_spif) != 0) {
+		return -EINVAL;
+	}
+
+	endptr = NULL;
+	unsigned long dst_addr = strtoul(argv[4], &endptr, 0);
+	if ((endptr == NULL) || (*endptr != '\0')) {
+		shell_error(shell, "invalid dst_addr '%s'", argv[4]);
+		return -EINVAL;
+	}
+
+	endptr = NULL;
+	unsigned long size = strtoul(argv[5], &endptr, 0);
+	if ((endptr == NULL) || (*endptr != '\0')) {
+		shell_error(shell, "invalid size '%s'", argv[5]);
+		return -EINVAL;
+	}
+
+	if (size > UINT32_MAX || src_addr > UINT32_MAX || dst_addr > UINT32_MAX) {
+		shell_error(shell, "address or size too large");
+		return -EINVAL;
+	}
+
+	int rc = burn_1v8_flash_region_copy(src_spif, (uint32_t)src_addr, dst_spif, (uint32_t)dst_addr,
+					    (uint32_t)size);
+
+	if (rc != 0) {
+		shell_error(shell, "copy_flash failed: %d", rc);
+		return rc;
+	}
+
+	shell_print(shell, "copy_flash ok: spif%u 0x%08lx -> spif%u 0x%08lx, len 0x%08lx", src_spif,
+		    src_addr, dst_spif, dst_addr, size);
+	return 0;
+}
+
+/*
+ * test read_spif_flash <spif 1-4> <addr> <len>
+ * len 不超过 TEST_SHELL_READ_SPIF_FLASH_MAX，打印 hex dump。
+ */
+static int cmd_read_spif_flash(const struct shell *shell, size_t argc, char **argv)
+{
+	ARG_UNUSED(argc);
+
+	uint8_t spif_idx;
+	char *endptr = NULL;
+
+	if (parse_spif_idx_1_based(shell, argv[1], &spif_idx) != 0) {
+		return -EINVAL;
+	}
+
+	unsigned long addr = strtoul(argv[2], &endptr, 0);
+	if ((endptr == NULL) || (*endptr != '\0')) {
+		shell_error(shell, "invalid addr '%s'", argv[2]);
+		return -EINVAL;
+	}
+
+	endptr = NULL;
+	unsigned long len = strtoul(argv[3], &endptr, 0);
+	if ((endptr == NULL) || (*endptr != '\0')) {
+		shell_error(shell, "invalid len '%s'", argv[3]);
+		return -EINVAL;
+	}
+
+	if ((len == 0UL) || (len > TEST_SHELL_READ_SPIF_FLASH_MAX)) {
+		shell_error(shell, "len must be 1~%u", TEST_SHELL_READ_SPIF_FLASH_MAX);
+		return -EINVAL;
+	}
+
+	uint8_t buf[TEST_SHELL_READ_SPIF_FLASH_MAX];
+
+	int rc = burn_1v8_flash_region_read(spif_idx, (uint32_t)addr, buf, (size_t)len);
+
+	if (rc != 0) {
+		shell_error(shell, "read_spif_flash failed: %d", rc);
+		return rc;
+	}
+
+	shell_print(shell, "spif%u flash @ 0x%08lx, len %lu:", spif_idx, addr, len);
+	shell_hexdump(shell, buf, (size_t)len);
+	return 0;
+}
+
+#if defined(CONFIG_I2C_FILTER_LINKEDSEMI)
+#define TEST_SHELL_I2CF_NUM 4U
+
+static const struct device *test_shell_i2cf_dev(uint8_t idx_1_to_4)
+{
+	static const struct device *const devs[] = {
+		DEVICE_DT_GET(DT_NODELABEL(i2cf1)),
+		DEVICE_DT_GET(DT_NODELABEL(i2cf2)),
+		DEVICE_DT_GET(DT_NODELABEL(i2cf3)),
+		DEVICE_DT_GET(DT_NODELABEL(i2cf4)),
+	};
+
+	if ((idx_1_to_4 < 1U) || (idx_1_to_4 > TEST_SHELL_I2CF_NUM)) {
+		return NULL;
+	}
+
+	return devs[idx_1_to_4 - 1U];
+}
+
+/*
+ * test i2cf cfg <i2cf 1-4> <slot 0-15> <slave_addr7> <filter 0|1> <wlist 0|1> <cmd_hex> [clr 0|1]
+ * 参考 samples/i2c_filter：在 256bit 命令白名单中置位 cmd_hex 对应位，写入 slot，使能该 channel，
+ * 再调用 linkedsemi_i2c_filter_en(filter_en, wlist_en, clr_tbl)。
+ * filter_en / wlist_en 与驱动中 SMBUS_FILTER_SET 的 BLOCK_DISABLE / FILTER_DISABLE 对应。
+ */
+static int cmd_i2cf_cfg(const struct shell *shell, size_t argc, char **argv)
+{
+	char *endptr = NULL;
+	unsigned long i2cf_n = strtoul(argv[1], &endptr, 0);
+
+	if ((endptr == NULL) || (*endptr != '\0') || (i2cf_n < 1UL) || (i2cf_n > TEST_SHELL_I2CF_NUM)) {
+		shell_error(shell, "i2cf index must be 1~4, got '%s'", argv[1]);
+		return -EINVAL;
+	}
+
+	endptr = NULL;
+	unsigned long slot = strtoul(argv[2], &endptr, 0);
+	if ((endptr == NULL) || (*endptr != '\0') || (slot >= LINKEDSEMI_I2C_F_ADDR_NUM)) {
+		shell_error(shell, "slot must be 0~%u", LINKEDSEMI_I2C_F_ADDR_NUM - 1U);
+		return -EINVAL;
+	}
+
+	endptr = NULL;
+	unsigned long addr = strtoul(argv[3], &endptr, 0);
+	if ((endptr == NULL) || (*endptr != '\0') || (addr > 0x7fUL)) {
+		shell_error(shell, "slave 7-bit addr must be 0~0x7f");
+		return -EINVAL;
+	}
+
+	endptr = NULL;
+	unsigned long fe = strtoul(argv[4], &endptr, 0);
+	if ((endptr == NULL) || (*endptr != '\0') || (fe > 1UL)) {
+		shell_error(shell, "filter_en must be 0 or 1");
+		return -EINVAL;
+	}
+
+	endptr = NULL;
+	unsigned long we = strtoul(argv[5], &endptr, 0);
+	if ((endptr == NULL) || (*endptr != '\0') || (we > 1UL)) {
+		shell_error(shell, "wlist_en must be 0 or 1");
+		return -EINVAL;
+	}
+
+	endptr = NULL;
+	unsigned long cmd = strtoul(argv[6], &endptr, 0);
+	if ((endptr == NULL) || (*endptr != '\0') || (cmd > 0xffUL)) {
+		shell_error(shell, "cmd must be 0~255 (SMBus command code bit in whitelist bitmap)");
+		return -EINVAL;
+	}
+
+	bool clr_tbl = false;
+
+	if (argc >= 8) {
+		unsigned long c = strtoul(argv[7], &endptr, 0);
+
+		if ((endptr == NULL) || (*endptr != '\0') || (c > 1UL)) {
+			shell_error(shell, "clr must be 0 or 1");
+			return -EINVAL;
+		}
+		clr_tbl = (c != 0UL);
+	}
+
+	const struct device *dev = test_shell_i2cf_dev((uint8_t)i2cf_n);
+
+	if ((dev == NULL) || !device_is_ready(dev)) {
+		shell_error(shell, "i2cf%u not ready", (unsigned int)i2cf_n);
+		return -ENODEV;
+	}
+
+	uint32_t bitmap[LINKEDSEMI_I2C_F_REMAP_SIZE_U32];
+
+	memset(bitmap, 0, sizeof(bitmap));
+	sys_bitfield_set_bit((mem_addr_t)bitmap, (unsigned int)cmd);
+
+	int ret = linkedsemi_i2c_filter_fill_bitmap(dev, (uint8_t)slot, (uint8_t)addr, bitmap);
+
+	if (ret != 0) {
+		shell_error(shell, "linkedsemi_i2c_filter_fill_bitmap failed: %d", ret);
+		return ret;
+	}
+
+	ret = linkedsemi_i2c_filter_enable_channel(dev, (uint8_t)slot, true);
+	if (ret != 0) {
+		shell_error(shell, "linkedsemi_i2c_filter_enable_channel failed: %d", ret);
+		return ret;
+	}
+
+	ret = linkedsemi_i2c_filter_en(dev, fe != 0UL, we != 0UL, clr_tbl);
+	if (ret != 0) {
+		shell_error(shell, "linkedsemi_i2c_filter_en failed: %d", ret);
+		return ret;
+	}
+
+	shell_print(shell,
+		    "i2cf cfg ok: dev=i2cf%u slot=%lu addr=0x%02lx filter_en=%lu wlist_en=%lu cmd=0x%02lx clr_tbl=%d",
+		    (unsigned int)i2cf_n, slot, addr, fe, we, cmd, (int)clr_tbl);
+	return 0;
+}
+
+/*
+ * test i2cf dump <i2cf 1-4> <slot 0-15>
+ * 回读白名单寄存器并列出当前允许的 SMBus 命令码（bitmap 中为 1 的位）。
+ */
+static int cmd_i2cf_dump(const struct shell *shell, size_t argc, char **argv)
+{
+	ARG_UNUSED(argc);
+	char *endptr = NULL;
+	unsigned long i2cf_n = strtoul(argv[1], &endptr, 0);
+
+	if ((endptr == NULL) || (*endptr != '\0') || (i2cf_n < 1UL) || (i2cf_n > TEST_SHELL_I2CF_NUM)) {
+		shell_error(shell, "i2cf index must be 1~4");
+		return -EINVAL;
+	}
+
+	endptr = NULL;
+	unsigned long slot = strtoul(argv[2], &endptr, 0);
+	if ((endptr == NULL) || (*endptr != '\0') || (slot >= LINKEDSEMI_I2C_F_ADDR_NUM)) {
+		shell_error(shell, "slot must be 0~%u", LINKEDSEMI_I2C_F_ADDR_NUM - 1U);
+		return -EINVAL;
+	}
+
+	const struct device *dev = test_shell_i2cf_dev((uint8_t)i2cf_n);
+
+	if ((dev == NULL) || !device_is_ready(dev)) {
+		shell_error(shell, "i2cf%u not ready", (unsigned int)i2cf_n);
+		return -ENODEV;
+	}
+
+	uint8_t dump_addr = 0;
+	uint32_t dump_bitmap[LINKEDSEMI_I2C_F_REMAP_SIZE_U32];
+	int ret = linkedsemi_i2c_filter_dump_bitmap(dev, (uint8_t)slot, &dump_addr, dump_bitmap);
+
+	if (ret != 0) {
+		shell_error(shell, "linkedsemi_i2c_filter_dump_bitmap failed: %d", ret);
+		return ret;
+	}
+
+	shell_print(shell, "i2cf%u slot=%lu whitelist slave addr (7-bit)=0x%02x", (unsigned int)i2cf_n, slot,
+		    dump_addr);
+	shell_print(shell, "bitmap u32[0..7]:");
+	for (unsigned int i = 0; i < LINKEDSEMI_I2C_F_REMAP_SIZE_U32; i++) {
+		shell_print(shell, "  [%u] = 0x%08x", i, dump_bitmap[i]);
+	}
+
+	shell_print(shell, "allowed SMBus command codes (bit=1):");
+	unsigned int nprint = 0;
+
+	for (unsigned int b = 0; b < 256U; b++) {
+		if (sys_bitfield_test_bit((mem_addr_t)dump_bitmap, b)) {
+			shell_fprintf(shell, SHELL_NORMAL, "%02x ", b);
+			nprint++;
+			if ((nprint % 16U) == 0U) {
+				shell_fprintf(shell, SHELL_NORMAL, "\n");
+			}
+		}
+	}
+	if ((nprint % 16U) != 0U) {
+		shell_print(shell, "");
+	}
+	if (nprint == 0U) {
+		shell_print(shell, "(none)");
+	}
+
+	return 0;
+}
+
+/* test i2cf cold <i2cf 1-4> — 与例程一致，做一次 cold reset */
+static int cmd_i2cf_cold(const struct shell *shell, size_t argc, char **argv)
+{
+	ARG_UNUSED(argc);
+	char *endptr = NULL;
+	unsigned long i2cf_n = strtoul(argv[1], &endptr, 0);
+
+	if ((endptr == NULL) || (*endptr != '\0') || (i2cf_n < 1UL) || (i2cf_n > TEST_SHELL_I2CF_NUM)) {
+		shell_error(shell, "i2cf index must be 1~4");
+		return -EINVAL;
+	}
+
+	const struct device *dev = test_shell_i2cf_dev((uint8_t)i2cf_n);
+
+	if ((dev == NULL) || !device_is_ready(dev)) {
+		shell_error(shell, "i2cf%u not ready", (unsigned int)i2cf_n);
+		return -ENODEV;
+	}
+
+	int ret = linkedsemi_i2c_filter_cold_reset(dev);
+
+	if (ret != 0) {
+		shell_error(shell, "linkedsemi_i2c_filter_cold_reset failed: %d", ret);
+		return ret;
+	}
+
+	shell_print(shell, "i2cf%u cold reset ok", (unsigned int)i2cf_n);
+	return 0;
+}
+
+SHELL_STATIC_SUBCMD_SET_CREATE(sub_i2cf_cmds,
+	SHELL_CMD_ARG(cold, NULL, "cold <i2cf1-4>: linkedsemi_i2c_filter_cold_reset", cmd_i2cf_cold, 2, 0),
+	SHELL_CMD_ARG(cfg, NULL,
+		      "cfg <i2cf1-4> <slot0-15> <addr7> <filter0|1> <wlist0|1> <cmd0-255> [clr0|1]",
+		      cmd_i2cf_cfg, 7, 1),
+	SHELL_CMD_ARG(dump, NULL, "dump <i2cf1-4> <slot0-15>: print whitelist cmd bitmap", cmd_i2cf_dump, 3,
+		      0),
+	SHELL_SUBCMD_SET_END);
+#endif /* CONFIG_I2C_FILTER_LINKEDSEMI */
+
 SHELL_SUBCMD_DICT_SET_CREATE(sub_asm_event, cmd_asm_event,
 	(INIT_DONE, INIT_DONE, "INIT_DONE"),
 	(VERIFY_UNPROVISIONED, VERIFY_UNPROVISIONED, "VERIFY_UNPROVISIONED"),
@@ -570,6 +933,17 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_asm_cmds,
 SHELL_STATIC_SUBCMD_SET_CREATE(sub_test_cmds,
 	SHELL_CMD(asm, &sub_asm_cmds, "Aspeed state machine test commands", NULL),
 	SHELL_CMD(spif, &sub_spif_cmds, "SPIF controls", NULL),
+#if defined(CONFIG_I2C_FILTER_LINKEDSEMI)
+	SHELL_CMD(i2cf, &sub_i2cf_cmds, "Linkedsemi I2C filter (i2cf) test", NULL),
+#endif
+	SHELL_CMD_ARG(copy_flash, NULL,
+		      "Copy NOR via SPIF master: copy_flash <src_spif 1-4> <src_addr> "
+		      "<dst_spif 1-4> <dst_addr> <size> (align to burn chunk, default 4096)",
+		      cmd_copy_flash, 6, 0),
+	SHELL_CMD_ARG(read_spif_flash, NULL,
+		      "Read NOR via SPIF master: read_spif_flash <spif 1-4> <addr> <len> (len<="
+		      STRINGIFY(TEST_SHELL_READ_SPIF_FLASH_MAX) ")",
+		      cmd_read_spif_flash, 4, 0),
 	SHELL_CMD_ARG(ufm_read, NULL,
 		      "Read PROVISION_UFM by item name. Usage: test ufm_read <ITEM|list>",
 		      cmd_ufm_read_provision, 2, 0),

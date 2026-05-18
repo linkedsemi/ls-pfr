@@ -21,7 +21,7 @@
 };
 
 &uart1 {
-    current-speed = <115200>;
+    current-speed = <921600>;
     status = "okay";
 };
 
@@ -33,11 +33,6 @@
 	status = "okay";
 };
 
-/* 去掉 dmas，避免 spi_filter 在静态初始化中引用 DMA 设备导致 __device_dts_ord_276 undeclared */
-&spif1 {
-	status = "okay";
-	index = <0x1>;
-};
 
 /* PFR flash 分区布局（与 lsqsh_evb_cpu1_2os.overlay 一致） */
 &qspi1 {
@@ -140,6 +135,11 @@
 	};
 };
 
+/* 去掉 dmas，避免 spi_filter 在静态初始化中引用 DMA 设备导致 __device_dts_ord_276 undeclared */
+&spif1 {
+	status = "okay";
+	index = <0x1>;
+};
 
 &spif2 {
 	status = "okay";
@@ -164,6 +164,15 @@
 	status = "okay";
 };
 
+/* i2cf3/i2cf4 在 SoC DTS 中绑定 i2c3/i2c4；filter 节点 okay 时必须打开对应 I2C，否则 i2c_filter 驱动里 DEVICE_DT_GET(i2c) 无法生成设备符号 */
+&i2c3 {
+	status = "okay";
+};
+
+&i2c4 {
+	status = "okay";
+};
+
 &i2cf1 {
 	status = "okay";
 };
@@ -172,9 +181,17 @@
 	status = "okay";
 };
 
+&i2cf3 {
+	status = "okay";
+};
+
+&i2cf4 {
+	status = "okay";
+};
+
 &spi3 {
 	cs-gpios = <&gpioi 8 GPIO_ACTIVE_LOW>,
-		   <&gpiog 2 GPIO_ACTIVE_LOW>;
+	<&gpiog 2 GPIO_ACTIVE_LOW>;
 	pinctrl-0 = <>;
 	pinctrl-names = "default";
 	timing-calibration-disabled;

@@ -14,6 +14,7 @@
 #include <zephyr/storage/flash_map.h>
 #include <soc.h>
 #include "spi_filter.h"
+#include "gpio/gpio_aspeed.h"
 
 #define LOG_MODULE_NAME spi_api
 #define NON_CACHED_SRAM_START      DT_REG_ADDR(DT_NODELABEL(sram1))
@@ -181,9 +182,22 @@ int get_flash_dev(uint8_t device_id, uint32_t *address, const struct device **de
 	if (device_id == BMC_SPI) {
 		flash_sz = flash_get_flash_size(*dev);
 		if (*address >= flash_sz) {
+			int ret = switch_spim_mux(BMC_SPI_MONITOR_2, SPIM_EXT_MUX_ROT);
+			if (ret) {
+				LOG_ERR("Failed to switch to BMC_SPI_MONITOR_2");
+				return -1;
+			}
 			device_id += 1;
 			*address -= flash_sz;
 			*dev = device_get_binding(Flash_Devices_List[device_id]);
+			spi_nor_re_init(*dev);
+		} else {
+			int ret = switch_spim_mux(BMC_SPI_MONITOR, SPIM_EXT_MUX_ROT);
+			if (ret) {
+				LOG_ERR("Failed to switch to BMC_SPI_MONITOR");
+				return -1;
+			}
+			spi_nor_re_init(*dev);
 		}
 	}
 #endif
@@ -191,9 +205,22 @@ int get_flash_dev(uint8_t device_id, uint32_t *address, const struct device **de
 	if (device_id == PCH_SPI) {
 		flash_sz = flash_get_flash_size(*dev);
 		if (*address >= flash_sz) {
+			int ret = switch_spim_mux(PCH_SPI_MONITOR_2, SPIM_EXT_MUX_ROT);
+			if (ret) {
+				LOG_ERR("Failed to switch to PCH_SPI_MONITOR_2");
+				return -1;
+			}
 			device_id += 1;
 			*address -= flash_sz;
 			*dev = device_get_binding(Flash_Devices_List[device_id]);
+			spi_nor_re_init(*dev);
+		} else {
+			int ret = switch_spim_mux(PCH_SPI_MONITOR, SPIM_EXT_MUX_ROT);
+			if (ret) {
+				LOG_ERR("Failed to switch to PCH_SPI_MONITOR");
+				return -1;
+			}
+			spi_nor_re_init(*dev);
 		}
 	}
 #endif
