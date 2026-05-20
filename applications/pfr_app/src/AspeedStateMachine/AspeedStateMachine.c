@@ -1242,38 +1242,31 @@ void enter_tzero(void *o)
 		}
 
 		/* Releasing I2C Filter */
-#if WAIT_FOR_DO_FULL
 		const struct device *dev = NULL;
-		if ((dev = device_get_binding("i2cfilter0")) != NULL) {
-			ast_i2c_filter_init(dev);
-			ast_i2c_filter_en(dev, true, false, false, false);
+		if ((dev = device_get_binding("i2cf@40090000")) != NULL) {
+			linkedsemi_i2c_filter_cold_reset(dev);
+			linkedsemi_i2c_filter_en(dev, true, false, false);
 			LOG_INF("Bypass %s", dev->name);
 		}
 
-		if ((dev = device_get_binding("i2cfilter1")) != NULL) {
-			ast_i2c_filter_init(dev);
-			ast_i2c_filter_en(dev, true, false, false, false);
+		if ((dev = device_get_binding("i2cf@40090800")) != NULL) {
+			linkedsemi_i2c_filter_cold_reset(dev);
+			linkedsemi_i2c_filter_en(dev, true, false, false);
 			LOG_INF("Bypass %s", dev->name);
 		}
 
-		if ((dev = device_get_binding("i2cfilter2")) != NULL) {
-			ast_i2c_filter_init(dev);
-			ast_i2c_filter_en(dev, true, false, false, false);
+		if ((dev = device_get_binding("i2cf@40091000")) != NULL) {
+			linkedsemi_i2c_filter_cold_reset(dev);
+			linkedsemi_i2c_filter_en(dev, true, false, false);
 			LOG_INF("Bypass %s", dev->name);
 		}
 
-		if ((dev = device_get_binding("i2cfilter3")) != NULL) {
-			ast_i2c_filter_init(dev);
-			ast_i2c_filter_en(dev, true, false, false, false);
+		if ((dev = device_get_binding("i2cf@40091800")) != NULL) {
+			linkedsemi_i2c_filter_cold_reset(dev);
+			linkedsemi_i2c_filter_en(dev, true, false, false);
 			LOG_INF("Bypass %s", dev->name);
 		}
 
-		if ((dev = device_get_binding("i2cfilter4")) != NULL) {
-			ast_i2c_filter_init(dev);
-			ast_i2c_filter_en(dev, true, false, false, false);
-			LOG_INF("Bypass %s", dev->name);
-		}
-#endif
 
 #if defined(CONFIG_INTEL_PFR_CPLD_UPDATE)
 		intel_rsu_unhide_rsu();

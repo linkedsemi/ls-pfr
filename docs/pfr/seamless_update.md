@@ -355,7 +355,7 @@ switch_spim_mux(PCH_SPI_MONITOR, SPIM_EXT_MUX_BMC_PCH);
 flowchart TD
     A[SEAMLESS_UPDATE state] --> B[do_seamless_update]
     B --> C[handle_seamless_update_requested]
-    C --> D[perform_seamless_update<br/>intel_pfr_update.c]
+    C --> D[perform_seamless_update]
     D --> E{返回值}
     E -->|Success| F[Generate SEAMLESS_UPDATE_DONE]
     E -->|Failure| G[Generate SEAMLESS_UPDATE_FAILED]

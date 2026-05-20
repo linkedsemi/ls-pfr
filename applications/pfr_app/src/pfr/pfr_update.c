@@ -19,7 +19,5 @@ LOG_MODULE_DECLARE(pfr, CONFIG_LOG_DEFAULT_LEVEL);
 
 void init_update_fw_manifest(struct firmware_image *fw)
 {
-#if defined(CONFIG_INTEL_PFR)
 	fw->verify = firmware_image_verify;
-#endif
 }

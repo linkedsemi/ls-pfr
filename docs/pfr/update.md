@@ -1,237 +1,291 @@
-# Update 流程梳理（以 `handle_update_requested` 为主入口）
+# Intel PFR 固件更新说明
 
-## 目的
+本文说明 **BMC 如何发起更新**、状态机如何进入 `FIRMWARE_UPDATE`，以及 `handle_update_requested()` / `update_firmware_image()` 如何完成 BMC、PCH、ROT（HROT）的 staging → active/recovery 写入。
 
-本文以 `handle_update_requested()` 为主入口，详细说明一次 firmware update 的完整执行链路：
-
-- 状态机是如何进入 `FIRMWARE_UPDATE`
-- `handle_update_requested()` 如何拆分和调度各 region 更新
-- `update_firmware_image()` 如何做验签、SVN 校验、active/recovery 写入
-- 更新完成后如何回到 `FIRMWARE_VERIFY` 或触发重启
-
-主要参考文件：
-
-- `pfr_tpm_development/applications/pfr_app/src/AspeedStateMachine/AspeedStateMachine.c`
-- `pfr_tpm_development/applications/pfr_app/src/intel_pfr/intel_pfr_update.c`
+实现参考：`AspeedStateMachine.c`、`intel_pfr_update.c`、`Smbus_mailbox.c`。
 
 ---
 
-## 1) 整体入口关系
+## 1. 当前工程范围
 
-`handle_update_requested()` 不直接由 mailbox 调用，而是由状态机在 `FIRMWARE_UPDATE` 状态下通过 `do_update()` 进入：
 
-```text
-RUNTIME(收到 UPDATE_REQUESTED / UPDATE_INTENT_2_REQUESTED)
-    -> 切状态到 FIRMWARE_UPDATE
-    -> do_update()
-    -> handle_update_requested()
+| 能力                      | 状态                                                                  |
+| ----------------------- | ------------------------------------------------------------------- |
+| **BMC / PCH / HROT 更新** | 启用（`CONFIG_INTEL_PFR`）                                              |
+| **AFM 更新**              | 未启用（无 `CONFIG_PFR_SPDM_ATTESTATION`，`BmcUpdateIntent2` 中的 AFM 位不处理） |
+| **Intel CPLD 更新**       | 未启用（无 `CONFIG_INTEL_PFR_CPLD_UPDATE`）                               |
+| **PCH Seamless 更新**     | 视 `CONFIG_SEAMLESS_UPDATE`，本文不展开                                    |
+
+
+下文仅描述 **BMC、PCH、HROT（ROT）** 的常规 capsule 更新路径。
+
+---
+
+## 2. BMC 如何发起更新
+
+### 2.1 Mailbox 寄存器
+
+
+| 寄存器                | 地址     | 谁可写           | 作用                                     |
+| ------------------ | ------ | ------------- | -------------------------------------- |
+| `BmcUpdateIntent`  | `0x13` | BMC           | 主更新意图（BMC/PCH/ROT 的 active/recovery 等） |
+| `PchUpdateIntent`  | `0x12` | PCH/BIOS（受限位） | PCH 侧更新意图                              |
+| `BmcUpdateIntent2` | `0x62` | BMC           | 扩展意图（AFM/CPLD/Seamless，**当前工程可忽略**）    |
+
+
+事件载荷约定（送入状态机时）：
+
+- `bit8[0]`：意图来源（`BmcUpdateIntent` / `PchUpdateIntent` 等）
+- `bit8[1]`：更新区域位掩码（见下表）
+- `bit8[2]`、`bit8[3]`：复位策略、已处理区域等附加信息
+
+### 2.2 常用更新位（`bit8[1]`）
+
+
+| 位掩码                           | 含义                              |
+| ----------------------------- | ------------------------------- |
+| `PchActiveUpdate` (`0x01`)    | 更新 PCH **Active**               |
+| `PchRecoveryUpdate` (`0x02`)  | 更新 PCH **Recovery**             |
+| `HROTActiveUpdate` (`0x04`)   | 更新 ROT **Active**               |
+| `BmcActiveUpdate` (`0x08`)    | 更新 BMC **Active**               |
+| `BmcRecoveryUpdate` (`0x10`)  | 更新 BMC **Recovery**             |
+| `HROTRecoveryUpdate` (`0x20`) | 更新 ROT **Recovery**             |
+| `DynamicUpdate` (`0x40`)      | 动态区一并参与解压（与静态区组合）               |
+| `UpdateAtReset` (`0x80`)      | **不在此刻写 Flash**，仅登记到 UFM，复位后再更新 |
+
+
+组合示例：`BmcActiveAndRecoveryUpdate` (`0x18`) = 同时请求 BMC active + recovery。
+
+### 2.3 前置条件
+
+1. 设备已完成 [provision](./intel_provision.md)（UFM 中 BMC/PCH 的 **staging / recovery / active PFM** 偏移正确）。
+2. 对应 **Staging 区** 已烧入合法 Intel PFR update capsule（与 [verify.md](./verify.md) 中认证格式一致）。
+3. 平台处于 `**RUNTIME`**（或复位后 `FIRMWARE_VERIFY` 发现 pending 更新）。
+
+---
+
+## 3. 两条触发路径
+
+```mermaid
+flowchart TB
+    subgraph 立即更新
+        A1[BMC 写 BmcUpdateIntent（立即更新）] --> A2[产生 UPDATE_REQUESTED]
+        A2 --> A3[RUNTIME → FIRMWARE_UPDATE]
+        A3 --> A4[do_update → handle_update_requested]
+    end
+
+    subgraph 复位后更新
+        B1[BMC 写 BmcUpdateIntent（UpdateAtReset）] --> B2[handle_update_at_reset]
+        B2 --> B3[写入 UPDATE_STATUS_UFM 登记 pending]
+        B3 --> B4[平台复位]
+        B4 --> B5[FIRMWARE_VERIFY 中 has_pending_update]
+        B5 --> B6[产生 UPDATE_REQUESTED]
+        B6 --> B7[FIRMWARE_UPDATE → handle_update_requested]
+    end
 ```
 
-另外有一条旁路：
 
-- 当 `UpdateAtReset=1` 时，`RUNTIME` 不会立刻切到 `FIRMWARE_UPDATE`，而是走 `handle_update_at_reset()` 只登记 UFM 状态，后续再由 boot/reset 流程触发更新。
+
+
+| 路径        | BMC 操作                                                     | ROT 行为                                                                                  |
+| --------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **立即更新**  | 写 `BmcUpdateIntent`，`bit8[1]` 带目标区且 **不带** `UpdateAtReset` | 马上切 `FIRMWARE_UPDATE` 执行写入                                                              |
+| **复位后更新** | 同上，但 **带** `UpdateAtReset`                                 | 在 `RUNTIME` 只把目标记入 `UPDAUFTE_STATUS_M`；**复位后**在 `FIRMWARE_VERIFY` 再进入 `FIRMWARE_UPDATE` |
+
+
+`handle_update_at_reset()` **不做** staging 校验与 Flash 写入，只做 pending 登记。
 
 ---
 
-## 2) 全流程图（主线：`handle_update_requested`）
+## 4. 总调度：`handle_update_requested()`
+
+入口链：
+
+```text
+FIRMWARE_UPDATE → do_update() → handle_update_requested()
+```
+
+### 4.1 解析意图
+
+
+| `bit8[0]`          | 行为                                                          |
+| ------------------ | ----------------------------------------------------------- |
+| `PchUpdateIntent`  | 仅保留 PCH 合法位；写入 `update_intent1`                             |
+| `BmcUpdateIntent`  | 完整意图；若含 PCH 更新位则置 `BmcToPchStatus=1`（capsule 在 BMC staging） |
+| `BmcUpdateIntent2` | 当前工程无 AFM/CPLD，一般不使用                                        |
+
+
+`update_region = bit8[1] & PchBmcHROTActiveAndRecoveryUpdate`，再进入 `**while (update_region)**` 循环，**每轮只处理一个区域**。
+
+### 4.2 每轮优先级（固定顺序）
+
+```mermaid
+flowchart LR
+    START[while update_region 非 0] --> BMC{BMC 相关位?}
+    BMC -->|是| BMC_R[先 Recovery 再 Active]
+    BMC -->|否| PCH{PCH 相关位?}
+    PCH -->|是| PCH_R[先 Recovery 再 Active]
+    PCH -->|否| ROT{HROT 相关位?}
+    ROT -->|是| ROT_R[先 Recovery 再 Active]
+    ROT -->|否| ERR[不支持]
+    BMC_R --> EXEC[update_firmware_image]
+    PCH_R --> EXEC
+    ROT_R --> EXEC
+    EXEC --> CLR[清除本轮位 / 失败则 UPDATE_FAILED]
+    CLR --> START
+```
+
+
+
+同一 intent 若同时带 BMC + PCH，会 **多轮循环**：先做完 BMC（或本轮的 recovery/active），再处理 PCH。
+
+### 4.3 Recovery 与 Active 同批请求时
+
+若 `bit8[1]` 同时含 **Recovery** 与 **Active**（例如 `BmcActiveAndRecoveryUpdate`）：
+
+1. 先走 `handle_recovery_requested()`：本轮目标为 **Recovery 区**（`SECONDARY_FLASH_REGION`），并可能把 recovery 标为 pending，**先更新 Active** 以保证 staging 未被篡改。
+2. 下一轮或同轮后续再更新 **Active**（`PRIMARY_FLASH_REGION`）。
+
+### 4.4 循环结束
+
+
+| 条件                         | 状态机事件           |
+| -------------------------- | --------------- |
+| `update_region == 0` 且全程成功 | `UPDATE_DONE`   |
+| 否则                         | `UPDATE_FAILED` |
+
+
+若有变更，将 `cpld_update_status` 写回 `UPDATE_STATUS_UFM`。
+
+---
+
+## 5. 单区写入：`update_firmware_image()`
+
+`handle_update_requested()` 只负责调度；实际校验与写入在 `update_firmware_image()`（`intel_pfr_update.c`）。
 
 ```mermaid
 flowchart TD
-    A[收到更新事件] --> B{事件类型}
-    B -->|UPDATE_REQUESTED| C{UpdateAtReset?}
-    C -->|Yes| D[handle_update_at_reset<br/>仅写UPDATE_STATUS_UFM]
-    D --> E[后续reset/boot再触发更新]
-    C -->|No| F[切到FIRMWARE_UPDATE]
-    B -->|UPDATE_INTENT_2_REQUESTED| F
-    E --> F
+    IN[update_firmware_image] --> ADDR[从 UFM 读 staging / active PFM 地址]
+    ADDR --> ROT_CHK{ROT / Key Cancellation?}
+    ROT_CHK -->|HROT| ROT_U[ast1060_update]
+    ROT_CHK -->|否| PCH_MV{BmcToPchStatus?}
+    PCH_MV -->|是| COPY[BMC staging 拷到 PCH staging]
+    PCH_MV -->|否| STG
+    COPY --> STG[pfr_staging_verify 验签]
+    STG -->|失败| FAIL[Failure]
+    STG --> SVN[读 PFM SVN + anti-rollback]
+    SVN -->|失败| FAIL
+    SVN --> SEL{PRIMARY 还是 SECONDARY?}
 
-    F --> G[do_update]
-    G --> H[handle_update_requested]
-    H --> I[解析intent与update_region]
-    I --> J[读取并复制UFM状态到cpld_update_status]
-    J --> K{while(update_region)}
+    SEL -->|PRIMARY Active| ACT{RestrictActiveUpdate?}
+    ACT -->|是| FAIL
+    ACT -->|否| DEC[decompress_capsule → Active 区]
+    DEC --> OK[Success]
 
-    K --> L[选择本轮region与image_type<br/>BMC/PCH/HROT/AFM/CPLD]
-    L --> M{是否Recovery更新?}
-    M -->|Yes| N[handle_recovery_requested<br/>设置SECONDARY/处理pending]
-    M -->|No| O[设置PRIMARY与AO对象]
-    N --> P[update_firmware_image]
-    O --> P
-
-    P --> Q{单区域更新成功?}
-    Q -->|No| R[clear_pending_recovery_update<br/>Generate UPDATE_FAILED]
-    Q -->|Yes| S[记录handled_region]
-    R --> K
-    S --> K
-
-    K -->|全部处理完| T{update_region==0 && ret==Success}
-    T -->|Yes| U[Generate UPDATE_DONE]
-    T -->|No| V[Generate UPDATE_FAILED]
-    U --> W[按状态机规则转到FIRMWARE_VERIFY<br/>或SYSTEM_REBOOT]
-    V --> X[转到FIRMWARE_VERIFY]
-
-    U --> Y[必要时回写UFM状态]
-    V --> Y
-    Y --> Z[若AFM仍有pending，补发UPDATE_REQUESTED]
+    SEL -->|SECONDARY Recovery| REC[可选: staging 与 active PFM hash 一致]
+    REC --> WREC[update_recovery_region]
+    WREC --> SVNW[写 UFM SVN]
+    SVNW --> OK
 ```
 
----
 
-## 3) `handle_update_requested()` 详细拆解
 
-### 3.1 输入与上下文
+### 5.1 地址来源
 
-函数一开始做三件事：
 
-- 读取 `evt_ctx->data`（update intent 和位掩码）
-- `update_region = bit8[1] & PchBmcHROTActiveAndRecoveryUpdate`
-- 从 `UPDATE_STATUS_UFM` 读取缓存到 `cached_status`，并复制到 `cpld_update_status`
+| 目标   | Staging 地址 UFM 项                                | Recovery 目标 UFM 项            |
+| ---- | ----------------------------------------------- | ---------------------------- |
+| BMC  | `BMC_STAGING_REGION_OFFSET`                     | `BMC_RECOVERY_REGION_OFFSET` |
+| PCH  | `PCH_STAGING_REGION_OFFSET`（或经 BMC staging 搬运后） | `PCH_RECOVERY_REGION_OFFSET` |
+| HROT | `CONFIG_BMC_PFR_STAGING_OFFSET`（固定配置）           | ROT 专用更新路径                   |
 
-目的：后续每处理一个 region，都在 `cpld_update_status` 上更新状态，最后统一回写。
 
-### 3.2 解析 intent 来源
+Active 更新使用 provision 中的 `*_ACTIVE_PFM_OFFSET` 作为解压目标上下文。
 
-按 `bit8[0]` 分三类：
+### 5.2 必经检查
 
-- `PchUpdateIntent`
-  - 仅允许 PCH 相关位（以及 `UpdateAtReset` / `DynamicUpdate`）
-  - 非法 intent 会记录失败
-- `BmcUpdateIntent`
-  - 权限完整；若包含 PCH 更新，会置 `BmcToPchStatus=1`
-- `BmcUpdateIntent2`
-  - 补充处理 AFM、CPLD 更新位（受编译选项控制）
+1. **Staging 验签**：`update_fw->verify` → `pfr_staging_verify()`（Block0/Block1 + PFM，同 verify 文档）。
+2. **SVN**：`read_statging_area_pfm_svn` + `svn_policy_verify`（防回滚）。
+3. **Active 限制**：`RestrictActiveUpdate == 1` 时拒绝写 Active（recovery 场景下可能要求 staging 与 active PFM hash 一致才允许写 recovery）。
 
-### 3.3 `while (update_region)` 的调度策略
+### 5.3 写入方式
 
-循环每次处理一个“当前可执行目标”，核心分支是：
 
-- `BmcUpdateIntent/PchUpdateIntent` 分支：
-  - BMC（含 active/recovery）
-  - PCH（含 active/recovery）
-  - HROT（含 active/recovery）
-- `BmcUpdateIntent2` 分支：
-  - AFM（含 active/recovery）
-  - CPLD 更新
+| 区域                     | 方式                                                    |
+| ---------------------- | ----------------------------------------------------- |
+| BMC / PCH **Active**   | `decompress_capsule()`（按 `DynamicUpdate` 决定是否含动态区）    |
+| BMC / PCH **Recovery** | `update_recovery_region()`（staging 内容写入 recovery 区）   |
+| **HROT**               | `ast1060_update()`（ROT 镜像专用，不走 PCH/BMC decompress 路径） |
 
-如果命中 recovery 位，会先走 `handle_recovery_requested()` 来设置本轮 recovery 上下文（例如 `evt_ctx_wrap.flash=SECONDARY_FLASH_REGION`、pending 标志处理等）。
-
-如果是 active 路径，则本轮会设置：
-
-- `evt_ctx_wrap.flash = PRIMARY_FLASH_REGION`
-- `evt_ctx_wrap.flag = UPDATE_DYNAMIC`（按请求位）
-- 对应 `ao_data_wrap`（如 `bmc_active_object` / `pch_active_object` / `afm_active_object`）
-
-### 3.4 单轮执行与失败处理
-
-当 `image_type != 0xFFFFFFFF` 时，调用：
-
-- `update_firmware_image(image_type, ao_data_wrap, &evt_ctx_wrap, &cpld_update_status, evt_ctx)`
-
-若失败：
-
-- `clear_pending_recovery_update(&cpld_update_status, region_index)`
-- `GenerateStateMachineEvent(UPDATE_FAILED, ...)`
-
-### 3.5 循环结束后的总结果
-
-循环结束后统一决策：
-
-- `update_region == 0 && ret == Success` -> `UPDATE_DONE`
-- 否则 -> `UPDATE_FAILED`
-
-并在状态有变化时把 `cpld_update_status` 回写到 `UPDATE_STATUS_UFM`。
-
-若 AFM 还有 pending（`AFM_PENDING_UPDATE_STATE`），会自动再发一次 `UPDATE_REQUESTED` 继续处理。
 
 ---
 
-## 4) `update_firmware_image()` 详细流程
+## 6. 更新完成后状态机去向
 
-`handle_update_requested()` 只负责调度；真正“写固件”的主逻辑在 `update_firmware_image()`。
+```mermaid
+stateDiagram-v2
+    [*] --> RUNTIME
+    RUNTIME --> FIRMWARE_UPDATE: 立即更新 intent
+    FIRMWARE_VERIFY --> FIRMWARE_UPDATE: 复位后 pending 更新
+    FIRMWARE_UPDATE --> FIRMWARE_VERIFY: UPDATE_DONE 且非 HROT active
+    FIRMWARE_UPDATE --> SYSTEM_REBOOT: UPDATE_DONE 且含 HROT Active 更新
+    FIRMWARE_UPDATE --> FIRMWARE_VERIFY: UPDATE_FAILED
+    FIRMWARE_VERIFY --> RUNTIME: VERIFY_DONE
+```
 
-### 4.1 前置配置
 
-- 根据 `image_type` 决定 `source_address`、`active_pfm_addr`
-- 设置 `pfr_manifest->state/image_type/flash_id/address/staging_address`
-- 调 `check_rot_capsule_type()` 识别 capsule 类型（普通、key cancellation 等）
 
-特殊情况：
 
-- `ROT_TYPE` 走 `ast1060_update(...)`
-- `AFM_TYPE` 走 `update_afm_image(...)`
-- `CPLD_TYPE` 走 `verify_and_update_cpld_images(...)`
+| 事件                                                         | 下一状态              | 说明                                  |
+| ---------------------------------------------------------- | ----------------- | ----------------------------------- |
+| `UPDATE_DONE`                                              | `FIRMWARE_VERIFY` | 重新认证已更新的镜像                          |
+| `UPDATE_DONE` 且 `BmcUpdateIntent` + 已处理 `HROTActiveUpdate` | `SYSTEM_REBOOT`   | 更新了 ROT/PFR 自身，需整机复位                |
+| `UPDATE_FAILED`                                            | `FIRMWARE_VERIFY` | 仍进入校验路径，由认证结果决定后续 recovery/lockdown |
 
-### 4.2 PCH from BMC staging 场景
-
-当 `update_type == PCH_TYPE && BmcToPchStatus == 1`：
-
-- 先把 `BmcToPchStatus` 清零
-- 准备 PCH staging 地址
-- 非 pending-recovery 场景下执行 `pfr_staging_pch_staging(...)` 做搬运
-
-### 4.3 必过检查：验签 + SVN
-
-统一执行：
-
-- `Staging Area verification`（`update_fw->base->verify`）
-- 读取 staging 的 PFM SVN（`read_statging_area_pfm_svn`）
-- 按 BMC/PCH 策略做 `svn_policy_verify`（anti-rollback）
-
-任一失败都直接返回 `Failure` 并记录失败码。
-
-### 4.4 Active / Recovery 分流
-
-- `flash_select == PRIMARY_FLASH_REGION`（active）
-  - 若 `RestrictActiveUpdate==1` 则拒绝
-  - BMC/PCH 通过 `decompress_capsule(...)` 写 active 区
-
-- `flash_select == SECONDARY_FLASH_REGION`（recovery）
-  - 读取 recovery 目标地址
-  - 必要时比对 staged 与 active 镜像（受 `RestrictActiveUpdate` 影响）
-  - `update_recovery_region(...)` 写 recovery 区
-  - 成功后更新对应 UFM SVN
 
 ---
 
-## 5) 状态机收敛（更新完成后的去向）
+## 7. BMC 侧推荐操作顺序（示例）
 
-状态机在 `FIRMWARE_UPDATE` 中处理结果事件：
+以下为 **立即更新 BMC Active** 的典型顺序；多区域组合时按 §4.2 由固件自动拆轮。
 
-- `UPDATE_DONE`
-  - 若 `bit8[0]==BmcUpdateIntent` 且 `bit8[3]` 包含 `HROTActiveUpdate`：
-    - 进入 `SYSTEM_REBOOT`（更新 PFR/ROT 后需要重启）
-  - 否则进入 `FIRMWARE_VERIFY`
-- `UPDATE_FAILED`
-  - 进入 `FIRMWARE_VERIFY`
+```text
+1. 将 update capsule 写入 BMC Staging 区（地址由 provision 的 BMC_STAGING_REGION_OFFSET 决定）
+2. 确认 capsule 与当前 provision 的 Root Key / 布局一致
+3. 平台已进入 RUNTIME
+4. 写 BmcUpdateIntent：bit8[1] = BmcActiveUpdate（或 BmcActiveAndRecoveryUpdate 等）
+5. 等待 ROT 完成 FIRMWARE_UPDATE（平台状态可能显示 BMC_FW_UPDATE）
+6. 收到 UPDATE_DONE 后进入 FIRMWARE_VERIFY；通过则回到 RUNTIME
+```
 
-因此最终都会回到验证路径，只有特定场景会先重启。
+若希望 **下次复位再刷**，在第 4 步的 `bit8[1]` 中 **或上** `UpdateAtReset`，并保证后续会触发平台复位；ROT 在下次 `FIRMWARE_VERIFY` 开头消费 pending 再进入 `FIRMWARE_UPDATE`。
 
----
-
-## 6) `handle_update_at_reset()` 在主流程中的定位
-
-虽然本文主入口是 `handle_update_requested()`，但需要明确 `handle_update_at_reset()` 的角色：
-
-- 它只做“登记”，不做实际写入
-- 把 `PCH/BMC/HROT` 的 active/recovery 目标写入 `UPDATE_STATUS_UFM`
-- 后续由状态机在合适时机进入 `FIRMWARE_UPDATE`，再由 `handle_update_requested()` 真正执行
-
-可以把它理解为：**延后更新请求的持久化入口**。
+**经 BMC 更新 PCH**：intent 中带 `PchActiveUpdate` / `PchRecoveryUpdate` 时，固件置 `BmcToPchStatus`，从 **BMC staging** 读取 capsule，必要时先 `pfr_staging_pch_staging` 拷到 PCH staging，再按 PCH 流程验签写入。
 
 ---
 
-## 7) 调试建议（按日志定位）
+## 8. 与 Recovery / Verify 的关系
 
-建议按这个顺序看日志：
 
-- `FIRMWARE_UPDATE Event Data`（确认进入 `handle_update_requested`）
-- `BMC/PCH/ROT/AFM/CPLD ... Update`（确认 region 调度顺序）
-- `Staging Area verification`（验签是否通过）
-- `Anti rollback` / `Restrict Active Update`（策略拒绝点）
-- `UPDATE_DONE` 或 `UPDATE_FAILED`（最终状态机事件）
+| 阶段                                | 文档                                         |
+| --------------------------------- | ------------------------------------------ |
+| Staging / Active 验签格式             | [verify.md](./verify.md)                   |
+| 认证失败后 staging → recovery → active | [intel_recovery.md](./intel_recovery.md)   |
+| Flash 三区地址配置                      | [intel_provision.md](./intel_provision.md) |
+
+
+更新与恢复共用同一套 **staging / recovery / active** 偏移；provision 错误会导致更新验签失败或写错区域。
 
 ---
 
-## 8) 一句话总结
+## 9. 相关源码
 
-`handle_update_requested()` 是整个 update 的“总调度入口”：它把 update intent 拆成分区域任务，逐个调用 `update_firmware_image()` 执行，并把结果收敛成状态机事件；`handle_update_at_reset()` 只是延后场景下的 UFM 登记入口。  
+
+| 文件                     | 内容                                                      |
+| ---------------------- | ------------------------------------------------------- |
+| `AspeedStateMachine.c` | `handle_update_requested`、`handle_update_at_reset`、状态迁移 |
+| `intel_pfr_update.c`   | `update_firmware_image`、`pfr_staging_verify`            |
+| `Smbus_mailbox.c`      | `BmcUpdateIntent` → `UPDATE_REQUESTED`                  |
+| `Smbus_mailbox.h`      | `UPDATE_INTENT` 位定义                                     |
+
+
