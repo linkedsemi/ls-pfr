@@ -75,7 +75,7 @@
  * required by TwPM. Also, we can't include implementation header from
  * this file because it would result in mixing of Zephyr and MS TPM headers in
  * TwPM application.
- * 
+ *
  * Ideally, Kconfig could be used to configure TPM and select needed options in
  * WolfSSL.
  */
@@ -88,17 +88,18 @@
 #define HAVE_ECC
 
 /* Expose additional ECC primitives */
-#define WOLFSSL_PUBLIC_ECC_ADD_DBL 
+#define WOLFSSL_PUBLIC_ECC_ADD_DBL
 #define ECC_TIMING_RESISTANT
 
 /* Enables Shamir calc method */
 #define ECC_SHAMIR
 
 /* The TPM only needs low level ECC crypto */
-#define NO_ECC_SIGN
-#define NO_ECC_VERIFY
-#define NO_ECC_SECP
-
+/* ECC OFF */
+// #define NO_ECC_SIGN
+// #define NO_ECC_VERIFY
+// #define NO_ECC_SECP
+/* ECC OFF  */
 /* Disable explicit RSA. The TPM support for RSA is dependent only on TFM */
 #define NO_RSA
 #define NO_RC4

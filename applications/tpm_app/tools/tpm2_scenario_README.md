@@ -220,7 +220,7 @@ export TPM2_RUN_ALL_INCLUDE_SHUTDOWN=1
 | `tpm2_scenario_11_object_certify.sh` | `tbl-certify` |
 | `tpm2_scenario_12_aes_encryptdecrypt.sh` | `tbl-encryptdecrypt`（AES128CFB） |
 | `tpm2_scenario_13_loadexternal_rsa_pem.sh` | `tbl-loadexternal`（OpenSSL PEM） |
-| `tpm2_scenario_14_ecc_ecdh_keygen.sh` | `tbl-ecc-parameters`，`tbl-ecdh-keygen`，`tbl-ecc-ephemeral`（无 ECC 则 SKIP） |
+| `tpm2_scenario_14_ecc_ecdh_keygen.sh` | 完整 ECC（P256+P384 签验+ECDH+ZGen）；**树莓派用法见 `tpm2_scenario_USAGE.md` 附录 14** |
 | `tpm2_scenario_15_nv_counter_increment.sh` | `tbl-nv-increment` + NV counter 定义；默认 `NV_IDX=0x0180FF03` |
 | `tpm2_scenario_16_nv_extend.sh` | `tbl-nv-extend`；**未设置 `NV_IDX` 时**在 **`0x0180FF06`–`0x0180FF1F`** 内自动选第一个空闲索引（避免与残留或其它场景默认冲突）；显式 **`NV_IDX=...`** 时要求该索引未占用 |
 | `tpm2_scenario_17_optional_shutdown_startup.sh` | `shutdown` / `startup` 状态机；**默认 SKIP**；仅当 `TPM2_SCENARIO_ALLOW_SHUTDOWN=1` 时执行（**危险**） |
@@ -280,16 +280,8 @@ export TPM2_RUN_ALL_INCLUDE_SHUTDOWN=1
 
 ### `scenario_14` / `scenario_25`（ECC）
 
-- **现象**：
-  - `CreatePrimary` 报 `0x2D2`（scheme 不兼容）
-  - `ECDH_ZGen` 报 `0x182`（attributes 不兼容）
-  - `tpm2_ecdhkeygen` 参数不兼容（`-t` vs `-o`）
-- **处理**：
-  - 自动优先尝试兼容模板（如 `ecc256` / `ecc256:null`）
-  - `createprimary` 后立即 `readpublic` 校验 context
-  - 自动识别 `tpm2_ecdhkeygen` 参数风格（新旧版本）
-  - `scenario_25` 默认使用 `unrestricted decrypt` ECC key（可由 `TPM2_SCENARIO_ECC_PRIMARY_ATTRS` 覆盖）
-- **结果**：不支持 ECC 或命令缺失时按设计 `SKIP`，支持路径走完整正向链路。
+- **scenario_14** 树莓派 scp / 默认 P256+P384 / 单曲线：**见 `tpm2_scenario_USAGE.md` 附录 14**。
+- **scenario_25** 仍专注 `ecdhzgen` 单测；ZGen 失败（如 0x182）时单独跑 25。
 
 ### `scenario_20`（raw negative）
 
