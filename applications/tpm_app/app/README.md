@@ -19,7 +19,7 @@
 
 ---
 
-## b271970 
+## b271970
 
 **问题：**
 - Set type conflict
@@ -136,3 +136,6 @@ SET 在modules/hal/linkedsemi/hal_driver/api/HAL_def.h和modules/ms-tpm-20-ref/T
 - **`twpm_init()`** 之后起 **`tpm_bringup`** 线程（32 KiB 栈），顺序跑 **`TPM2_Startup(CLEAR)`**、**`twpm_prest_selftest()`（full）**；**`main`** 只等信号量。
 - **`init.c`**：预自检；**`run_command.c`**：修正 **setjmp / `jb_valid`**。
 - **`main`**：挂 SPI 回调、创建 **`tpm_worker`** 后打 **ready** 日志，便于主机对齐 bind。
+
+## ECC_sign_verify
+- **`增加测试sh文件ECC签名验签的测试同时支持256 384 测试，521需手动打开，但是目前固件不支持521

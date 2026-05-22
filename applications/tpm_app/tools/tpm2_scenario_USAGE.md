@@ -23,6 +23,7 @@ export TPM2TOOLS_TCTI=device:/dev/tpmrm0
 ```bash
 ./tpm2_scenario_01_health_capabilities.sh
 ./tpm2_scenario_06_hash_hmac.sh
+# ECC 完整测试（scenario_14）→ 见文末「附录 14」
 ```
 
 ## 4) 运行全部场景（推荐）
@@ -52,7 +53,7 @@ export TPM2_RUN_ALL_ACCEPTANCE=1
 
 ## 5) 按 hash 算法遍历
 
-默认会遍历 `sha256 sha384 sha512`。  
+默认会遍历 `sha256 sha384 sha512`。
 可按 `sha256/sha384/sha512` 逐轮执行：
 
 ```bash
@@ -177,4 +178,80 @@ TPM2_POWERCUT_ON_WAIT_MS=3000 \
 说明：
 - `tpm2_scenario_fieldupgrade_validate.sh` 只做包签名/版本策略/TPM连通性校验，不执行 destructive apply。
 - `tpm2_scenario_powercut_consistency_driver.sh` 依赖外部硬件台，`TPM2_POWERCUT_CONTROLLER_CMD` 需提供 `power_off` / `power_on` 两个动作。
+
+---
+
+# 附录 14：`tpm2_scenario_14_ecc_ecdh_keygen.sh` 用法（树莓派示例）
+
+脚本测 **ECC 签验 + ECDH**；**默认跑 P256 + P384 两轮**（不含 P521）。
+
+> **备注（TwPM / 驱动）**：当前固件/驱动**不支持 P521** 签验；`getcap` 里即便列出 P521 也不要当作必测项。日常只跑 P256+P384 即可。
+
+## 14.1 先把脚本传到树莓派
+
+在**有最新脚本的那台电脑**上，进入 `tpm2_scenario_14_ecc_ecdh_keygen.sh` 所在目录，执行（把 IP 换成你的 Pi）：
+
+```bash
+scp tpm2_scenario_14_ecc_ecdh_keygen.sh pi@10.10.20.118:~/Desktop/tpm2_tool/
+```
+
+同目录还需有 `tpm2_scenario_common.inc.sh`（若 Pi 上还没有，一并拷贝）：
+
+```bash
+scp tpm2_scenario_common.inc.sh pi@10.10.20.118:~/Desktop/tpm2_tool/
+```
+
+## 14.2 树莓派上跑 P256 + P384（默认）
+
+```bash
+bash ~/Desktop/tpm2_tool/tpm2_scenario_14_ecc_ecdh_keygen.sh
+```
+
+或：
+
+```bash
+cd ~/Desktop/tpm2_tool
+bash tpm2_scenario_14_ecc_ecdh_keygen.sh
+```
+
+通过时末尾类似：
+
+```text
+== scenario_14 FINAL: pass=2 fail=0 ==
+== RESULT: PASS (all rounds completed) ==
+```
+
+`TPM2TOOLS_TCTI` 可不手写；脚本会自动选 `/dev/tpmrm0`（需用户在 `tss` 组或有设备权限）。
+
+## 14.3 只跑单条曲线
+
+先 `cd ~/Desktop/tpm2_tool` 或写全路径 `bash ~/Desktop/tpm2_tool/...`。
+
+**只跑 P256：**
+
+```bash
+TPM2_SCENARIO_ECC_ALL_CURVES=0 bash ~/Desktop/tpm2_tool/tpm2_scenario_14_ecc_ecdh_keygen.sh
+```
+
+（`TPM2_SCENARIO_ECC_CURVE` 默认就是 `p256`，可不写。）
+
+**只跑 P384：**
+
+```bash
+TPM2_SCENARIO_ECC_ALL_CURVES=0 TPM2_SCENARIO_ECC_CURVE=p384 bash ~/Desktop/tpm2_tool/tpm2_scenario_14_ecc_ecdh_keygen.sh
+```
+
+**只跑 P521（不推荐，驱动/TwPM 不支持）：**
+
+```bash
+TPM2_SCENARIO_ECC_ALL_CURVES=0 TPM2_SCENARIO_ECC_CURVE=p521 bash ~/Desktop/tpm2_tool/tpm2_scenario_14_ecc_ecdh_keygen.sh
+```
+
+或在默认 P256+P384 之外**额外**加一轮 P521（仅软件 TPM 等环境尝试）：
+
+```bash
+TPM2_SCENARIO_ECC_INCLUDE_P521=1 bash ~/Desktop/tpm2_tool/tpm2_scenario_14_ecc_ecdh_keygen.sh
+```
+
+Pi 上纯软件 TPM 可试 P521；**TwPM 产品侧请勿依赖 P521 结果**。
 
