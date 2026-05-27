@@ -139,3 +139,5 @@ SET 在modules/hal/linkedsemi/hal_driver/api/HAL_def.h和modules/ms-tpm-20-ref/T
 
 ## ECC_sign_verify
 - **`增加测试sh文件ECC签名验签的测试同时支持256 384 测试，521需手动打开，但是目前固件不支持521
+## rsa_add_otbn
+- **`增加rsa调用otbn的接口
