@@ -1,14 +1,13 @@
 # 固件变更说明
 
-## rsa_add_otbn
-- **`增加rsa调用otbn的接口
-## ECC_sign_verify
-- **`增加测试sh文件ECC签名验签的测试同时支持256 384 测试，521需手动打开，但是目前固件不支持521
 ## Resolve_inet_addr_conflicts
 - **`解决编译报错：inet_addr在wolfssl与zephyr编译冲突问题
 - **`原因：`zephyr/lib/posix/options/net.c与modules/lib/wolfssl/wolfssl/test.h定义不一致
 - **`解决`修改CONFIG_POSIX_API=n不编译zephyr的这个inet_addr，只编译wolfssl即可
-
+## rsa_add_otbn
+- **`增加rsa调用otbn的接口
+## ECC_sign_verify
+- **`增加测试sh文件ECC签名验签的测试同时支持256 384 测试，521需手动打开，但是目前固件不支持521
 
 ## 主机 tpm2-tools（树莓派版本兼容）
 
