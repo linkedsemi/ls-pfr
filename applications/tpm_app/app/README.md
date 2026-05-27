@@ -1,5 +1,14 @@
 # 固件变更说明
 
+## rsa_add_otbn
+- **`增加rsa调用otbn的接口
+## ECC_sign_verify
+- **`增加测试sh文件ECC签名验签的测试同时支持256 384 测试，521需手动打开，但是目前固件不支持521
+## Resolve_inet_addr_conflicts
+- **`解决编译报错：inet_addr在wolfssl与zephyr编译冲突问题
+- **`原因：`zephyr/lib/posix/options/net.c与modules/lib/wolfssl/wolfssl/test.h定义不一致
+- **`解决`修改CONFIG_POSIX_API=n不编译zephyr的这个inet_addr，只编译wolfssl即可
+
 
 ## 主机 tpm2-tools（树莓派版本兼容）
 
@@ -136,8 +145,3 @@ SET 在modules/hal/linkedsemi/hal_driver/api/HAL_def.h和modules/ms-tpm-20-ref/T
 - **`twpm_init()`** 之后起 **`tpm_bringup`** 线程（32 KiB 栈），顺序跑 **`TPM2_Startup(CLEAR)`**、**`twpm_prest_selftest()`（full）**；**`main`** 只等信号量。
 - **`init.c`**：预自检；**`run_command.c`**：修正 **setjmp / `jb_valid`**。
 - **`main`**：挂 SPI 回调、创建 **`tpm_worker`** 后打 **ready** 日志，便于主机对齐 bind。
-
-## ECC_sign_verify
-- **`增加测试sh文件ECC签名验签的测试同时支持256 384 测试，521需手动打开，但是目前固件不支持521
-## rsa_add_otbn
-- **`增加rsa调用otbn的接口
