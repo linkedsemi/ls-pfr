@@ -13,8 +13,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <spi_filter.h>
-#include "gpio/gpio_aspeed.h"
-#include "AspeedStateMachine/AspeedStateMachine.h"
+#include "gpio/gpio_linkedsemi.h"
+#include "LinkedsemiStateMachine/LinkedsemiStateMachine.h"
 #include "Smbus_mailbox/Smbus_mailbox.h"
 #include "pfr/pfr_ufm.h"
 #include "burn_flash/burn_1v8_flash.h"
@@ -466,7 +466,7 @@ static int cmd_asm_event(const struct shell *shell, size_t argc, char **argv, vo
 	ARG_UNUSED(argc);
 	ARG_UNUSED(argv);
 
-	enum aspeed_pfr_event evt = (enum aspeed_pfr_event)((uint32_t)data & 0x000000FF);
+	enum linkedsemi_pfr_event evt = (enum linkedsemi_pfr_event)((uint32_t)data & 0x000000FF);
 	uint32_t evt_data = ((uint32_t)data & 0xFFFFFF00) >> 8;
 
 	shell_print(shell, "Sending event[%d] evt_data[%08x]", evt, evt_data);
@@ -931,7 +931,7 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_asm_cmds,
 );
 
 SHELL_STATIC_SUBCMD_SET_CREATE(sub_test_cmds,
-	SHELL_CMD(asm, &sub_asm_cmds, "Aspeed state machine test commands", NULL),
+	SHELL_CMD(asm, &sub_asm_cmds, "Linkedsemi state machine test commands", NULL),
 	SHELL_CMD(spif, &sub_spif_cmds, "SPIF controls", NULL),
 #if defined(CONFIG_I2C_FILTER_LINKEDSEMI)
 	SHELL_CMD(i2cf, &sub_i2cf_cmds, "Linkedsemi I2C filter (i2cf) test", NULL),

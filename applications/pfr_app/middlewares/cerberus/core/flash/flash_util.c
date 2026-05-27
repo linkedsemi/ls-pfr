@@ -3,7 +3,6 @@
 
 #include <stdbool.h>
 #include <zephyr/kernel.h>
-#include <soc.h>
 #include "platform_api.h"
 #include "flash_util.h"
 #include "flash_common.h"
@@ -418,11 +417,7 @@ int flash_hash_update_noncontiguous_contents (const struct flash *flash,
 #define HASH_FIFO_SIZE          1024
 #define HASH_BUFFER_COUNT       2
 
-#if defined(CONFIG_SPI_DMA_SUPPORT_ASPEED)
-static uint8_t hash_buffer[HASH_BUFFER_COUNT][FLASH_VERIFICATION_SIZE] NON_CACHED_BSS_ALIGN16;
-#else
 static uint8_t hash_buffer[HASH_BUFFER_COUNT][FLASH_VERIFICATION_SIZE] __aligned(16);
-#endif
 
 // thread
 static bool thread_created;

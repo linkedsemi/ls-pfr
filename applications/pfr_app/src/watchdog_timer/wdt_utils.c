@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -8,8 +8,8 @@
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include "include/SmbusMailBoxCom.h"
-#include "AspeedStateMachine/common_smc.h"
-#include "AspeedStateMachine/AspeedStateMachine.h"
+#include "LinkedsemiStateMachine/common_smc.h"
+#include "LinkedsemiStateMachine/LinkedsemiStateMachine.h"
 #include "Smbus_mailbox/Smbus_mailbox.h"
 #include "wdt_utils.h"
 
@@ -18,7 +18,7 @@ uint8_t gWdtBootStatus = 0;
 
 static void wdt_callback_bmc_timeout(struct k_timer *tmr)
 {
-	union aspeed_event_data data = {0};
+	union linkedsemi_event_data data = {0};
 	byte update_intent = GetBmcUpdateIntent2();
 
 	data.bit8[0] = BMC_EVENT;
@@ -37,7 +37,7 @@ static void wdt_callback_bmc_timeout(struct k_timer *tmr)
 #if defined(CONFIG_INTEL_PFR)
 static void wdt_callback_acm_timeout(struct k_timer *tmr)
 {
-	union aspeed_event_data data = {0};
+	union linkedsemi_event_data data = {0};
 
 	data.bit8[0] = PCH_EVENT;
 	LOG_ERR("ACM Boot WDT Timeout");
@@ -49,7 +49,7 @@ static void wdt_callback_acm_timeout(struct k_timer *tmr)
 
 static void wdt_callback_bios_timeout(struct k_timer *tmr)
 {
-	union aspeed_event_data data = {0};
+	union linkedsemi_event_data data = {0};
 
 	data.bit8[0] = PCH_EVENT;
 	if (gWdtBootStatus & WDT_IBB_BOOT_DONE_MASK) {
@@ -66,7 +66,7 @@ static void wdt_callback_bios_timeout(struct k_timer *tmr)
 #ifdef SUPPORT_ME
 static void wdt_callback_me_timeout(struct k_timer *tmr)
 {
-	union aspeed_event_data data = {0};
+	union linkedsemi_event_data data = {0};
 
 	data.bit8[0] = PCH_EVENT;
 	LOG_ERR("ME Boot WDT Timeout");
@@ -78,7 +78,7 @@ static void wdt_callback_me_timeout(struct k_timer *tmr)
 #else
 static void wdt_callback_bios_timeout(struct k_timer *tmr)
 {
-	union aspeed_event_data data = {0};
+	union linkedsemi_event_data data = {0};
 
 	data.bit8[0] = PCH_EVENT;
 	LOG_ERR("BIOS Boot WDT Timeout");

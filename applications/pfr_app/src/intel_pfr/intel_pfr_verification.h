@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -272,4 +272,3 @@ int intel_pfr_pit_level2_verify(void);
 int intel_fvms_verify(struct pfr_manifest *manifest);
 int intel_fvm_verify(struct pfr_manifest *manifest);
 #endif
-

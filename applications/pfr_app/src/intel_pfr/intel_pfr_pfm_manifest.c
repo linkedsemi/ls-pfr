@@ -1,17 +1,17 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
 
 #include <zephyr/logging/log.h>
-#include <flash/flash_aspeed.h>
+#include <flash/flash_linkedsemi.h>
 #include <sys/types.h>
 #include <zephyr/storage/flash_map.h>
 
 #include "intel_pfr_pfm_manifest.h"
 #include "intel_pfr_definitions.h"
-#include "AspeedStateMachine/common_smc.h"
+#include "LinkedsemiStateMachine/common_smc.h"
 #include "intel_pfr_provision.h"
 #include "intel_pfr_update.h"
 #include "pfr/pfr_common.h"
@@ -317,7 +317,7 @@ int fvm_spi_region_verification(struct pfr_manifest *manifest)
 
 #if defined(CONFIG_PFR_SPDM_ATTESTATION)
 #if (CONFIG_AFM_SPEC_VERSION == 4)
-#include <aspeed_util.h>
+#include <linkedsemi_util.h>
 #include "SPDM/SPDMRequester.h"
 int verify_internal_afm(struct pfr_manifest *pfr_manifest, uint32_t flash_type)
 {

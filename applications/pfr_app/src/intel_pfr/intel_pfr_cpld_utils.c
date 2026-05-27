@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 ASPEED Technology Inc.
+ * Copyright (c) 2023 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -10,12 +10,12 @@
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/sys/crc.h>
 #include <zephyr/kernel.h>
-#include "AspeedStateMachine/common_smc.h"
-#include "AspeedStateMachine/AspeedStateMachine.h"
+#include "LinkedsemiStateMachine/common_smc.h"
+#include "LinkedsemiStateMachine/LinkedsemiStateMachine.h"
 #include "Smbus_mailbox/Smbus_mailbox.h"
 #include "include/SmbusMailBoxCom.h"
 #include "intel_pfr_cpld_utils.h"
-#include "gpio/gpio_aspeed.h"
+#include "gpio/gpio_linkedsemi.h"
 #include "pfr/pfr_util.h"
 #include "i2c/i2c_util.h"
 
@@ -278,7 +278,7 @@ error:
 int intel_rsu_hide_rsu(void)
 {
 	struct gpio_dt_spec hide_rsu_dt_spec =
-			GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs),
+			GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs),
 					scm_rsu_hide_out_gpios, 0);
 	LOG_INF("[PFR->CPLD] Hide RSU IP[%s %d]", hide_rsu_dt_spec.port->name,
 			hide_rsu_dt_spec.pin);
@@ -290,7 +290,7 @@ int intel_rsu_hide_rsu(void)
 int intel_rsu_unhide_rsu(void)
 {
 	struct gpio_dt_spec hide_rsu_dt_spec =
-			GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs),
+			GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs),
 					scm_rsu_hide_out_gpios, 0);
 	LOG_INF("[PFR->CPLD] Unhide RSU IP[%s %d]", hide_rsu_dt_spec.port->name,
 			hide_rsu_dt_spec.pin);
@@ -370,12 +370,12 @@ int intel_rsu_get_scm_board_id(void)
 {
 	uint8_t id;
 	const struct gpio_dt_spec board_id[] = {
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), scm_board_id0_in_gpios, 0),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), scm_board_id1_in_gpios, 0),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), scm_board_id2_in_gpios, 0),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), scm_board_id3_in_gpios, 0),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), scm_board_id4_in_gpios, 0),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), scm_board_id5_in_gpios, 0),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), scm_board_id0_in_gpios, 0),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), scm_board_id1_in_gpios, 0),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), scm_board_id2_in_gpios, 0),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), scm_board_id3_in_gpios, 0),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), scm_board_id4_in_gpios, 0),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), scm_board_id5_in_gpios, 0),
 	};
 	for (uint8_t bit = 0; bit < 6; ++bit) {
 		gpio_pin_configure_dt(&board_id[bit], GPIO_INPUT);
@@ -589,12 +589,12 @@ uint8_t intel_hs_get_mb_board_id(void)
 #else
 	uint8_t id;
 	const struct gpio_dt_spec board_id[] = {
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), mb_board_id0_in_gpios, 0),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), mb_board_id1_in_gpios, 0),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), mb_board_id2_in_gpios, 0),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), mb_board_id3_in_gpios, 0),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), mb_board_id4_in_gpios, 0),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), mb_board_id5_in_gpios, 0),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), mb_board_id0_in_gpios, 0),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), mb_board_id1_in_gpios, 0),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), mb_board_id2_in_gpios, 0),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), mb_board_id3_in_gpios, 0),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), mb_board_id4_in_gpios, 0),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), mb_board_id5_in_gpios, 0),
 	};
 	for (uint8_t bit = 0; bit < 6; ++bit) {
 		gpio_pin_configure_dt(&board_id[bit], GPIO_INPUT);
@@ -612,9 +612,9 @@ uint8_t intel_hs_get_mb_revid(void)
 #else
 	uint8_t id;
 	const struct gpio_dt_spec board_id[] = {
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), mb_board_revid0_in_gpios, 0),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), mb_board_revid1_in_gpios, 0),
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), mb_board_revid2_in_gpios, 0),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), mb_board_revid0_in_gpios, 0),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), mb_board_revid1_in_gpios, 0),
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), mb_board_revid2_in_gpios, 0),
 	};
 	for (uint8_t bit = 0; bit < 3; ++bit) {
 		gpio_pin_configure_dt(&board_id[bit], GPIO_INPUT);

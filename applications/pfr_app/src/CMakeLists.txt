@@ -1,12 +1,12 @@
-# Copyright (c) 2022 ASPEED Technology Inc.
+# Copyright (c) 2022 Linkedsemi Technology Inc.
 # SPDX-License-Identifier: MIT
 
-# Generate aspeed-zephyr-project version header
+# Generate linkedsemi-zephyr-project version header
 
 target_sources(app PRIVATE main.c)
 
 # Common layer
-add_subdirectory(AspeedStateMachine)
+add_subdirectory(LinkedsemiStateMachine)
 add_subdirectory(common)
 add_subdirectory(engineManager)
 add_subdirectory(i2c)

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -7,8 +7,8 @@
 #include <zephyr/logging/log.h>
 #include <stdint.h>
 #include <zephyr/posix/time.h>
-#include "AspeedStateMachine/common_smc.h"
-#include "AspeedStateMachine/AspeedStateMachine.h"
+#include "LinkedsemiStateMachine/common_smc.h"
+#include "LinkedsemiStateMachine/LinkedsemiStateMachine.h"
 #include "pfr/pfr_common.h"
 #include "pfr/pfr_util.h"
 #include "flash/flash_wrapper.h"

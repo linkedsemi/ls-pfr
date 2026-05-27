@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -10,6 +10,9 @@
 #include <zephyr/kernel.h>
 #include <stddef.h>
 #include <zephyr/device.h>
+
+#include "flash/flash_master.h"
+#include "flash/flash.h"
 
 #define SECTOR_SIZE 0x1000
 #define BLOCK_SIZE  0x10000
@@ -332,6 +335,3 @@ int rot_flash_erase(uint8_t device_id, uint32_t address, uint32_t size, bool sec
 int bmc_pch_get_flash_size(uint8_t device_id);
 int rot_get_region_size(uint8_t device_id);
 int get_block_erase_size(uint8_t device_id);
-#if defined(CONFIG_SPI_DMA_SUPPORT_ASPEED) || defined(CONFIG_SPI_WRITE_DMA_SUPPORT_ASPEED)
-void init_flash_rw_buf_mutex(void);
-#endif

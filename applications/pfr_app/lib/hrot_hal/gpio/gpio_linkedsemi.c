@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -12,92 +12,25 @@
 #include <zephyr/sys/util.h>
 
 #include <zephyr/drivers/gpio.h>
-#include "gpio_aspeed.h"
+#include "gpio_linkedsemi.h"
 #include "HAL_def.h"
 #include "platform/platform_gpio_ctrl.h"
 #include "zephyr/logging/log_core.h"
 #include <spi_filter.h>
 
 /*
- * Board devicetree may provide either linkedsemi or aspeed compatible for the
- * PFR GPIO common node. Select the first "okay" node we can find.
+ * Board devicetree provides linkedsemi,pfr-gpio-common for PFR GPIO.
  */
 #if DT_HAS_COMPAT_STATUS_OKAY(linkedsemi_pfr_gpio_common)
 #define PFR_GPIO_COMMON_NODE DT_COMPAT_GET_ANY_STATUS_OKAY(linkedsemi_pfr_gpio_common)
-#elif DT_HAS_COMPAT_STATUS_OKAY(linkedsemi_pfr_gpio_common)
-#define PFR_GPIO_COMMON_NODE DT_COMPAT_GET_ANY_STATUS_OKAY(linkedsemi_pfr_gpio_common)
 #else
-#error "no correct pfr gpio device (need linkedsemi_pfr_gpio_common or linkedsemi_pfr_gpio_common)"
+#error "no pfr gpio device (need linkedsemi,pfr-gpio-common)"
 #endif
 
-LOG_MODULE_REGISTER(gpio_aspeed, LOG_LEVEL_INF);
+LOG_MODULE_REGISTER(gpio_linkedsemi, LOG_LEVEL_INF);
 static bool first_time_boot = true;
 
-static int set_master_pair_active_low(const struct gpio_dt_spec *active_cs,
-				      const struct gpio_dt_spec *inactive_cs)
-{
-	int ret;
-
-	ret = gpio_pin_configure_dt(active_cs, GPIO_OUTPUT_ACTIVE);
-	if (ret) {
-		LOG_ERR("Failed to configure active CS pin %s:%u, ret=%d",
-			active_cs->port->name, active_cs->pin, ret);
-		return ret;
-	}
-
-	ret = gpio_pin_configure_dt(inactive_cs, GPIO_OUTPUT_INACTIVE);
-	if (ret) {
-		LOG_ERR("Failed to configure inactive CS pin %s:%u, ret=%d",
-			inactive_cs->port->name, inactive_cs->pin, ret);
-		return ret;
-	}
-
-	return 0;
-}
-
-static int select_master_cs_by_monitor(const char *dev_name)
-{
-	const char *peer_name = NULL;
-	const struct device *dev = NULL;
-	const struct device *peer_dev = NULL;
-	const struct gpio_dt_spec *active_cs = NULL;
-	const struct gpio_dt_spec *inactive_cs = NULL;
-
-	if (!strcmp(dev_name, BMC_SPI_MONITOR)) {
-		peer_name = BMC_SPI_MONITOR_2;
-	} else if (!strcmp(dev_name, BMC_SPI_MONITOR_2)) {
-		peer_name = BMC_SPI_MONITOR;
-	} else if (!strcmp(dev_name, PCH_SPI_MONITOR)) {
-		peer_name = PCH_SPI_MONITOR_2;
-	} else if (!strcmp(dev_name, PCH_SPI_MONITOR_2)) {
-		peer_name = PCH_SPI_MONITOR;
-	} else {
-		return 0;
-	}
-
-	dev = device_get_binding(dev_name);
-	peer_dev = device_get_binding(peer_name);
-	if ((dev == NULL) || (peer_dev == NULL)) {
-		LOG_ERR("Failed to bind monitor device %s or %s", dev_name, peer_name);
-		return -ENODEV;
-	}
-
-	active_cs = spif_spi_cs(dev);
-	inactive_cs = spif_spi_cs(peer_dev);
-	if ((active_cs == NULL) || (inactive_cs == NULL)) {
-		LOG_ERR("Failed to get CS GPIO spec for %s or %s", dev_name, peer_name);
-		return -EINVAL;
-	}
-
-	if (!device_is_ready(active_cs->port) || !device_is_ready(inactive_cs->port)) {
-		LOG_ERR("GPIO controller not ready for %s or %s", dev_name, peer_name);
-		return -ENODEV;
-	}
-
-	return set_master_pair_active_low(active_cs, inactive_cs);
-}
-
-struct aspeed_spim_config {
+struct linkedsemi_spim_config {
 	mm_reg_t ctrl_base;
 	uint32_t irq_num;
 	uint32_t irq_priority;
@@ -380,11 +313,6 @@ int switch_spim_mux(const char *dev_name, enum spim_ext_mux_sel mux_sel)
 			LOG_ERR("%s is not in master pinctrl state", dev_name);
 			return -1;
 		}
-		// ret = select_master_cs_by_monitor(dev_name);
-		// if (ret) {
-		// 	LOG_ERR("Failed to switch CS for %s, ret=%d", dev_name, ret);
-		// 	return ret;
-		// }
 	}
 	return 0;
 }

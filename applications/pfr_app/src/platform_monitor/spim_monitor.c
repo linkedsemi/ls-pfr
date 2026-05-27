@@ -1,9 +1,9 @@
 /*
- * Copyright (c) 2021 Aspeed Technology Inc.
+ * Copyright (c) 2021 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: Apache-2.0
  *
- * This work is ported from Aspeed Zephyr SDK sample code.
+ * This work is ported from legacy Zephyr SDK sample code.
  */
 
 #include <string.h>
@@ -32,29 +32,6 @@ struct k_work log_bmc_rst_work;
 struct k_sem sem_demo_log_op;
 struct demo_spim_log_ctrl log_ctrls[4];
 const struct device *spim_devs[4];
-
-static void spim_log_parser_static(const struct device *dev, uint32_t idx, uint32_t log_val)
-{
-	switch ((log_val & 0x000c0000) >> 18) {
-	case 0x0:
-		/* block command */
-		LOG_ERR("[%s][b][%03d][cmd] %02xh",
-				dev->name, idx, log_val & 0xFF);
-		break;
-	case 0x1:
-		/* block write command */
-		LOG_ERR("[%s][b][%03d][w_addr] 0x%08x",
-				dev->name, idx, (log_val & 0x3FFFF) << 14);
-		break;
-	case 0x2:
-		/* block read command */
-		LOG_ERR("[%s][b][%03d][r_addr] 0x%08x",
-				dev->name, idx, (log_val & 0x3FFFF) << 14);
-		break;
-	default:
-		LOG_ERR("[%s][%03d]invalid ctx: 0x%08x", dev->name, idx, log_val);
-	}
-}
 
 void demo_rst_log_ptr(const struct device *dev)
 {

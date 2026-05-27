@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  *
@@ -21,19 +21,19 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#include "AspeedStateMachine.h"
+#include "LinkedsemiStateMachine.h"
 #include "common_smc.h"
 #include "engineManager/engine_manager.h"
 #include "manifestProcessor/manifestProcessor.h"
 #include "platform_monitor/spim_monitor.h"
-#include "gpio/gpio_aspeed.h"
+#include "gpio/gpio_linkedsemi.h"
 
 
 #include <zephyr/shell/shell.h>
 #include <zephyr/logging/log_ctrl.h>
 // #include <zephyr/drivers/i2c/pfr/swmbx.h>
 // #include <zephyr/drivers/i2c/pfr/i2c_filter.h>
-// #include <zephyr/drivers/misc/aspeed/abr_aspeed.h>
+// #include <zephyr/drivers/misc/linkedsemi/abr_linkedsemi.h>
 #include <zephyr/drivers/flash.h>
 #include "include/SmbusMailBoxCom.h"
 #if defined(CONFIG_INTEL_PFR)
@@ -66,7 +66,7 @@
 
 #include "spi_filter/spim_util.h"
 #include "pfr/pfr_ufm.h"
-#include "flash/flash_aspeed.h"
+#include "flash/flash_linkedsemi.h"
 #include "flash/flash_wrapper.h"
 #include "watchdog_timer/wdt_utils.h"
 #include "i2c/i2c_util.h"
@@ -88,7 +88,7 @@ uint8_t AfmStatus = 0;
 #include "SPDM/SPDMSession.h"
 #endif
 
-#if defined(CONFIG_OTP_ASPEED) || defined(CONFIG_OTP_SIM)
+#if defined(CONFIG_OTP_LINKEDSEMI) || defined(CONFIG_OTP_SIM)
 #if defined(CONFIG_OTP_KEY_RETIRE) || defined(CONFIG_OTP_KEY_ADD)
 #include <zephyr/storage/flash_map.h>
 #include "otp/otp_utils.h"
@@ -132,14 +132,14 @@ void clear_abr_indicator(void)
 #define MAX_UPD_FAILED_ALLOWED 10
 #define INVALID_REGION_INDEX 0xff
 
-LOG_MODULE_REGISTER(aspeed_state_machine, LOG_LEVEL_DBG);
-K_FIFO_DEFINE(aspeed_sm_fifo);
+LOG_MODULE_REGISTER(linkedsemi_state_machine, LOG_LEVEL_DBG);
+K_FIFO_DEFINE(linkedsemi_sm_fifo);
 extern uint8_t gWdtBootStatus;
 
 struct smf_context s_obj;
 static const struct smf_state state_table[];
 
-enum aspeed_pfr_event event_log[128] = {START_STATE_MACHINE};
+enum linkedsemi_pfr_event event_log[128] = {START_STATE_MACHINE};
 
 
 uint8_t last_afm_active_verify_status = Failure;
@@ -233,11 +233,11 @@ int get_staging_hash(uint8_t image_type, CPLD_STATUS *cpld_status, uint8_t *hash
 }
 
 
-#if defined(CONFIG_ASPEED_STATE_MACHINE_EVENT_STEPPING)
+#if defined(CONFIG_LINKEDSEMI_STATE_MACHINE_EVENT_STEPPING)
 K_SEM_DEFINE(asm_event_step, 0, 1);
 #endif
 
-void GenerateStateMachineEvent(enum aspeed_pfr_event evt, void *data)
+void GenerateStateMachineEvent(enum linkedsemi_pfr_event evt, void *data)
 {
 	struct event_context *event = (struct event_context *)k_malloc(sizeof(struct event_context));
 	if (!event) {
@@ -250,11 +250,11 @@ void GenerateStateMachineEvent(enum aspeed_pfr_event evt, void *data)
 	event->event = evt;
 	event->data.ptr = data;
 
-#if defined(CONFIG_ASPEED_STATE_MACHINE_EVENT_STEPPING)
+#if defined(CONFIG_LINKEDSEMI_STATE_MACHINE_EVENT_STEPPING)
 	k_sem_take(&asm_event_step, K_FOREVER);
 #endif
 
-	k_fifo_put(&aspeed_sm_fifo, event);
+	k_fifo_put(&linkedsemi_sm_fifo, event);
 }
 
 
@@ -302,7 +302,7 @@ void do_init(void *o)
 
 	LOG_DBG("do_init Start");
 
-#if defined(CONFIG_OTP_ASPEED) || defined(CONFIG_OTP_SIM)
+#if defined(CONFIG_OTP_LINKEDSEMI) || defined(CONFIG_OTP_SIM)
 #if defined(CONFIG_OTP_KEY_RETIRE) || defined(CONFIG_OTP_KEY_ADD)
 	const struct flash_area *fa;
 	flash_area_open(FIXED_PARTITION_ID(intel_state_partition), &fa);
@@ -327,10 +327,6 @@ void do_init(void *o)
 #endif
 	spim_irq_init();
 
-
-#if defined(CONFIG_SPI_DMA_SUPPORT_ASPEED) || defined(CONFIG_SPI_WRITE_DMA_SUPPORT_ASPEED)
-	init_flash_rw_buf_mutex();
-#endif
 
 	BMCBootHold();
 	PCHBootHold();
@@ -738,7 +734,7 @@ void handle_image_verification(void *o)
 		uint8_t intent_src = BmcUpdateIntent;
 
 		if (has_pending_update(&intent_src, &intent, evt_ctx->data.bit8[2])) {
-			union aspeed_event_data data;
+			union linkedsemi_event_data data;
 
 			update_reset = true;
 			data.bit8[0] = intent_src;
@@ -934,7 +930,7 @@ void do_verify(void *o)
 	if (handle_key_manifest_verification(o))
 		goto exit;
 #endif
-#if defined(CONFIG_BOARD_AST1060_PROT) && defined(CONFIG_INTEL_PFR_CPLD_UPDATE)
+#if defined(CONFIG_BOARD_LINKEDSEMI_ROT_PROT) && defined(CONFIG_INTEL_PFR_CPLD_UPDATE)
 	if (intel_plat_cpld_handshake())
 		goto exit;
 #endif
@@ -947,7 +943,7 @@ void handle_recovery(void *o)
 {
 	struct smf_context *state = (struct smf_context *)o;
 	struct event_context *evt_ctx = state->event_ctx;
-	union aspeed_event_data data;
+	union linkedsemi_event_data data;
 
 	/* Check Staging Image */
 	bool recovery_done = 0;
@@ -2213,13 +2209,13 @@ static const struct smf_state state_table[] = {
 	[SYSTEM_REBOOT] = SMF_CREATE_STATE(NULL, do_reboot, NULL, NULL, NULL),
 };
 
-void AspeedStateMachine(void)
+void LinkedsemiStateMachine(void)
 {
-	LOG_INF("aspeed state machine started");
+	LOG_INF("linkedsemi state machine started");
 	smf_set_initial(SMF_CTX(&s_obj), &state_table[BOOT]);
 	GenerateStateMachineEvent(START_STATE_MACHINE, NULL);
 	while (1) {
-		struct event_context *fifo_in = (struct event_context *)k_fifo_get(&aspeed_sm_fifo, K_FOREVER);
+		struct event_context *fifo_in = (struct event_context *)k_fifo_get(&linkedsemi_sm_fifo, K_FOREVER);
 
 		if (fifo_in == NULL){
 			LOG_INF("fifo_in is NULL");

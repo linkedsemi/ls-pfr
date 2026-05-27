@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025 ASPEED Technology Inc.
+ * Copyright (c) 2025 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -20,9 +20,9 @@ LOG_MODULE_REGISTER(LOG_MODULE_NAME);
 void AUXPowerGoodControl(bool assert)
 {
 	const struct gpio_dt_spec aux_pwrgd_cpu0 =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), pwrgd_cpu0_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), pwrgd_cpu0_out_gpios, 0);
 	const struct gpio_dt_spec aux_pwrgd_cpu1 =
-		GPIO_DT_SPEC_GET_OR(DT_INST(0, aspeed_pfr_gpio_bhs), pwrgd_cpu1_out_gpios, {0});
+		GPIO_DT_SPEC_GET_OR(DT_INST(0, linkedsemi_pfr_gpio_bhs), pwrgd_cpu1_out_gpios, {0});
 
 	if (assert) {
 		LOG_INF("[PFR->CPLD] AUX_PWRGD_CPU0 Assert[%s %d]", aux_pwrgd_cpu0.port->name, aux_pwrgd_cpu0.pin);
@@ -48,9 +48,9 @@ void AUXPowerGoodControl(bool assert)
 void ProtRSTPlatformReset(bool assert)
 {
 	const struct gpio_dt_spec rst_pltrst_cpu0 =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), rst_pltrst_cpu0_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), rst_pltrst_cpu0_out_gpios, 0);
 	const struct gpio_dt_spec rst_pltrst_cpu1 =
-		GPIO_DT_SPEC_GET_OR(DT_INST(0, aspeed_pfr_gpio_bhs), rst_pltrst_cpu1_out_gpios, {0});
+		GPIO_DT_SPEC_GET_OR(DT_INST(0, linkedsemi_pfr_gpio_bhs), rst_pltrst_cpu1_out_gpios, {0});
 
 	if (assert) {
 		LOG_INF("[PFR->CPLD] PLTRSTN_CPU0 Assert[%s %d]", rst_pltrst_cpu0.port->name, rst_pltrst_cpu0.pin);
@@ -76,9 +76,9 @@ void ProtRSTPlatformReset(bool assert)
 void ProtRTCRSTControl(bool assert)
 {
 	const struct gpio_dt_spec rtc_rst_cpu0 =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), rst_rtcrst_cpu0_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), rst_rtcrst_cpu0_out_gpios, 0);
 	const struct gpio_dt_spec rtc_rst_cpu1 =
-		GPIO_DT_SPEC_GET_OR(DT_INST(0, aspeed_pfr_gpio_bhs), rst_rtcrst_cpu1_out_gpios, {0});
+		GPIO_DT_SPEC_GET_OR(DT_INST(0, linkedsemi_pfr_gpio_bhs), rst_rtcrst_cpu1_out_gpios, {0});
 
 	if (assert) {
 		LOG_INF("[PFR->CPLD] RTC_RST_CPU0 Assert[%s %d]", rtc_rst_cpu0.port->name, rtc_rst_cpu0.pin);

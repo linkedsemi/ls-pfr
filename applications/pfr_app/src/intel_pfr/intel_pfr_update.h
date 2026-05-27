@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -8,6 +8,7 @@
 
 #include <zephyr/kernel.h>
 #include "intel_pfr_definitions.h"
+#include "LinkedsemiStateMachine/LinkedsemiStateMachine.h"
 
 #if defined(CONFIG_PFR_SPDM_ATTESTATION)
 enum AFM_PARTITION_TYPE {
@@ -32,4 +33,3 @@ int perform_seamless_update(uint32_t image_type, void *AoData, void *EventContex
 #endif
 
 int firmware_image_verify(const struct firmware_image *fw, struct hash_engine *hash);
-

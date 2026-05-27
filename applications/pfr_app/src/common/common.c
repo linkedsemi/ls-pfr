@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -8,9 +8,6 @@
 
 struct hash_engine hashEngine;				/**< Hashing engine for validation. */
 
-#ifdef WAIT_FOR_DO_FULL
-struct manifest_flash manifestFlash;
-#endif
 struct signature_verification signatureVerification;	/**< PFM signature verification. */
 struct rsa_engine_wrapper rsaEngineWrapper;
 
@@ -25,13 +22,6 @@ struct flash *getFlashDeviceInstance(void)
 {
 	return &spiEngineWrapper.spi.base;
 }
-
-#ifdef WAIT_FOR_DO_FULL
-struct manifest_flash *getManifestFlashInstance(void)
-{
-        return &manifestFlash;
-}
-#endif
 
 struct signature_verification *getSignatureVerificationInstance(void)
 {

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -10,7 +10,7 @@
 #include "pfr/pfr_common.h"
 #include "pfr/pfr_ufm.h"
 #include "pfr/pfr_util.h"
-#include "AspeedStateMachine/common_smc.h"
+#include "LinkedsemiStateMachine/common_smc.h"
 #include "intel_pfr_definitions.h"
 #include "intel_pfr_provision.h"
 #include "intel_pfr_pfm_manifest.h"

@@ -96,5 +96,14 @@ config PCH_CHECKPOINT_EXPIRE_TIME
 	  booting. The expire time will be set to this number in milliseconds.
 
 
+config SEAMLESS_UPDATE
+	depends on INTEL_PFR
+	depends on !CERBERUS_PFR
+	default n
+	bool "Seamless update support"
+	help
+	  Support FVM verification and host firmware update by seamless capsule.
+	  PFR will update host firmware without going to t-1 state and rebooting host.
+
 # 必须 source Zephyr 主 Kconfig，否则板级 defconfig 中的 MINIMAL_LIBC、NUM_USE_CPU 等符号未定义
 source "${ZEPHYR_BASE}/Kconfig.zephyr"

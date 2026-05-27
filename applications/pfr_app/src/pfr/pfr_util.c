@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -22,7 +22,7 @@
 #include "common/common.h"
 #include "flash/flash_wrapper.h"
 #include "flash/flash_util.h"
-#include "AspeedStateMachine/common_smc.h"
+#include "LinkedsemiStateMachine/common_smc.h"
 #include "pfr_common.h"
 
 #if defined(CONFIG_INTEL_PFR)
@@ -31,7 +31,7 @@
 #if defined(CONFIG_CERBERUS_PFR)
 #include "cerberus_pfr/cerberus_pfr_definitions.h"
 #endif
-#include "crypto/ecdsa_aspeed.h"
+#include "crypto/ecdsa_linkedsemi.h"
 #include <zephyr/sys/reboot.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -155,9 +155,9 @@ int pfr_spi_get_block_size(uint8_t device_id)
 int pfr_spi_page_read_write(uint8_t device_id, uint32_t source_address, uint32_t target_address)
 {
 	static volatile uint8_t buffer[PAGE_SIZE] __aligned(16);
-	if (pfr_spi_read(device_id, source_address, PAGE_SIZE, buffer))
+	if (pfr_spi_read(device_id, source_address, PAGE_SIZE, (uint8_t *)buffer))
 		return Failure;
-	if (pfr_spi_write(device_id, target_address, PAGE_SIZE, buffer))
+	if (pfr_spi_write(device_id, target_address, PAGE_SIZE, (uint8_t *)buffer))
 		return Failure;
 
 	return Success;
@@ -170,9 +170,9 @@ int pfr_spi_region_read_write_between_spi(uint8_t src_dev, uint32_t src_addr,
 	int i;
 
 	for (i = 0; i < length / PAGE_SIZE; i++) {
-		if (pfr_spi_read(src_dev, src_addr, PAGE_SIZE, buffer))
+		if (pfr_spi_read(src_dev, src_addr, PAGE_SIZE, (uint8_t *)buffer))
 			return Failure;
-		if (pfr_spi_write(dest_dev, dest_addr, PAGE_SIZE, buffer))
+		if (pfr_spi_write(dest_dev, dest_addr, PAGE_SIZE, (uint8_t *)buffer))
 			return Failure;
 
 		src_addr += PAGE_SIZE;
@@ -266,14 +266,14 @@ int verify_signature(const struct signature_verification *verification, const ui
 							  manifest->verification->pubkey->signature_s);
 		LOG_DBG("MBEDTLS ECDSA End, status = %d", status);
 	} else if (length == SHA384_HASH_LENGTH) {
-		LOG_DBG("ASPEED ECDSA Start");
-		status = aspeed_ecdsa_verify_middlelayer(manifest->verification->pubkey->x,
+		LOG_DBG("LINKEDSEMI ECDSA Start");
+		status = linkedsemi_ecdsa_verify_middlelayer(manifest->verification->pubkey->x,
 							 manifest->verification->pubkey->y,
 							 digest,
 							 length,
 							 manifest->verification->pubkey->signature_r,
 							 manifest->verification->pubkey->signature_s);
-		LOG_DBG("ASPEED ECDSA End, status = %d", status);
+		LOG_DBG("LINKEDSEMI ECDSA End, status = %d", status);
 	} else
 		LOG_ERR("Unsupported digest length, %d", length);
 

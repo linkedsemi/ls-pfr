@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -8,7 +8,7 @@
 
 #include "flash/flash_master.h"
 #include "flash/spi_flash.h"
-#include "flash/flash_aspeed.h"
+#include "flash/flash_linkedsemi.h"
 
 struct flash_master_wrapper {
 	struct flash_master base;

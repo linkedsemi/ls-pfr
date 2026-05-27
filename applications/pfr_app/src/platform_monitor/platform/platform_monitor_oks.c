@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025 ASPEED Technology Inc.
+ * Copyright (c) 2025 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -7,14 +7,14 @@
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/logging/log.h>
-#include "gpio/gpio_aspeed.h"
+#include "gpio/gpio_linkedsemi.h"
 #include "gpio/platform/gpio_oks.h"
 #include "platform_monitor_ctrl.h"
-#include "AspeedStateMachine/AspeedStateMachine.h"
+#include "LinkedsemiStateMachine/LinkedsemiStateMachine.h"
 #include "Smbus_mailbox/Smbus_mailbox.h"
 
 
-/* Defined in AspeedStateMachine.h */
+/* Defined in LinkedsemiStateMachine.h */
 // #define PFR_SYSTEM_BMC_BOOTED BIT(0)
 
 #define PLATFORM_OKS_HPM_STBY_RDY           BIT(0)
@@ -41,25 +41,25 @@ static struct gpio_callback bmc_onctl_cb_data;
 static struct gpio_callback rst_pltrst_cb_data;
 
 struct gpio_dt_spec hpm_stby_rdy =
-	GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), hpm_stby_rdy_in_gpios, 0);
+	GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), hpm_stby_rdy_in_gpios, 0);
 
 struct gpio_dt_spec smbus0_rdy =
-	GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), smbus0_rdy_in_gpios, 0);
+	GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), smbus0_rdy_in_gpios, 0);
 struct gpio_dt_spec smbus1_rdy =
-	GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), smbus1_rdy_in_gpios, 0);
+	GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), smbus1_rdy_in_gpios, 0);
 
 struct gpio_dt_spec cpu0_aux_pwrgd =
-	GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), cpu0_aux_pwrgd_in_gpios, 0);
+	GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), cpu0_aux_pwrgd_in_gpios, 0);
 struct gpio_dt_spec cpu1_aux_pwrgd =
-	GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), cpu1_aux_pwrgd_in_gpios, 0);
+	GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), cpu1_aux_pwrgd_in_gpios, 0);
 
 struct gpio_dt_spec cpu0_rst_pltrst =
-	GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), cpu0_pltrst_sync_in_gpios, 0);
+	GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), cpu0_pltrst_sync_in_gpios, 0);
 struct gpio_dt_spec cpu1_rst_pltrst =
-	GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), cpu1_pltrst_sync_in_gpios, 0);
+	GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), cpu1_pltrst_sync_in_gpios, 0);
 
 struct gpio_dt_spec bmc_onctl =
-	GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), bmc_onctl_in_gpios, 0);
+	GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), bmc_onctl_in_gpios, 0);
 
 static void platform_oks_hpm_stby_rdy_handler(const struct device *dev, struct gpio_callback *cb, uint32_t pins)
 {
@@ -412,9 +412,9 @@ static struct gpio_callback fp_pwr_btn_cb_data;
 static void power_btn_passthrough_update()
 {
 	struct gpio_dt_spec cpu0_power_btn_in =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), fp0_pwr_btn_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), fp0_pwr_btn_in_gpios, 0);
 	struct gpio_dt_spec power_btn_out =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), bmc_pwr_btn_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), bmc_pwr_btn_out_gpios, 0);
 	int ret = gpio_pin_get(cpu0_power_btn_in.port, cpu0_power_btn_in.pin);
 
 	LOG_INF("[FP->PFR] PWR_BTN[%s %d] = %d", cpu0_power_btn_in.port->name, cpu0_power_btn_in.pin, ret);
@@ -440,9 +440,9 @@ void oks_power_btn(bool enable)
 {
 	static bool init_done = false;
 	struct gpio_dt_spec cpu0_power_btn_in =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), fp0_pwr_btn_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), fp0_pwr_btn_in_gpios, 0);
 	struct gpio_dt_spec cpu0_power_btn_out =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), bmc_pwr_btn_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), bmc_pwr_btn_out_gpios, 0);
 
 	if (!init_done) {
 		k_work_init(&pwr_btn_work, power_btn_work_handler);

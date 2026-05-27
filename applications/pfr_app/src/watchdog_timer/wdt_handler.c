@@ -1,15 +1,15 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
 
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
-#include "flash/flash_aspeed.h"
-#include "gpio/gpio_aspeed.h"
+#include "flash/flash_linkedsemi.h"
+#include "gpio/gpio_linkedsemi.h"
 #include "Smbus_mailbox/Smbus_mailbox.h"
-#include "AspeedStateMachine/AspeedStateMachine.h"
+#include "LinkedsemiStateMachine/LinkedsemiStateMachine.h"
 #include "wdt_utils.h"
 #include "wdt_handler.h"
 
@@ -28,7 +28,7 @@ extern uint8_t gWdtBootStatus;
 void bmc_wdt_handler(uint8_t cmd)
 {
 	uint32_t ms_timeout = WDT_BMC_TIMER_MAXTIMEOUT;
-	union aspeed_event_data data = {0};
+	union linkedsemi_event_data data = {0};
 	int type = BMC_TIMER;
 
 	data.bit8[0] = BMC_EVENT;
@@ -69,7 +69,7 @@ void bmc_wdt_handler(uint8_t cmd)
  */
 void me_wdt_timer_handler(uint8_t cmd)
 {
-	union aspeed_event_data data = {0};
+	union linkedsemi_event_data data = {0};
 	int type = ME_TIMER;
 
 	data.bit8[0] = PCH_EVENT;
@@ -114,7 +114,7 @@ void me_wdt_timer_handler(uint8_t cmd)
 void acm_wdt_handler(uint8_t cmd)
 {
 	uint32_t ms_timeout = WDT_ACM_TIMER_MAXTIMEOUT;
-	union aspeed_event_data data = {0};
+	union linkedsemi_event_data data = {0};
 	int type = ACM_TIMER;
 
 	data.bit8[0] = PCH_EVENT;
@@ -151,7 +151,7 @@ void acm_wdt_handler(uint8_t cmd)
 void bios_wdt_handler(uint8_t cmd)
 {
 	uint32_t ms_timeout = WDT_BIOS_TIMER_MAXTIMEOUT;
-	union aspeed_event_data data = {0};
+	union linkedsemi_event_data data = {0};
 	int type = BIOS_TIMER;
 
 	data.bit8[0] = PCH_EVENT;
@@ -218,7 +218,7 @@ void bios_wdt_handler(uint8_t cmd)
 void bios_wdt_handler(uint8_t cmd)
 {
 	uint32_t ms_timeout = WDT_BIOS_TIMER_MAXTIMEOUT;
-	union aspeed_event_data data = {0};
+	union linkedsemi_event_data data = {0};
 	int type = BIOS_TIMER;
 
 	data.bit8[0] = PCH_EVENT;

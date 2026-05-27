@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -29,18 +29,18 @@
 #include "pfr/pfr_ufm.h"
 #include "pfr/pfr_util.h"
 
-#include "AspeedStateMachine/AspeedStateMachine.h"
+#include "LinkedsemiStateMachine/LinkedsemiStateMachine.h"
 #include "watchdog_timer/wdt_utils.h"
 #include "watchdog_timer/wdt_handler.h"
 // #include "cmd_interface/cmd_channel.h"
 // #include "SPDM/Certificates/certificate_utils.h"
-// #include "aspeed_zephyr_project_version.h"
+// #include "linkedsemi_zephyr_project_version.h"
 
 LOG_MODULE_REGISTER(Smbus_mailbox, LOG_LEVEL_INF);
 
 /*
  * 测试版默认开启 mailbox 事件线程（k_poll + GenerateStateMachineEvent）。
- * 不依赖完整 WAIT_FOR_DO_FULL 流程，避免牵出未移植的 Aspeed 依赖。
+ * 不依赖完整 WAIT_FOR_DO_FULL 流程，避免牵出未移植的历史平台依赖。
  */
 #ifndef WAIT_FOR_MBX_EVENT_THREAD
 #define WAIT_FOR_MBX_EVENT_THREAD 1
@@ -215,7 +215,7 @@ error:
 int swmbx_mctp_i3c_doe_msg_write_handler(uint8_t addr, uint8_t data_len, uint8_t *swmbx_data, int channel_id, uint8_t s_eid)
 {
 	int status;
-	union aspeed_event_data data = {0};
+	union linkedsemi_event_data data = {0};
 	bool isBMC = false;
 	data.bit8[0] = addr;
 	data.bit8[1] = *swmbx_data;
@@ -365,7 +365,7 @@ void swmbx_notifyee_main(void *a, void *b, void *c)
 	while (1) {
 		ret = k_poll(events, TOTAL_MBOX_EVENT, K_FOREVER);
 
-		union aspeed_event_data data = {0};
+		union linkedsemi_event_data data = {0};
 		if (ret < 0) {
 			LOG_ERR("k_poll error ret=%d", ret);
 			continue;
@@ -934,7 +934,7 @@ void LogWatchdogRecovery(uint8_t recovery_reason, uint8_t panic_reason)
 void log_t0_timed_boot_complete_if_ready(const PLATFORM_STATE_VALUE current_boot_state)
 {
 	CPLD_STATUS cpld_update_status;
-	union aspeed_event_data data = {0};
+	union linkedsemi_event_data data = {0};
 	uint8_t intent = 0;
 	uint8_t update_intent_src = BmcUpdateIntent;
 
@@ -1248,7 +1248,7 @@ void EnableSpdmAttestation(bool enable)
 			(uint8_t *)&cpld_status, sizeof(CPLD_STATUS));
 }
 
-#if defined(CONFIG_ASPEED_DICE)
+#if defined(CONFIG_LINKEDSEMI_DICE)
 void ReadDeviceIdPublicKey(void)
 {
 	uint32_t pub_key_addr = 0;
@@ -1430,7 +1430,7 @@ void process_provision_command(void)
 		LOG_INF("Enable SPDM Attestation");
 		EnableSpdmAttestation(true);
 		break;
-#if defined(CONFIG_ASPEED_DICE)
+#if defined(CONFIG_LINKEDSEMI_DICE)
 	case READ_DEVICE_ID_PUBLIC_KEY:
 		ReadDeviceIdPublicKey();
 		break;

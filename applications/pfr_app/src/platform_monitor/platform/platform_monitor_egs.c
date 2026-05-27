@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025 ASPEED Technology Inc.
+ * Copyright (c) 2025 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -9,7 +9,7 @@
 #include "include/SmbusMailBoxCom.h"
 #include "watchdog_timer/wdt_utils.h"
 #include "watchdog_timer/wdt_handler.h"
-#include "gpio/gpio_aspeed.h"
+#include "gpio/gpio_linkedsemi.h"
 #include "platform_monitor_ctrl.h"
 
 LOG_MODULE_REGISTER(monitor_egs, CONFIG_LOG_DEFAULT_LEVEL);
@@ -42,7 +42,7 @@ static void platform_egs_reset_monitor_init(void)
 {
 	int ret;
 	struct gpio_dt_spec rst_pltrst =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_egs), rst_pltrst_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_egs), rst_pltrst_in_gpios, 0);
 
 	ret = gpio_pin_configure_dt(&rst_pltrst, GPIO_INPUT);
 	LOG_INF("Platform: gpio_pin_configure_dt[%s %d] = %d", rst_pltrst.port->name, rst_pltrst.pin, ret);
@@ -56,7 +56,7 @@ static void platform_egs_reset_monitor_init(void)
 static void platform_egs_reset_monitor_remove(void)
 {
 	struct gpio_dt_spec rst_pltrst =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_egs), rst_pltrst_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_egs), rst_pltrst_in_gpios, 0);
 
 	gpio_pin_interrupt_configure_dt(&rst_pltrst, GPIO_INT_DISABLE);
 	gpio_remove_callback(rst_pltrst.port, &rst_pltrst_cb_data);
@@ -94,9 +94,9 @@ static void me_boot_monitor_init(void)
 {
 	int ret;
 	struct gpio_dt_spec me_bt_done =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_egs), me_bt_done_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_egs), me_bt_done_in_gpios, 0);
 	struct gpio_dt_spec me_authn_fail =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_egs), me_authn_fail_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_egs), me_authn_fail_in_gpios, 0);
 
 	ret = gpio_pin_configure_dt(&me_bt_done, GPIO_INPUT);
 	LOG_INF("ME: gpio_pin_configure_dt[%s %d] = %d", me_bt_done.port->name, me_bt_done.pin, ret);
@@ -118,9 +118,9 @@ static void me_boot_monitor_init(void)
 static void me_boot_monitor_remove(void)
 {
 	struct gpio_dt_spec me_bt_done =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_egs), me_bt_done_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_egs), me_bt_done_in_gpios, 0);
 	struct gpio_dt_spec me_authn_fail =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_egs), me_authn_fail_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_egs), me_authn_fail_in_gpios, 0);
 
 	gpio_pin_interrupt_configure_dt(&me_bt_done, GPIO_INT_DISABLE);
 	gpio_remove_callback(me_bt_done.port, &me_bt_done_cb_data);

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -7,7 +7,7 @@
 #include <string.h>
 #include "rsa_wrapper.h"
 
-#include <crypto/rsa_aspeed.h>
+#include <crypto/rsa_linkedsemi.h>
 
 int rsa_wrapper_generate_key(struct rsa_engine *engine, struct rsa_private_key *key, int bits)
 {
@@ -48,7 +48,7 @@ int rsa_wrapper_decrypt(struct rsa_engine *engine, const struct rsa_private_key 
 			const uint8_t *encrypted, size_t in_length, const uint8_t *label, size_t label_length,
 			enum hash_type pad_hash, uint8_t *decrypted, size_t out_length)
 {
-	return decrypt_aspeed((struct rsa_key *)key, encrypted, in_length, decrypted, out_length);
+	return decrypt_linkedsemi((struct rsa_key *)key, encrypted, in_length, decrypted, out_length);
 }
 
 int rsa_wrapper_sig_verify(struct rsa_engine *engine, const struct rsa_public_key *key,
@@ -63,7 +63,7 @@ int rsa_wrapper_sig_verify(struct rsa_engine *engine, const struct rsa_public_ke
 	driver_key.d = NULL;
 	driver_key.d_bits =  0;
 
-	return sig_verify_aspeed(&driver_key, signature, sig_length, match, match_length);
+	return sig_verify_linkedsemi(&driver_key, signature, sig_length, match, match_length);
 }
 
 int rsa_wrapper_init(struct rsa_engine_wrapper *engine)

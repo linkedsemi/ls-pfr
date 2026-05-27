@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -10,7 +10,7 @@
 #define PRIMARY_FLASH_REGION    1
 #define SECONDARY_FLASH_REGION  2
 
-enum aspeed_pfr_state {
+enum linkedsemi_pfr_state {
 	BOOT,
 	INIT,
 	UNPROVISIONED,
@@ -29,7 +29,7 @@ enum aspeed_pfr_state {
 #endif
 };
 
-enum aspeed_pfr_event {
+enum linkedsemi_pfr_event {
 	START_STATE_MACHINE,
 	INIT_DONE,
 	INIT_ROT_SECONDARY_BOOTED,
@@ -116,7 +116,7 @@ typedef struct _AO_DATA {
 } AO_DATA;
 #pragma pack()
 
-union aspeed_event_data {
+union linkedsemi_event_data {
 	/* Data in-place */
 	uint32_t bit32;
 	uint8_t bit8[4];
@@ -132,8 +132,8 @@ struct event_context {
 	void *fifo_reserved;
 
 	/* User Defined Event */
-	enum aspeed_pfr_event event;
-	union aspeed_event_data data;
+	enum linkedsemi_pfr_event event;
+	union linkedsemi_event_data data;
 };
 
 struct smf_context {
@@ -156,14 +156,14 @@ struct smf_context {
 #endif
 };
 
-extern struct k_fifo aspeed_sm_fifo;
-extern enum aspeed_pfr_event event_log[128];
+extern struct k_fifo linkedsemi_sm_fifo;
+extern enum linkedsemi_pfr_event event_log[128];
 extern size_t event_log_idx;
 extern struct k_event pfr_system_event;
 
 #define PFR_SYSTEM_BMC_BOOTED BIT(0)
 
-void GenerateStateMachineEvent(enum aspeed_pfr_event evt, void *data);
-void AspeedStateMachine(void);
+void GenerateStateMachineEvent(enum linkedsemi_pfr_event evt, void *data);
+void LinkedsemiStateMachine(void);
 int is_afm_ready(void);
 int is_pltrst_sync(void);
