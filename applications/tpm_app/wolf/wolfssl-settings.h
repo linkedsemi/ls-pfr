@@ -100,8 +100,15 @@
 // #define NO_ECC_VERIFY
 // #define NO_ECC_SECP
 /* ECC OFF  */
-/* Disable explicit RSA. The TPM support for RSA is dependent only on TFM */
+/* TPM RSA math uses ms-tpm TFM by default; enable wolf RSA only for OTBN modexp. */
+#if defined(CONFIG_WOLFSSL_LINKEDSEMI_OTBN_RSA_ALT)
+#undef NO_RSA
+#define WC_RSA_DIRECT
+#include <stddef.h>
+void *aligned_alloc(size_t alignment, size_t size);
+#else
 #define NO_RSA
+#endif
 #define NO_RC4
 #define NO_ASN
 
@@ -114,6 +121,12 @@
 #define NO_MD4
 #define NO_PWDBASED
 #define WOLFCRYPT_ONLY
+
+// #if defined(CONFIG_WOLFSSL_LINKEDSEMI_OTBN_ENABLE)
+// /* wc_port.c calls this when OTBN is enabled; declaration lives in ls-otbn.h
+//  * which wc_port.c does not include. */
+// void wc_LS_Otbn_Module_Init(void);
+// #endif
 
 /* Enable debug wolf library check */
 //#define LIBRARY_COMPATIBILITY_CHECK
