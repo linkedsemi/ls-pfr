@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -9,7 +9,7 @@
 #include <zephyr/sys/printk.h>
 #include "mbedtls/sha256.h"
 #include "mbedtls/sha512.h"
-#include "hash_aspeed.h"
+#include "hash_linkedsemi.h"
 
 /** Internal state: one active context and current algorithm. */
 static struct {

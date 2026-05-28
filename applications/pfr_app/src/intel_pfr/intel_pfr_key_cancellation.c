@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -12,7 +12,7 @@
 #include "intel_pfr_provision.h"
 #include "intel_pfr_definitions.h"
 #include "intel_pfr_key_cancellation.h"
-#include "AspeedStateMachine/common_smc.h"
+#include "LinkedsemiStateMachine/common_smc.h"
 
 LOG_MODULE_REGISTER(intel_pfr_key_cancellation, LOG_LEVEL_INF);
 

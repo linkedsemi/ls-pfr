@@ -1,18 +1,13 @@
-# Copyright (c) 2022 ASPEED Technology Inc.
+# Copyright (c) 2022 Linkedsemi Technology Inc.
 # SPDX-License-Identifier: MIT
 
 description: |
     This binding provides gpio required to support intel birch stream platform.
 
-compatible: "aspeed,pfr-gpio-oks"
+compatible: "linkedsemi,pfr-gpio-bhs"
 
 properties:
-    cpu0-pltrst-sync-in-gpios:
-        type: phandle-array
-        required: false
-        description: Detect platform reset indicator.
-
-    cpu1-pltrst-sync-in-gpios:
+    rst-pltrst-in-gpios:
         type: phandle-array
         required: false
         description: Detect platform reset indicator.
@@ -22,12 +17,7 @@ properties:
         required: false
         description: I3C MNG Mux select.
 
-    fp0-pwr-btn-in-gpios:
-        type: phandle-array
-        required: true
-        description: Power button gate/passthrough input.
-
-    fp1-pwr-btn-in-gpios:
+    fp-pwr-btn-in-gpios:
         type: phandle-array
         required: true
         description: Power button gate/passthrough input.
@@ -151,98 +141,3 @@ properties:
         type: phandle-array
         required: false
         description: MB board REVID2.
-
-    hpm-stby-rdy-in-gpios:
-        type: phandle-array
-        required: true
-        description: HPM standby ready indicator.
-
-    hpm-stby-rst-out-gpios:
-        type: phandle-array
-        required: true
-        description: HPM standby reset output.
-
-    smbus0-rdy-in-gpios:
-        type: phandle-array
-        required: true
-        description: SMBUS ready indicator.
-
-    smbus1-rdy-in-gpios:
-        type: phandle-array
-        required: true
-        description: SMBUS ready indicator.
-
-    cpu0-aux-pwrgd-in-gpios:
-        type: phandle-array
-        required: true
-        description: CPU0 auxiliary power good indicator.
-
-    cpu1-aux-pwrgd-in-gpios:
-        type: phandle-array
-        required: true
-        description: CPU1 auxiliary power good indicator.
-
-    pfr-s5-att-done-out-gpios:
-        type: phandle-array
-        required: true
-        description: PFR S5 ATT done output.
-
-    pfr-s5-att-fail-out-gpios:
-        type: phandle-array
-        required: true
-        description: PFR S5 ATT fail output.
-
-    pfr-s0-att-done-out-gpios:
-        type: phandle-array
-        required: true
-        description: PFR S0 ATT done output.
-
-    pfr-s0-att-fail-out-gpios:
-        type: phandle-array
-        required: true
-        description: PFR S0 ATT fail output.
-
-    pfr-btg-att-done-out-gpios:
-        type: phandle-array
-        required: true
-        description: PFR BTG ATT done output.
-
-    pfr-btg-att-fail-out-gpios:
-        type: phandle-array
-        required: true
-        description: PFR BTG ATT fail output.
-
-    pfr-s5-att1-done-out-gpios:
-        type: phandle-array
-        required: true
-        description: PFR S5 ATT done output.
-
-    pfr-s5-att1-fail-out-gpios:
-        type: phandle-array
-        required: true
-        description: PFR S5 ATT fail output.
-
-    pfr-s0-att1-done-out-gpios:
-        type: phandle-array
-        required: true
-        description: PFR S0 ATT done output.
-
-    pfr-s0-att1-fail-out-gpios:
-        type: phandle-array
-        required: true
-        description: PFR S0 ATT fail output.
-
-    pfr-btg-att1-done-out-gpios:
-        type: phandle-array
-        required: true
-        description: PFR BTG ATT done output.
-
-    pfr-btg-att1-fail-out-gpios:
-        type: phandle-array
-        required: true
-        description: PFR BTG ATT fail output.
-
-    bmc-onctl-in-gpios:
-        type: phandle-array
-        required: true
-        description: BMC ON control input.

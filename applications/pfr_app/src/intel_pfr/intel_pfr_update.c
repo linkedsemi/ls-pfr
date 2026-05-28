@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -7,12 +7,11 @@
 #include <zephyr/logging/log.h>
 #include <zephyr/storage/flash_map.h>
 #include <zephyr/drivers/flash.h>
-#include "pfr/pfr_update.h"
 #include "pfr/pfr_ufm.h"
 #include "pfr/pfr_util.h"
 #include "pfr/pfr_recovery.h"
-#include "AspeedStateMachine/common_smc.h"
-#include "AspeedStateMachine/AspeedStateMachine.h"
+#include "LinkedsemiStateMachine/common_smc.h"
+#include "LinkedsemiStateMachine/LinkedsemiStateMachine.h"
 #include "pfr/pfr_common.h"
 #include "intel_pfr/intel_pfr_definitions.h"
 #include "include/SmbusMailBoxCom.h"
@@ -24,11 +23,11 @@
 #include "intel_pfr_key_cancellation.h"
 #include "intel_pfr_update.h"
 #include "intel_pfr_svn.h"
-#include "flash/flash_aspeed.h"
+#include "flash/flash_linkedsemi.h"
 #include "Smbus_mailbox/Smbus_mailbox.h"
-#include "gpio/gpio_aspeed.h"
+#include "gpio/gpio_linkedsemi.h"
 
-// #include "watchdog_timer/wdt_utils.h"
+#include "watchdog_timer/wdt_utils.h"
 
 #if defined(CONFIG_INTEL_PFR_CPLD_UPDATE)
 #include "intel_pfr_cpld_utils.h"
@@ -616,7 +615,7 @@ int verify_and_update_cpld_images(struct pfr_manifest *manifest, uint32_t flash_
 }
 #endif
 
-int ast1060_update(struct pfr_manifest *manifest, uint32_t flash_select, uint32_t pc_type_status)
+int linkedsemi_rot_update(struct pfr_manifest *manifest, uint32_t flash_select, uint32_t pc_type_status)
 {
 	uint32_t cancelled_id = 0;
 	uint32_t payload_address;
@@ -813,7 +812,7 @@ int update_firmware_image(uint32_t image_type, void *AoData, void *EventContext,
 	if (update_type == ROT_TYPE) {
 		if (cpld_update_status->Region[ROT_REGION].Recoveryregion == RECOVERY_PENDING_REQUEST_HANDLED)
 			cpld_update_status->Region[ROT_REGION].Recoveryregion = 0;
-		return ast1060_update(pfr_manifest, flash_select, pc_type_status);
+		return linkedsemi_rot_update(pfr_manifest, flash_select, pc_type_status);
 	}
 #if defined(CONFIG_PFR_SPDM_ATTESTATION)
 	else if (update_type == AFM_TYPE) {
@@ -1049,7 +1048,7 @@ int perform_seamless_update(uint32_t image_type, void *AoData, void *EventContex
 
 		if (pc_type_status == KEY_CANCELLATION_CAPSULE) {
 			// Key cancellation is allowed in any update intent.
-			status = ast1060_update(pfr_manifest, PRIMARY_FLASH_REGION, pc_type_status);
+			status = linkedsemi_rot_update(pfr_manifest, PRIMARY_FLASH_REGION, pc_type_status);
 				goto release_both_muxes;
 		} else {
 			pfr_manifest->image_type = image_type;
@@ -1067,7 +1066,7 @@ int perform_seamless_update(uint32_t image_type, void *AoData, void *EventContex
 		// Checking for key cancellation
 		if (pc_type_status ==  KEY_CANCELLATION_CAPSULE) {
 			// Key cancellation is allowed in any update intent.
-			status = ast1060_update(pfr_manifest, PRIMARY_FLASH_REGION, pc_type_status);
+			status = linkedsemi_rot_update(pfr_manifest, PRIMARY_FLASH_REGION, pc_type_status);
 			goto release_pch_mux;
 		}
 	}

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  *
@@ -14,12 +14,12 @@
 LOG_MODULE_REGISTER(platform_monitor, LOG_LEVEL_INF);
 
 
-#include "AspeedStateMachine/AspeedStateMachine.h"
+#include "LinkedsemiStateMachine/LinkedsemiStateMachine.h"
 #include "Smbus_mailbox/Smbus_mailbox.h"
 #include "watchdog_timer/wdt_utils.h"
 #include "watchdog_timer/wdt_handler.h"
 #include "platform/platform_monitor_ctrl.h"
-#include "gpio/gpio_aspeed.h"
+#include "gpio/gpio_linkedsemi.h"
 
 extern struct k_work log_bmc_rst_work;
 static struct gpio_callback bmc_rstind_cb_data;

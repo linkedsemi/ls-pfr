@@ -1,10 +1,10 @@
-# Copyright (c) 2022 ASPEED Technology Inc.
+# Copyright (c) 2022 Linkedsemi Technology Inc.
 # SPDX-License-Identifier: MIT
 
 description: |
     This binding provides gpio required to support amd genoa platform.
 
-compatible: "aspeed,pfr-gpio-genoa"
+compatible: "linkedsemi,pfr-gpio-genoa"
 
 properties:
     rst-pltrst-in-gpios:

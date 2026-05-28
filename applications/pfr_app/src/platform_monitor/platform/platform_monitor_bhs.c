@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025 ASPEED Technology Inc.
+ * Copyright (c) 2025 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -8,7 +8,7 @@
 #include <zephyr/logging/log.h>
 #include "Smbus_mailbox/Smbus_mailbox.h"
 // #include <zephyr/drivers/i2c/pfr/swmbx.h>
-#include "gpio/gpio_aspeed.h"
+#include "gpio/gpio_linkedsemi.h"
 #include "platform_monitor_ctrl.h"
 
 LOG_MODULE_REGISTER(platform_monitor_bhs, LOG_LEVEL_INF);
@@ -46,7 +46,7 @@ static void platform_bhs_reset_monitor_init(void)
 {
 	int ret;
 	struct gpio_dt_spec rst_pltrst =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), rst_pltrst_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), rst_pltrst_in_gpios, 0);
 
 	ret = gpio_pin_configure_dt(&rst_pltrst, GPIO_INPUT);
 	LOG_INF("Platform: gpio_pin_configure_dt[%s %d] = %d", rst_pltrst.port->name, rst_pltrst.pin, ret);
@@ -60,7 +60,7 @@ static void platform_bhs_reset_monitor_init(void)
 static void platform_bhs_reset_monitor_remove(void)
 {
 	struct gpio_dt_spec rst_pltrst =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), rst_pltrst_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), rst_pltrst_in_gpios, 0);
 
 	gpio_pin_interrupt_configure_dt(&rst_pltrst, GPIO_INT_DISABLE);
 	gpio_remove_callback(rst_pltrst.port, &rst_pltrst_cb_data);
@@ -82,9 +82,9 @@ static struct gpio_callback fp_pwr_btn_cb_data;
 static void power_btn_passthrough_update()
 {
 	struct gpio_dt_spec power_btn_in =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), fp_pwr_btn_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), fp_pwr_btn_in_gpios, 0);
 	struct gpio_dt_spec power_btn_out =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), bmc_pwr_btn_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), bmc_pwr_btn_out_gpios, 0);
 	int ret = gpio_pin_get(power_btn_in.port, power_btn_in.pin);
 
 	LOG_INF("[FP->PFR] PWR_BTN[%s %d] = %d", power_btn_in.port->name, power_btn_in.pin, ret);
@@ -108,9 +108,9 @@ void bhs_power_btn(bool enable)
 {
 	static bool init_done = false;
 	struct gpio_dt_spec power_btn_in =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), fp_pwr_btn_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), fp_pwr_btn_in_gpios, 0);
 	struct gpio_dt_spec power_btn_out =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_bhs), bmc_pwr_btn_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_bhs), bmc_pwr_btn_out_gpios, 0);
 
 	if (!init_done) {
 		k_work_init(&pwr_btn_work, power_btn_work_handler);

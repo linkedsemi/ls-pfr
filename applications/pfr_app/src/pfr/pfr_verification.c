@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -18,9 +18,9 @@
 #include "cerberus_pfr/cerberus_pfr_verification.h"
 #include "cerberus_pfr/cerberus_pfr_definitions.h"
 #endif
-#include "AspeedStateMachine/common_smc.h"
-#include "AspeedStateMachine/AspeedStateMachine.h"
-#include "flash/flash_aspeed.h"
+#include "LinkedsemiStateMachine/common_smc.h"
+#include "LinkedsemiStateMachine/LinkedsemiStateMachine.h"
+#include "flash/flash_linkedsemi.h"
 #include "Smbus_mailbox/Smbus_mailbox.h"
 #include "pfr/pfr_common.h"
 #include "pfr_util.h"

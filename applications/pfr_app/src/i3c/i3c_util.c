@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 ASPEED Technology Inc.
+ * Copyright (c) 2024 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -8,7 +8,7 @@
 // #include <zephyr/drivers/i3c/target/i3c_target_mqueue.h>
 #include <zephyr/logging/log.h>
 #include "i3c_util.h"
-#include "gpio/gpio_aspeed.h"
+#include "gpio/gpio_linkedsemi.h"
 #if defined(CONFIG_PFR_MCTP_I3C)
 #include "mctp/mctp_i3c.h"
 #endif

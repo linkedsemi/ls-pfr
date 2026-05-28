@@ -1,12 +1,12 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
 
 #include <zephyr/logging/log.h>
 #include <stdint.h>
-#include "AspeedStateMachine/common_smc.h"
+#include "LinkedsemiStateMachine/common_smc.h"
 #include "pfr/pfr_common.h"
 #include "pfr/pfr_ufm.h"
 #include "intel_pfr_definitions.h"

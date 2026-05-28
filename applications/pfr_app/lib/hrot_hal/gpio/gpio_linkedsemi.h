@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -28,7 +28,7 @@ enum spim_ext_mux_sel {
 #define PCH_SPI_MONITOR_2 "spif@40076000"
 
 
-#define CPU0_RST 1  //refer to ASPEED Datasheet V0.8 p.41
+#define CPU0_RST 1  //refer to Linkedsemi Datasheet V0.8 p.41
 #define BMC_SRST 5
 
 enum {

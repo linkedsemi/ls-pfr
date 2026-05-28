@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  *
@@ -11,9 +11,9 @@
 #include "mbedtls/ecp.h"
 #include "mbedtls/error.h"
 #include "mbedtls/bignum.h"
-#include "ecdsa_aspeed.h"
+#include "ecdsa_linkedsemi.h"
 
-LOG_MODULE_REGISTER(ecdsa_aspeed, LOG_LEVEL_INF);
+LOG_MODULE_REGISTER(ecdsa_linkedsemi, LOG_LEVEL_INF);
 
 /* P-384: 384 bits = 48 bytes for scalar/field elements and digest */
 #define P384_BYTE_SIZE 48
@@ -23,7 +23,7 @@ LOG_MODULE_REGISTER(ecdsa_aspeed, LOG_LEVEL_INF);
  *
  * @return 0 on success, non-zero on failure.
  */
-int aspeed_ecdsa_verify_middlelayer(uint8_t *public_key_x, uint8_t *public_key_y,
+int linkedsemi_ecdsa_verify_middlelayer(uint8_t *public_key_x, uint8_t *public_key_y,
 				    const uint8_t *digest, size_t length,
 				    uint8_t *signature_r, uint8_t *signature_s)
 {

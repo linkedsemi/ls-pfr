@@ -8,7 +8,7 @@
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/printk.h>
 
-#include "AspeedStateMachine/AspeedStateMachine.h"
+#include "LinkedsemiStateMachine/LinkedsemiStateMachine.h"
 #include "burn_flash/burn_1v8_flash.h"
 
 
@@ -17,8 +17,6 @@ LOG_MODULE_REGISTER(main, LOG_LEVEL_INF);
 
 int main(void)
 {
-	int ret;
-
 	LOG_INF("SPI test start on %s", CONFIG_BOARD);
 
 	// ret = burn_1v8_flash_copy_run();
@@ -27,6 +25,6 @@ int main(void)
 	// }
 
 	/* Keep original PFR flow available when needed */
-	AspeedStateMachine();
+	LinkedsemiStateMachine();
 	return 0;
 }

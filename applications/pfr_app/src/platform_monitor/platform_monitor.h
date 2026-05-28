@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -12,18 +12,18 @@
 // #error "no correct pfr gpio device"
 // #endif
 
-#if DT_NODE_HAS_STATUS(DT_INST(0, aspeed_pfr_gpio_bhs), okay)
+#if DT_NODE_HAS_STATUS(DT_INST(0, linkedsemi_pfr_gpio_bhs), okay)
 #define SUPPORT_PLTRST
 #define INTEL_BHS
 #endif
 
-#if DT_NODE_HAS_STATUS(DT_INST(0, aspeed_pfr_gpio_egs), okay)
+#if DT_NODE_HAS_STATUS(DT_INST(0, linkedsemi_pfr_gpio_egs), okay)
 #define SUPPORT_ME
 #define SUPPORT_PLTRST
 #define INTEL_EGS
 #endif
 
-#if DT_NODE_HAS_STATUS(DT_INST(0, aspeed_pfr_gpio_genoa), okay)
+#if DT_NODE_HAS_STATUS(DT_INST(0, linkedsemi_pfr_gpio_genoa), okay)
 #define SUPPORT_PLTRST
 #define AMD_GENOA
 #endif

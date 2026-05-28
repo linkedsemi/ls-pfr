@@ -1,12 +1,12 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
 
 #include <zephyr/drivers/flash.h>
 #include <zephyr/drivers/spi_nor.h>
-#include <flash/flash_aspeed.h>
+#include <flash/flash_linkedsemi.h>
 #include <zephyr/kernel.h>
 #include <zephyr/sys/util.h>
 #include <stdlib.h>
@@ -14,7 +14,7 @@
 #include <zephyr/storage/flash_map.h>
 #include <soc.h>
 #include "spi_filter.h"
-#include "gpio/gpio_aspeed.h"
+#include "gpio/gpio_linkedsemi.h"
 
 #define LOG_MODULE_NAME spi_api
 #define NON_CACHED_SRAM_START      DT_REG_ADDR(DT_NODELABEL(sram1))
@@ -33,21 +33,6 @@ static char *Flash_Devices_List[6] = {
 	"qspi@40000000"
 };
 
-#if defined(CONFIG_SPI_DMA_SUPPORT_ASPEED) || defined(CONFIG_SPI_WRITE_DMA_SUPPORT_ASPEED)
-struct k_mutex flash_rw_mutex;
-static bool mutex_init = false;
-static uint8_t flash_rw_buf[16384] NON_CACHED_BSS_ALIGN16;
-#endif
-
-#if defined(CONFIG_SPI_DMA_SUPPORT_ASPEED) || defined(CONFIG_SPI_WRITE_DMA_SUPPORT_ASPEED)
-void init_flash_rw_buf_mutex(void)
-{
-	if (!mutex_init) {
-		k_mutex_init(&flash_rw_mutex);
-		mutex_init = true;
-	}
-}
-#endif
 
 int get_rot_region(uint8_t device_id, const struct flash_area **fa);
 
@@ -247,7 +232,7 @@ int get_rot_region(uint8_t device_id, const struct flash_area **fa)
 	case ROT_INTERNAL_KEY:
 		ret = flash_area_open(FIXED_PARTITION_ID(key_partition), fa);
 		break;
-#if defined(CONFIG_ASPEED_DICE)
+#if defined(CONFIG_LINKEDSEMI_DICE)
 
 	case ROT_INTERNAL_CERTIFICATE:
 		ret = flash_area_open(FIXED_PARTITION_ID(certificate_partition), fa);
@@ -300,19 +285,9 @@ int bmc_pch_flash_read(uint8_t device_id, uint32_t address, uint32_t data_length
 		LOG_ERR("Address out of range, address=0x%x, length=0x%x", address, data_length);
 		return -1;
 	}
-#if defined(CONFIG_SPI_DMA_SUPPORT_ASPEED)
-	if (data >= (uint8_t *)NON_CACHED_SRAM_START && data < (uint8_t *)NON_CACHED_SRAM_END) {
-		ret = flash_read(flash_dev, address, data, data_length);
-	} else {
-		if (k_mutex_lock(&flash_rw_mutex, K_MSEC(1000)))
-			return -1;
-		ret = flash_read(flash_dev, address, flash_rw_buf, data_length);
-		memcpy(data, flash_rw_buf, data_length);
-		k_mutex_unlock(&flash_rw_mutex);
-	}
-#else
+
 	ret = flash_read(flash_dev, address, data, data_length);
-#endif
+
 	return ret;
 }
 
@@ -330,19 +305,7 @@ int rot_flash_read(uint8_t device_id, uint32_t address, uint32_t data_length, ui
 		return -1;
 	}
 
-#if defined(CONFIG_SPI_DMA_SUPPORT_ASPEED)
-	if (data >= (uint8_t *)NON_CACHED_SRAM_START && data < (uint8_t *)NON_CACHED_SRAM_END) {
-		ret = flash_area_read(fa, address, data, data_length);
-	} else {
-		if (k_mutex_lock(&flash_rw_mutex, K_MSEC(1000)))
-			return -1;
-		ret = flash_area_read(fa, address, flash_rw_buf, data_length);
-		memcpy(data, flash_rw_buf, data_length);
-		k_mutex_unlock(&flash_rw_mutex);
-	}
-#else
 	ret = flash_area_read(fa, address, data, data_length);
-#endif
 	return ret;
 }
 
@@ -360,7 +323,7 @@ int bmc_pch_flash_write(uint8_t device_id, uint32_t address, uint32_t data_lengt
 		return -1;
 	}
 
-#if defined(CONFIG_SPI_DMA_WRITE_SUPPORT_ASPEED)
+#if defined(CONFIG_SPI_DMA_WRITE_SUPPORT_LINKEDSEMI)
 	if (data >= (uint8_t *)NON_CACHED_SRAM_START && data < (uint8_t *)NON_CACHED_SRAM_END) {
 		ret = flash_write(flash_dev, address, data, data_length);
 	} else {
@@ -391,7 +354,7 @@ int rot_flash_write(uint8_t device_id, uint32_t address, uint32_t data_length, u
 		return -1;
 	}
 
-#if defined(CONFIG_SPI_DMA_WRITE_SUPPORT_ASPEED)
+#if defined(CONFIG_SPI_DMA_WRITE_SUPPORT_LINKEDSEMI)
 	if (data >= (uint8_t *)NON_CACHED_SRAM_START && data < (uint8_t *)NON_CACHED_SRAM_END) {
 		ret = flash_area_write(fa, address, data, data_length);
 	} else {

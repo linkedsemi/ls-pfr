@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 ASPEED Technology Inc.
+ * Copyright (c) 2024 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -52,7 +52,7 @@ int Set_SPI_Filter_RW_Region(const char *dev_name, enum addr_priv_rw_select rw_s
 		printk("%s: unable to bind %s\n", __FUNCTION__, dev_name);
 		return -1;
 	}
-	LOG_INF("rw_select: %d, op: %d, addr: %lx, len: %lx", rw_select, op, addr, len);
+	LOG_INF("rw_select: %d, op: %d, addr: %lx, len: %x", rw_select, op, (unsigned long)addr, len);
 	ret = spim_address_privilege_config(dev_m, rw_select, op, addr, len);
 	return ret;
 }

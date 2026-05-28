@@ -112,7 +112,7 @@
 
 / {
 	pfr_gpio_bhs {
-		compatible = "aspeed,pfr-gpio-bhs";
+		compatible = "linkedsemi,pfr-gpio-bhs";
 		/* 使用普通 GPIO，避开当前 overlay 中 UART/SPI/I2C 与 pfr_gpio_common 已占用引脚 */
 		rst-pltrst-in-gpios = <&gpioe 0 GPIO_ACTIVE_HIGH>;
 		rst-rtcrst-cpu0-out-gpios = <&gpioe 1 GPIO_ACTIVE_HIGH>;

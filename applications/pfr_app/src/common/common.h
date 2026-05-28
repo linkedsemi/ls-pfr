@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -30,7 +30,6 @@
 #define hashStorageLength 256
 #define MAX_BIOS_BOOT_TIME 300
 
-
 struct hash_engine *get_hash_engine_instance(void);
 struct flash *getFlashDeviceInstance(void);
 struct flash_master *getFlashMasterInstance(void);
@@ -43,6 +42,3 @@ struct spi_engine_wrapper *getSpiEngineWrapper(void);
 struct spi_engine_state_wrapper *getSpiEngineStateWrapper(void);
 uint8_t *getNewHashStorage(void);
 struct flash_master_wrapper *getFlashEngineWrapper(void);
-#ifdef WAIT_FOR_DO_FULL
-struct manifest_flash *getManifestFlashInstance(void);
-#endif

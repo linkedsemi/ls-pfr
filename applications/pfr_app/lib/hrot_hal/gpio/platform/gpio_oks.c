@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025 ASPEED Technology Inc.
+ * Copyright (c) 2025 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -13,7 +13,7 @@
 #include <zephyr/drivers/gpio.h>
 #include "platform_gpio_ctrl.h"
 
-#include "../gpio_aspeed.h"
+#include "../gpio_linkedsemi.h"
 
 #define LOG_MODULE_NAME gpio_oks
 
@@ -22,9 +22,9 @@ LOG_MODULE_REGISTER(LOG_MODULE_NAME);
 void AUXPowerGoodControl(bool assert)
 {
 	const struct gpio_dt_spec aux_pwrgd_cpu0 =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), pwrgd_cpu0_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), pwrgd_cpu0_out_gpios, 0);
 	const struct gpio_dt_spec aux_pwrgd_cpu1 =
-		GPIO_DT_SPEC_GET_OR(DT_INST(0, aspeed_pfr_gpio_oks), pwrgd_cpu1_out_gpios, {0});
+		GPIO_DT_SPEC_GET_OR(DT_INST(0, linkedsemi_pfr_gpio_oks), pwrgd_cpu1_out_gpios, {0});
 
 	if (assert) {
 		LOG_INF("[PFR->CPLD] AUX_PWRGD_CPU0 Assert[%s %d]", aux_pwrgd_cpu0.port->name, aux_pwrgd_cpu0.pin);
@@ -50,9 +50,9 @@ void AUXPowerGoodControl(bool assert)
 void ClearS0Attestation(void)
 {
 	const struct gpio_dt_spec pfr_s0_att_done =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), pfr_s0_att_done_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), pfr_s0_att_done_out_gpios, 0);
 	const struct gpio_dt_spec pfr_s0_att_fail =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), pfr_s0_att_fail_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), pfr_s0_att_fail_out_gpios, 0);
 
 	LOG_INF("[PFR->CPLD] PFR_S0_ATT_FAIL De-assert[%s %d]", pfr_s0_att_fail.port->name, pfr_s0_att_fail.pin);
 	gpio_pin_configure_dt(&pfr_s0_att_fail, GPIO_OUTPUT);
@@ -65,9 +65,9 @@ void ClearS0Attestation(void)
 void S0AttestationDone(bool assert)
 {
 	const struct gpio_dt_spec pfr_s0_att_done =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), pfr_s0_att_done_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), pfr_s0_att_done_out_gpios, 0);
 	const struct gpio_dt_spec pfr_s0_att_fail =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), pfr_s0_att_fail_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), pfr_s0_att_fail_out_gpios, 0);
 
 	if (assert) {
 		LOG_INF("[PFR->CPLD] PFR_S0_ATT_FAIL De-assert[%s %d]", pfr_s0_att_fail.port->name, pfr_s0_att_fail.pin);
@@ -89,9 +89,9 @@ void S0AttestationDone(bool assert)
 void ClearS5Attestation(void)
 {
 	const struct gpio_dt_spec pfr_s5_att_done =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), pfr_s5_att_done_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), pfr_s5_att_done_out_gpios, 0);
 	const struct gpio_dt_spec pfr_s5_att_fail =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), pfr_s5_att_fail_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), pfr_s5_att_fail_out_gpios, 0);
 
 	LOG_INF("[PFR->CPLD] PFR_S5_ATT_FAIL De-assert[%s %d]", pfr_s5_att_fail.port->name, pfr_s5_att_fail.pin);
 	gpio_pin_configure_dt(&pfr_s5_att_fail, GPIO_OUTPUT);
@@ -104,9 +104,9 @@ void ClearS5Attestation(void)
 void S5AttestationDone(bool assert)
 {
 	const struct gpio_dt_spec pfr_s5_att_done =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), pfr_s5_att_done_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), pfr_s5_att_done_out_gpios, 0);
 	const struct gpio_dt_spec pfr_s5_att_fail =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), pfr_s5_att_fail_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), pfr_s5_att_fail_out_gpios, 0);
 	if (assert) {
 		LOG_INF("[PFR->CPLD] PFR_S5_ATT_FAIL De-assert[%s %d]", pfr_s5_att_fail.port->name, pfr_s5_att_fail.pin);
 		gpio_pin_configure_dt(&pfr_s5_att_fail, GPIO_OUTPUT);
@@ -127,9 +127,9 @@ void S5AttestationDone(bool assert)
 void ClearBtgAttestation(void)
 {
 	const struct gpio_dt_spec pfr_btg_att_done =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), pfr_btg_att_done_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), pfr_btg_att_done_out_gpios, 0);
 	const struct gpio_dt_spec pfr_btg_att_fail =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), pfr_btg_att_fail_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), pfr_btg_att_fail_out_gpios, 0);
 
 	LOG_INF("[PFR->CPLD] PFR_BTG_ATT_FAIL De-assert[%s %d]", pfr_btg_att_fail.port->name, pfr_btg_att_fail.pin);
 	gpio_pin_configure_dt(&pfr_btg_att_fail, GPIO_OUTPUT);
@@ -142,9 +142,9 @@ void ClearBtgAttestation(void)
 void BtgAttestationDone(bool assert)
 {
 	const struct gpio_dt_spec pfr_btg_att_done =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), pfr_btg_att_done_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), pfr_btg_att_done_out_gpios, 0);
 	const struct gpio_dt_spec pfr_btg_att_fail =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), pfr_btg_att_fail_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), pfr_btg_att_fail_out_gpios, 0);
 
 	if (assert) {
 		LOG_INF("[PFR->CPLD] PFR_BTG_ATT_FAIL De-assert[%s %d]", pfr_btg_att_fail.port->name, pfr_btg_att_fail.pin);
@@ -166,7 +166,7 @@ void BtgAttestationDone(bool assert)
 void HPMStandbyReset(bool assert)
 {
 	const struct gpio_dt_spec hpm_stanby_rst =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), hpm_stby_rst_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), hpm_stby_rst_out_gpios, 0);
 
 	LOG_INF("[PFR->CPLD] HPM_STANBY_RST %s[%s %d]",
 		assert ? "Assert" : "De-assert",
@@ -180,9 +180,9 @@ void HPMStandbyReset(bool assert)
 void OksRTCRSTControl(bool assert)
 {
 	const struct gpio_dt_spec rtc_rst_cpu0 =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_oks), rst_rtcrst_cpu0_out_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_oks), rst_rtcrst_cpu0_out_gpios, 0);
 	const struct gpio_dt_spec rtc_rst_cpu1 =
-		GPIO_DT_SPEC_GET_OR(DT_INST(0, aspeed_pfr_gpio_oks), rst_rtcrst_cpu1_out_gpios, {0});
+		GPIO_DT_SPEC_GET_OR(DT_INST(0, linkedsemi_pfr_gpio_oks), rst_rtcrst_cpu1_out_gpios, {0});
 
 	if (assert) {
 		LOG_INF("[PFR->CPLD] RTC_RST_CPU0 Assert[%s %d]", rtc_rst_cpu0.port->name, rtc_rst_cpu0.pin);

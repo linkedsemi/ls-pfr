@@ -1,11 +1,11 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
 
 #include "flash/flash_master.h"
-#include <flash/flash_aspeed.h>
+#include <flash/flash_linkedsemi.h>
 #include <flash/flash_wrapper.h>
 
 /**

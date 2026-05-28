@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -9,7 +9,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "include/SmbusMailBoxCom.h"
-#include "AspeedStateMachine/common_smc.h"
+#include "LinkedsemiStateMachine/common_smc.h"
 #if defined(CONFIG_PFR_MCTP)
 #include "mctp/plat_mctp.h"
 #include "mctp/mctp_i3c.h"

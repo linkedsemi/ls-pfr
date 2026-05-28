@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -9,9 +9,9 @@
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/errno.h>
 #include "mbedtls/rsa.h"
-#include "rsa_aspeed.h"
+#include "rsa_linkedsemi.h"
 
-LOG_MODULE_REGISTER(rsa_middle_aspeed, CONFIG_LOG_DEFAULT_LEVEL);
+LOG_MODULE_REGISTER(rsa_middle_linkedsemi, CONFIG_LOG_DEFAULT_LEVEL);
 
 
 
@@ -38,7 +38,7 @@ static size_t exponent_to_be(const unsigned char *e, uint32_t e_bits, uint8_t *o
 }
 
 
-int decrypt_aspeed(const struct rsa_key *key, const uint8_t *encrypted, size_t in_length,
+int decrypt_linkedsemi(const struct rsa_key *key, const uint8_t *encrypted, size_t in_length,
 		    uint8_t *decrypted, size_t out_length)
 {
 	mbedtls_rsa_context ctx;
@@ -80,7 +80,7 @@ cleanup:
 	return (ret == 0) ? 0 : -EINVAL;
 }
 
-int sig_verify_aspeed(const struct rsa_key *key, const uint8_t *signature, int sig_length,
+int sig_verify_linkedsemi(const struct rsa_key *key, const uint8_t *signature, int sig_length,
 		      const uint8_t *match, size_t match_length)
 {
 	mbedtls_rsa_context ctx;

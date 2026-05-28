@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -8,7 +8,7 @@
 #include <soc.h>
 #include "common/common.h"
 #include "flash/flash_wrapper.h"
-#include "AspeedStateMachine/common_smc.h"
+#include "LinkedsemiStateMachine/common_smc.h"
 #if defined(CONFIG_INTEL_PFR)
 #include "intel_pfr/intel_pfr_definitions.h"
 #endif
@@ -38,16 +38,16 @@ int set_cpld_status(uint32_t offset, uint8_t *data, uint32_t data_length)
 	if (offset + data_length > sizeof(buffer))
 		return Failure;
 
-	status = pfr_spi_read(ROT_INTERNAL_STATE, 0, sizeof(buffer), buffer);
+	status = pfr_spi_read(ROT_INTERNAL_STATE, 0, sizeof(buffer), (uint8_t *)buffer);
 	if (status)
 		return Failure;
 
-	memcpy(buffer + offset, data, data_length);
+	memcpy((uint8_t *)buffer + offset, data, data_length);
 	status = pfr_spi_erase_4k(ROT_INTERNAL_STATE, 0);
 	if (status != Success)
 		return Failure;
 
-	status = pfr_spi_write(ROT_INTERNAL_STATE, 0, sizeof(buffer), buffer);
+	status = pfr_spi_write(ROT_INTERNAL_STATE, 0, sizeof(buffer), (uint8_t *)buffer);
 
 	return status;
 }

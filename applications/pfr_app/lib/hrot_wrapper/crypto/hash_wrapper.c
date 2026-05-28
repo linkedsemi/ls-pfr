@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -9,7 +9,7 @@
 #include "platform.h"
 #include <crypto/hash.h>
 #include "hash_wrapper.h"
-#include <crypto/hash_aspeed.h>
+#include <crypto/hash_linkedsemi.h>
 static int hash_wrapper_calculate_sha256(struct hash_engine *engine, const uint8_t *data,
 					 size_t length, uint8_t *hash, size_t hash_length)
 {

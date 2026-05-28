@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -80,7 +80,7 @@ typedef struct _PFM_STRUCTURE {
 } PFM_STRUCTURE;
 
 typedef struct _FVM_STRUCTURE {
-	uint32_t FvmTag;
+	uint32_t 	FvmTag;
 	uint8_t SVN;
 	uint8_t Reserved;
 	uint16_t FvmRevision;

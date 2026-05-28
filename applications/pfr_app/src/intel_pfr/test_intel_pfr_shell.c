@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2022 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -221,7 +221,7 @@ static int cmd_cpld_fw_dump(const struct shell *shell, size_t argc, char **argv)
 
 	return 0;
 }
-#if defined (CONFIG_BOARD_AST1060_PROT)
+#if defined (CONFIG_BOARD_LINKEDSEMI_ROT_PROT)
 static int cmd_get_hs_reg(const struct shell *shell, size_t argc, char **argv)
 {
 	uint8_t reg;
@@ -293,7 +293,7 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_rsu_cmds,
 	SHELL_CMD_ARG(dump_fl, NULL, "<rsu type> <addr> <word_len>", cmd_cpld_fw_dump, 4, 0),
 	SHELL_SUBCMD_SET_END
 );
-#if defined (CONFIG_BOARD_AST1060_PROT)
+#if defined (CONFIG_BOARD_LINKEDSEMI_ROT_PROT)
 SHELL_STATIC_SUBCMD_SET_CREATE(sub_hs_cmds,
 	SHELL_CMD_ARG(get, NULL, "<reg>", cmd_get_hs_reg, 2, 0),
 	SHELL_CMD_ARG(set, NULL, "<reg> <data_h> <data_l>", cmd_set_hs_reg, 4, 0),
@@ -308,7 +308,7 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_intel_pfr_cmds,
 	SHELL_CMD(svn, &sub_svn_cmds, "SVN Commands", NULL),
 #if defined(CONFIG_INTEL_PFR_CPLD_UPDATE)
 	SHELL_CMD(rsu, &sub_rsu_cmds, "CPLD RSU Commands", NULL),
-#if defined (CONFIG_BOARD_AST1060_PROT)
+#if defined (CONFIG_BOARD_LINKEDSEMI_ROT_PROT)
 	SHELL_CMD(hs, &sub_hs_cmds, "CPLD Handshake Commands", NULL),
 #endif
 #endif

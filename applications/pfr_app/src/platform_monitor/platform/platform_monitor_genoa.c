@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025 ASPEED Technology Inc.
+ * Copyright (c) 2025 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -30,7 +30,7 @@ static void platform_genoa_reset_monitor_init(void)
 {
 	int ret;
 	struct gpio_dt_spec rst_pltrst =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_genoa), rst_pltrst_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_genoa), rst_pltrst_in_gpios, 0);
 
 	ret = gpio_pin_configure_dt(&rst_pltrst, GPIO_INPUT);
 	LOG_INF("Platform: gpio_pin_configure_dt[%s %d] = %d", rst_pltrst.port->name, rst_pltrst.pin, ret);
@@ -44,7 +44,7 @@ static void platform_genoa_reset_monitor_init(void)
 static void platform_genoa_reset_monitor_remove(void)
 {
 	struct gpio_dt_spec rst_pltrst =
-		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, aspeed_pfr_gpio_genoa), rst_pltrst_in_gpios, 0);
+		GPIO_DT_SPEC_GET_BY_IDX(DT_INST(0, linkedsemi_pfr_gpio_genoa), rst_pltrst_in_gpios, 0);
 
 	gpio_pin_interrupt_configure_dt(&rst_pltrst, GPIO_INT_DISABLE);
 	gpio_remove_callback(rst_pltrst.port, &rst_pltrst_cb_data);
