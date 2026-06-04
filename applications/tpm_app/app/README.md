@@ -1,4 +1,6 @@
 # 固件变更说明
+## add_spi_multi_trans
+- **`增加DataTransferSizeSupport支持单字节与多字节传输
 
 ## Resolve_inet_addr_conflicts
 - **`解决编译报错：inet_addr在wolfssl与zephyr编译冲突问题
