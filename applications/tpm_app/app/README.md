@@ -1,4 +1,6 @@
 # 固件变更说明
+## nv_fix_commit
+- **`nv_commit修改补充：不用每次操作flash就把整块nv_storage区域重擦重写，区域按照4k进行分成4块，操作哪块flash就只更新相应部分的flash数据。
 ## add_spi_multi_trans
 - **`增加DataTransferSizeSupport支持单字节与多字节传输
 
