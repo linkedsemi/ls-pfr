@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2026 Linkedsemi Technology Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
 #include <stdio.h>
 #include <string.h>
 #include <zephyr/logging/log.h>

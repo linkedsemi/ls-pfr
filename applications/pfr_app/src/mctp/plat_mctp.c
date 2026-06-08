@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2026 Linkedsemi Technology Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
 #include <zephyr/logging/log.h>
 
 #include "Smbus_mailbox/Smbus_mailbox.h"

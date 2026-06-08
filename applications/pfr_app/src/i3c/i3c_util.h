@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Linkedsemi Technology Inc.
+ * Copyright (c) 2024 ASPEED Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -37,4 +37,3 @@ void util_init_I3C(void);
 int i3c_get_assigned_addr(uint8_t bus, uint8_t *address);
 int i3c_tmq_read(I3C_MSG *msg);
 int i3c_tmq_write(I3C_MSG *msg);
-

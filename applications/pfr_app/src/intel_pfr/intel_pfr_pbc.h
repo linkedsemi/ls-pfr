@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Linkedsemi Technology Inc.
+ * Copyright (c) 2022 ASPEED Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -20,4 +20,3 @@ int decompress_capsule(struct pfr_manifest *manifest, DECOMPRESSION_TYPE_MASK_EN
 #if defined(CONFIG_SEAMLESS_UPDATE)
 int decompress_fv_capsule(struct pfr_manifest *manifest);
 #endif
-

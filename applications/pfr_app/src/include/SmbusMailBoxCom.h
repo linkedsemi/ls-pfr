@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Linkedsemi Technology Inc.
+ * Copyright (c) 2022 ASPEED Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -228,4 +228,3 @@ typedef enum _PFR_ACTIVITY_STATUS_2_VALUE {
 	PFR_ACT2_IBB_BOOT_DONE              = 0b10,
 	PFR_ACT2_OBB_BOOT_DONE              = 0b100,
 } PFR_ACTIVITY_STATUS_2_VALUE;
-

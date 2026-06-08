@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 2022 Linkedsemi Technology Inc.
+ * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2026 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -316,4 +317,3 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_intel_pfr_cmds,
 );
 
 SHELL_CMD_REGISTER(intel_pfr, &sub_intel_pfr_cmds, "Intel PFR Commands", NULL);
-

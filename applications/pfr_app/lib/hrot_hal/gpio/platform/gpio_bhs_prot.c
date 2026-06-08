@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025 Linkedsemi Technology Inc.
+ * Copyright (c) 2025 ASPEED Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
