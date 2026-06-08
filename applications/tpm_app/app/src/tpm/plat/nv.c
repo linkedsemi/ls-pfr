@@ -78,22 +78,83 @@ static size_t nv_erase_block_size;
 static uint8_t nv_erase_polarity;
 static size_t nv_write_block_size;
 static size_t nv_integrity_size;
+static uint32_t nv_dirty_mask;
 #endif
 
 static uint8_t *nv_shadow = NULL;
 static bool nv_ok = false;
 
 #ifndef CONFIG_TWPM_NV_EMULATE
+static size_t nv_storage_block_count(void)
+{
+	return flash_nv_storage->fa_size / nv_erase_block_size;
+}
+
+static void nv_mark_dirty(unsigned int offset, unsigned int size)
+{
+	if (size == 0) return;
+	unsigned int end = offset + size;
+	unsigned int block_count = nv_storage_block_count();
+
+	for (unsigned int b = 0; b < block_count; b++) {
+		unsigned int b0 = b * nv_erase_block_size;//start addr
+		unsigned int b1 = b0 + nv_erase_block_size;//end addr
+
+		if (offset < b1 && end > b0) {//Intersection of intervals and blocks
+			nv_dirty_mask |= BIT(b);
+		}
+	}
+}
+
 /**
- * @brief Erase flash device
- *
- * @param flash     Pointer to flash device or to flash area.
- * @retval          0 on success, negative on failure
+ * @brief Erase a 4KB-aligned range within a flash partition.
  */
-static int nv_erase_area(const struct flash_area *area) {
-	LOG_INF("flash: erase 0x%04lx-0x%04lx", area->fa_off,
-		area->fa_off + area->fa_size - 1);
-	return flash_area_erase(area, 0, area->fa_size);
+static int nv_erase_range(const struct flash_area *area, off_t off, size_t len)
+{
+	LOG_INF("flash: erase 0x%04lx-0x%04lx",
+		area->fa_off + off, area->fa_off + off + len - 1);
+	return flash_area_erase(area, off, len);
+}
+
+/**
+ * @brief Erase an entire flash partition.
+ */
+static int nv_erase_area(const struct flash_area *area)
+{
+	return nv_erase_range(area, 0, area->fa_size);
+}
+
+static int nv_commit_storage(void)
+{
+	size_t block_count = nv_storage_block_count();
+	int ret;
+
+	for (size_t b = 0; b < block_count; b++) {
+		off_t off = b * nv_erase_block_size;
+
+		if ((nv_dirty_mask & BIT(b)) == 0) {
+			continue;
+		}
+
+		LOG_INF("NV: commit storage block %zu @ 0x%04lx", b,
+			flash_nv_storage->fa_off + off);
+
+		ret = nv_erase_range(flash_nv_storage, off, nv_erase_block_size);
+		if (ret < 0) {
+			LOG_ERR("NV: storage erase block %zu failed: %d", b, ret);
+			return ret;
+		}
+
+		ret = flash_area_write(flash_nv_storage, off,
+				       &nv_shadow[off], nv_erase_block_size);
+		if (ret < 0) {
+			LOG_ERR("NV: storage write block %zu failed: %d", b, ret);
+			return ret;
+		}
+	}
+
+	nv_dirty_mask = 0;
+	return 0;
 }
 
 /**
@@ -203,6 +264,12 @@ int twpm_init_nv(void)
 	LOG_INF("NV: erase block size = %d", nv_erase_block_size);
 	LOG_INF("NV: write block size = %d", nv_write_block_size);
 
+	if (flash_nv_storage->fa_size % nv_erase_block_size != 0) {
+		LOG_ERR("NV: storage size %lu is not a multiple of erase block",
+			(unsigned long)flash_nv_storage->fa_size);
+		return -1;
+	}
+
 	// Not an ideal solution, contains shadow copy of entire NV (16 KiB).
 	nv_shadow = k_malloc(flash_nv_storage->fa_size);
 	if (!nv_shadow) {
@@ -226,6 +293,7 @@ int twpm_init_nv(void)
 		LOG_ERR("NV: read failed");
 		return -1;
 	}
+	nv_dirty_mask = 0;
 
 	if (integrity_verify) {
 		ret = flash_area_read(flash_nv_integrity, 0, nv_integrity, nv_integrity_size);
@@ -359,6 +427,7 @@ void _plat__NvMemoryWrite(unsigned int offset, unsigned int size, void *data)
 	}
 
 	memcpy(&nv_shadow[offset], data, size);
+	nv_mark_dirty(offset, size);
 }
 
 //***_plat__NvMemoryClear()
@@ -377,6 +446,7 @@ void _plat__NvMemoryClear(unsigned int offset, unsigned int size)
 
 #ifndef CONFIG_TWPM_NV_EMULATE
 	memset(&nv_shadow[offset], nv_erase_polarity, size);
+	nv_mark_dirty(offset, size);
 #else
 	memset(&nv_shadow[offset], 0xff, size);
 #endif
@@ -400,6 +470,8 @@ void _plat__NvMemoryMove(unsigned int src, unsigned int dst, unsigned int size)
 	}
 
 	memmove(&nv_shadow[dst], &nv_shadow[src], size);
+	nv_mark_dirty(src, size);
+	nv_mark_dirty(dst, size);
 }
 
 //***_plat__NvCommit()
@@ -436,14 +508,10 @@ int _plat__NvCommit(void)
 	wc_Sha512Update(&hasher, nv_shadow, flash_nv_storage->fa_size);
 	wc_Sha512Final(&hasher, integrity->sig.nv_digest);
 
-	ret = nv_erase_area(flash_nv_storage);
+	// Per 4KB erase block: only erase/write dirty or changed sectors.
+	// Power-loss safety still needs A/B copies (see TODO in prior revision).
+	ret = nv_commit_storage();
 	if (ret < 0) {
-		LOG_ERR("NV: storage erase failed: %d", ret);
-		return -1;
-	}
-	ret = flash_area_write(flash_nv_storage, 0, nv_shadow, flash_nv_storage->fa_size);
-	if (ret < 0) {
-		LOG_ERR("NV: commit failed: %d", ret);
 		return -1;
 	}
 

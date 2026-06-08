@@ -13,8 +13,6 @@
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/spi.h>
 #include <zephyr/drivers/flash.h>
-#include <reg_spi_filter.h>
-#include <spi_filter.h>
 #include <ls_soc_gpio.h>
 #include <zephyr/logging/log.h>
 #include <time.h>
@@ -104,8 +102,6 @@ static uint32_t g_tpm_rsp_ptr = 0;               // 当前主机读到了第几�
 static volatile int64_t g_cmd_fifo_first_ms = -1;
 static volatile int64_t g_cmd_fifo_complete_ms = -1;
 
-// #define TWPM_RAM_BASE       ((void *)DT_REG_ADDR(DT_NODELABEL(twpmram)))
-#define TWPM_RAM_BASE        ((void *)DT_REG_ADDR(DT_ALIAS(twpmram)))
 #define SPIS_BASE            DT_REG_ADDR(DT_ALIAS(twpm))
 #define REG_ADDR(offset)     (SPIS_BASE + (offset))
 //#define TPM_READ_FIFO_BASE   (SPIS_BASE + 0x1CF0) /* egress SRAM 末段；非 SPI 回读路径 */
