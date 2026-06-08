@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 2021 Linkedsemi Technology Inc.
+ * Copyright (c) 2021 ASPEED Technology Inc.
+ * Copyright (c) 2026 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: Apache-2.0
  *

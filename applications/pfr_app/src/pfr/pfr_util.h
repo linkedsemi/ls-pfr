@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Linkedsemi Technology Inc.
+ * Copyright (c) 2022 ASPEED Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -37,4 +37,3 @@ int verify_signature(const struct signature_verification *verification, const ui
 		     size_t length, const uint8_t *signature, size_t sig_length);
 
 void pfr_cpld_update_reboot(void);
-

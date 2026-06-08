@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Linkedsemi Technology Inc.
+ * Copyright (c) 2022 ASPEED Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -16,4 +16,3 @@ int get_cancellation_policy_offset(uint32_t pc_type);
 int validate_key_cancellation_flag(struct pfr_manifest *manifest);
 int verify_csk_key_id(struct pfr_manifest *manifest, uint8_t key_id);
 int cancel_csk_key_id(struct pfr_manifest *manifest, uint8_t key_id);
-

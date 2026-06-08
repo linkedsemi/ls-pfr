@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Linkedsemi Technology Inc.
+ * Copyright (c) 2022 ASPEED Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -17,4 +17,3 @@ int PfmSpiRegionVerification(unsigned int ImageId, unsigned int FlashSelect);
 
 // -- Recovery Region
 int RecoveryRegionVerification(int ImageType);
-

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Linkedsemi Technology Inc.
+ * Copyright (c) 2022 ASPEED Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -469,4 +469,3 @@ int platform_semaphore_reset(platform_semaphore *sem)
 	k_sem_reset(sem);
 	return 0;
 }
-

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025 Linkedsemi Technology Inc.
+ * Copyright (c) 2025 ASPEED Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -241,4 +241,3 @@ const struct platform_gpio_ctrl_ops *get_platform_gpio_ctrl_ops(void)
 {
 	return &oks_gpio_ops;
 }
-

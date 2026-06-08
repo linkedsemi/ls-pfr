@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 2025 Linkedsemi Technology Inc.
+ * Copyright (c) 2025 ASPEED Technology Inc.
+ * Copyright (c) 2026 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -597,4 +598,3 @@ const struct platform_monitor_ctrl_ops *get_platform_monitor_ctrl_ops(void)
 {
 	return &oks_platform_monitor_ops;
 }
-

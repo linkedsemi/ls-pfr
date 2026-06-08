@@ -1,5 +1,5 @@
 
-# Copyright (c) 2022 Linkedsemi Technology Inc.
+# Copyright (c) 2022 ASPEED Technology Inc.
 # SPDX-License-Identifier: MIT
 if (CONFIG_DT_HAS_LINKEDSEMI_PFR_GPIO_BHS_ENABLED)
 	target_sources(app PRIVATE platform/platform_monitor_bhs.c)

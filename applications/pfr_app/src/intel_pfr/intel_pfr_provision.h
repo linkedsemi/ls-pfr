@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Linkedsemi Technology Inc.
+ * Copyright (c) 2022 ASPEED Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -43,4 +43,3 @@ enum {
 };
 
 int verify_root_key_entry(struct pfr_manifest *manifest, PFR_AUTHENTICATION_BLOCK1 *block1_buffer);
-

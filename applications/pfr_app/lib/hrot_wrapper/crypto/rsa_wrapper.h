@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Linkedsemi Technology Inc.
+ * Copyright (c) 2022 ASPEED Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -15,4 +15,3 @@ struct rsa_engine_wrapper {
 int rsa_wrapper_init(struct rsa_engine_wrapper *engine);
 int rsa_wrapper_sig_verify(struct rsa_engine *engine, const struct rsa_public_key *key,
 			   const uint8_t *signature, size_t sig_length, enum hash_type sig_hash, const uint8_t *match, size_t match_length);
-

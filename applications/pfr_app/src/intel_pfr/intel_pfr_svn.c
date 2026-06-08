@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 2022 Linkedsemi Technology Inc.
+ * Copyright (c) 2022 ASPEED Technology Inc.
+ * Copyright (c) 2026 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -116,4 +117,3 @@ int read_statging_area_pfm_svn(struct pfr_manifest *manifest, uint8_t *svn_versi
 
 	return Success;
 }
-

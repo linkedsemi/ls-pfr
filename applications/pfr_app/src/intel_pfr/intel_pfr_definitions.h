@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Linkedsemi Technology Inc.
+ * Copyright (c) 2022 ASPEED Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -205,4 +205,3 @@ typedef struct {
 	uint8_t AttestationFlag;
 	uint8_t Reserved[3];
 } CPLD_STATUS;
-

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Linkedsemi Technology Inc.
+ * Copyright (c) 2022 ASPEED Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -25,4 +25,3 @@ enum _hrot_event {
 	AFM_EVENT2,
 	AFM_EVENT3
 };
-

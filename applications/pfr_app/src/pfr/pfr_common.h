@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Linkedsemi Technology Inc.
+ * Copyright (c) 2022 ASPEED Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -111,4 +111,3 @@ struct pfr_keystore {
 
 void init_pfr_bases(void);
 struct pfr_manifest *get_pfr_manifest(void);
-

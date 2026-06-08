@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 2023 Linkedsemi Technology Inc.
+ * Copyright (c) 2023 ASPEED Technology Inc.
+ * Copyright (c) 2026 Linkedsemi Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -680,4 +681,3 @@ error:
 	GenerateStateMachineEvent(HANDSHAKE_FAILED, NULL);
 	return -1;
 }
-

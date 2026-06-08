@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Linkedsemi Technology Inc.
+ * Copyright (c) 2022 ASPEED Technology Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -75,4 +75,3 @@ int platform_semaphore_post(platform_semaphore *sem);
 int platform_semaphore_wait(platform_semaphore *sem, uint32_t ms_timeout);
 int platform_semaphore_try_wait(platform_semaphore *sem);
 int platform_semaphore_reset(platform_semaphore *sem);
-
