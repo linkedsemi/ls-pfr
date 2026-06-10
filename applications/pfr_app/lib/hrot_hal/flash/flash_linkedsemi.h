@@ -11,6 +11,13 @@
 #include <stddef.h>
 #include <zephyr/device.h>
 
+/**
+ * @brief Get total flash size for a Zephyr flash device.
+ *
+ * PFR SDK helper; not part of upstream Zephyr flash.h.
+ */
+size_t flash_get_flash_size(const struct device *dev);
+
 #include "flash/flash_master.h"
 #include "flash/flash.h"
 
