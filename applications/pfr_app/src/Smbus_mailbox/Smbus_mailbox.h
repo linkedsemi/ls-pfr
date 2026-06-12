@@ -143,6 +143,7 @@ int erase_provision_ufm_flash(void);
 int ProvisionRootKeyHash(uint8_t *DataBuffer, uint32_t length);
 int ProvisionPchOffsets(uint8_t *DataBuffer, uint32_t length);
 int ProvisionBmcOffsets(uint8_t *DataBuffer, uint32_t length);
+void lock_provision_flash(void);
 
 void ResetMailBox(void);
 void InitializeSmbusMailbox(void);
