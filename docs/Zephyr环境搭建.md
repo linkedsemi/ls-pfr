@@ -46,14 +46,16 @@
 
 | # | 内容 | 说明 |
 | --- | --- | --- |
-| 1 | LS102x EVK | ![image_1](md文件图片/Zephyr环境搭建_assets/image_001.png) |
-| 2 | CKLINK 调试工具 | ![image_2](md文件图片/Zephyr环境搭建_assets/image_002.png) |
-| 3 | 12V DC 电源 | ![image_3](md文件图片/Zephyr环境搭建_assets/image_003.png) |
+| 1 | LS102x EVK | <img src="md_pic/Zephyr_env_assets/image_001.png" width = "70%"/> |
+| 2 | CKLINK 调试工具 | <img src="md_pic/Zephyr_env_assets/image_002.png" width = "70%"/> |
+| 3 | 12V DC 电源 | <img src="md_pic/Zephyr_env_assets/image_003.png" width = "30%"/> |
 | 4 | Type-C 线 | 用于连接电脑主机和 EVK，查看串口 Log 信息 |
 
 #### 1.2.1 接线示意图 {#121-接线示意图}
 
-![接线示意图](md文件图片/Zephyr环境搭建_assets/image_004.png)
+<p align="center">
+  <img src="md_pic/Zephyr_env_assets/image_004.png" width="70%"/>
+</p>
 
 ---
 
@@ -72,7 +74,7 @@
 
 #### 2.2.2 WSL 安装 Ubuntu 参考步骤 {#222-wsl-安装-ubuntu-参考步骤}
 
-![WSL 安装 Ubuntu 参考步骤](md文件图片/Zephyr环境搭建_assets/image_005.png)
+<img src="md_pic/Zephyr_env_assets/image_005.png" width = "70%"/>
 
 ### 2.3 Zephyr 开发环境配置 {#23-zephyr-开发环境配置}
 
@@ -181,7 +183,7 @@ west build -p auto -b lsqsh_evb@1os/lsqsh/cpu1 pfr_tpm_development/applications/
 
 安装完毕，接上 CKLINK 之后，会看到类似下面的 Log：
 
-![DebugServer Log](md文件图片/Zephyr环境搭建_assets/image_006.png)
+<img src="md_pic/Zephyr_env_assets/image_006.png" width = "70%"/>
 
 ### 3.3 安装烧录上位机 {#33-安装烧录上位机}
 
@@ -189,11 +191,11 @@ west build -p auto -b lsqsh_evb@1os/lsqsh/cpu1 pfr_tpm_development/applications/
 
 > ADD bin 格式烧录，勾选 Program 和 Verify，Address 填写：`0x8000000`
 
-![FlashProgrammer 烧录界面](md文件图片/Zephyr环境搭建_assets/image_007.png)
+<img src="md_pic/Zephyr_env_assets/image_007.png" width = "70%"/>
 
 - 注意 Flash 下载算法路径：`~/zephyr_work/modules/hal/linkedsemi/tools/prog/t-head/qsh_flash_algo.elf`
 
-![Flash 下载算法配置](md文件图片/Zephyr环境搭建_assets/image_008.png)
+<img src="md_pic/Zephyr_env_assets/image_008.png" width = "70%"/>
 
 **点击 Start 完成烧录**
 
@@ -206,4 +208,4 @@ SDK 默认串口 LOG：
 
 上述编译的固件烧录之后，会打印下面的信息：
 
-![串口 LOG 输出](md文件图片/Zephyr环境搭建_assets/image_009.png)
+<img src="md_pic/Zephyr_env_assets/image_009.png" width = "70%"/>
