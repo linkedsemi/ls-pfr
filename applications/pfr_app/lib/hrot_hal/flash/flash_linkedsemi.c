@@ -24,6 +24,11 @@
 #include <zephyr/logging/log.h>
 LOG_MODULE_REGISTER(LOG_MODULE_NAME, LOG_LEVEL_INF);
 
+size_t flash_get_flash_size(const struct device *dev)
+{
+	return flash_get_parameters(dev)->flash_size;
+}
+
 static char *Flash_Devices_List[6] = {
 	"spi1@0",
 	"spi1@1",

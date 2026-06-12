@@ -7,6 +7,7 @@
 #include <zephyr/device.h>
 #include <zephyr/shell/shell.h>
 #include <zephyr/sys/util.h>
+#include <zephyr/sys/byteorder.h>
 #include <zephyr/logging/log.h>
 #include <stdint.h>
 #include <errno.h>
@@ -460,6 +461,85 @@ static int cmd_ufm_read_provision(const struct shell *shell, size_t argc, char *
 	return -ENOTSUP;
 #endif
 }
+
+#if defined(CONFIG_INTEL_PFR)
+static int cmd_ufm_set_provision_data(const struct shell *shell, size_t argc, char **argv)
+{
+	ARG_UNUSED(argc);
+	ARG_UNUSED(argv);
+
+	static const uint8_t root_key_hash[SHA384_DIGEST_LENGTH] = {
+		0x4d, 0x5b, 0xa2, 0xda, 0x8d, 0xc7, 0x50, 0xf2, 0x45, 0x45, 0xda, 0x3d,
+		0x09, 0x13, 0x4a, 0xec, 0x97, 0x95, 0x5b, 0x6e, 0xf8, 0x32, 0xd1, 0xa2,
+		0x75, 0x03, 0x60, 0x5f, 0xb0, 0xf6, 0x77, 0xb6, 0xd4, 0x44, 0x64, 0x75,
+		0x05, 0xe9, 0x4e, 0x86, 0xcf, 0x3c, 0xe8, 0x86, 0x21, 0xe2, 0x82, 0x9d,
+	};
+	uint8_t pch_offsets[PCH_OFFSET_SIZE];
+	uint8_t bmc_offsets[BMC_OFFSET_SIZE];
+	uint32_t ufm_status;
+	int rc;
+
+	rc = get_provision_data_in_flash(UFM_STATUS, (uint8_t *)&ufm_status, sizeof(ufm_status));
+	if (rc != Success) {
+		shell_error(shell, "read UFM_STATUS failed: %d", rc);
+		return -EIO;
+	}
+
+	if (CheckUfmStatus(ufm_status, UFM_STATUS_LOCK_BIT_MASK)) {
+		shell_error(shell, "UFM is locked, run: test ufm erase");
+		return -EBUSY;
+	}
+
+	if (CheckUfmStatus(ufm_status, UFM_STATUS_PROVISIONED_ROOT_KEY_HASH_BIT_MASK |
+				      UFM_STATUS_PROVISIONED_PCH_OFFSETS_BIT_MASK |
+				      UFM_STATUS_PROVISIONED_BMC_OFFSETS_BIT_MASK)) {
+		shell_warn(shell, "UFM already provisioned, erasing UFM first...");
+		rc = erase_provision_ufm_flash();
+		if (rc != Success) {
+			shell_error(shell, "erase_provision_ufm_flash failed: %d", rc);
+			return -EIO;
+		}
+	}
+
+	sys_put_le32(0x000f8000, &pch_offsets[0]);
+	sys_put_le32(0x000a8000, &pch_offsets[4]);
+	sys_put_le32(0x00058000, &pch_offsets[8]);
+
+	sys_put_le32(0x00040000, &bmc_offsets[0]);
+	sys_put_le32(0x00044000, &bmc_offsets[4]);
+	sys_put_le32(0x00064000, &bmc_offsets[8]);
+
+	rc = ProvisionRootKeyHash((uint8_t *)root_key_hash, sizeof(root_key_hash));
+	if (rc != Success) {
+		shell_error(shell, "ProvisionRootKeyHash failed: %d", rc);
+		return -EIO;
+	}
+	shell_print(shell, "root key hash provisioned");
+
+	rc = ProvisionPchOffsets(pch_offsets, sizeof(pch_offsets));
+	if (rc != Success) {
+		shell_error(shell, "ProvisionPchOffsets failed: %d", rc);
+		return -EIO;
+	}
+	shell_print(shell, "PCH offsets: active=0x%08x recovery=0x%08x staging=0x%08x",
+		    sys_get_le32(&pch_offsets[0]), sys_get_le32(&pch_offsets[4]),
+		    sys_get_le32(&pch_offsets[8]));
+
+	rc = ProvisionBmcOffsets(bmc_offsets, sizeof(bmc_offsets));
+	if (rc != Success) {
+		shell_error(shell, "ProvisionBmcOffsets failed: %d", rc);
+		return -EIO;
+	}
+	shell_print(shell, "BMC offsets: active=0x%08x recovery=0x%08x staging=0x%08x",
+		    sys_get_le32(&bmc_offsets[0]), sys_get_le32(&bmc_offsets[4]),
+		    sys_get_le32(&bmc_offsets[8]));
+
+	lock_provision_flash();
+	shell_print(shell, "UFM locked (one-click provision done)");
+	show_provision_info();
+	return 0;
+}
+#endif
 
 static int cmd_asm_event(const struct shell *shell, size_t argc, char **argv, void *data)
 {
@@ -924,6 +1004,20 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_spif_cmds,
 	SHELL_SUBCMD_SET_END
 );
 
+SHELL_STATIC_SUBCMD_SET_CREATE(sub_ufm_cmds,
+	SHELL_CMD_ARG(read, NULL,
+		      "Read PROVISION_UFM by item name. Usage: test ufm read <ITEM|list>",
+		      cmd_ufm_read_provision, 2, 0),
+	SHELL_CMD(erase, NULL, "Erase provision flash (UFM + key manifest + state)",
+		  cmd_erase_provision_flash),
+#if defined(CONFIG_INTEL_PFR)
+	SHELL_CMD(setProvisionData, NULL,
+		  "One-click provision: root key hash + BMC/PCH offsets + lock UFM",
+		  cmd_ufm_set_provision_data),
+#endif
+	SHELL_SUBCMD_SET_END
+);
+
 SHELL_STATIC_SUBCMD_SET_CREATE(sub_asm_cmds,
 	SHELL_CMD(event, &sub_asm_event, "State machine event injection", NULL),
 	SHELL_CMD(ufm_status, NULL, "Dump UFM status flag for update flow", cmd_asm_ufm_status),
@@ -936,6 +1030,10 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_test_cmds,
 #if defined(CONFIG_I2C_FILTER_LINKEDSEMI)
 	SHELL_CMD(i2cf, &sub_i2cf_cmds, "Linkedsemi I2C filter (i2cf) test", NULL),
 #endif
+	SHELL_CMD(ufm, &sub_ufm_cmds, "UFM provision test commands", NULL),
+	SHELL_CMD_ARG(ufm_read, NULL,
+		      "Alias of: test ufm read <ITEM|list>",
+		      cmd_ufm_read_provision, 2, 0),
 	SHELL_CMD_ARG(copy_flash, NULL,
 		      "Copy NOR via SPIF master: copy_flash <src_spif 1-4> <src_addr> "
 		      "<dst_spif 1-4> <dst_addr> <size> (align to burn chunk, default 4096)",
@@ -944,10 +1042,9 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_test_cmds,
 		      "Read NOR via SPIF master: read_spif_flash <spif 1-4> <addr> <len> (len<="
 		      STRINGIFY(TEST_SHELL_READ_SPIF_FLASH_MAX) ")",
 		      cmd_read_spif_flash, 4, 0),
-	SHELL_CMD_ARG(ufm_read, NULL,
-		      "Read PROVISION_UFM by item name. Usage: test ufm_read <ITEM|list>",
-		      cmd_ufm_read_provision, 2, 0),
-	SHELL_CMD_ARG(erase_provision_flash, NULL, "erase provision flash", cmd_erase_provision_flash, 1, 0),
+	SHELL_CMD_ARG(erase_provision_flash, NULL,
+		      "Alias of: test ufm erase",
+		      cmd_erase_provision_flash, 1, 0),
 	SHELL_SUBCMD_SET_END
 );
 

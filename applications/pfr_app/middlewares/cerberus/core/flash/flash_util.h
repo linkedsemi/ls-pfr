@@ -104,42 +104,33 @@ int flash_sector_copy (const struct flash *flash, uint32_t dest_addr, uint32_t s
 	size_t length);
 int flash_verify_copy (const struct flash *flash, uint32_t addr1, uint32_t addr2, size_t length);
 
-int cerb_flash_copy_and_verify (const struct flash *flash, uint32_t dest_addr, uint32_t src_addr,
+int flash_copy_and_verify (const struct flash *flash, uint32_t dest_addr, uint32_t src_addr,
 	size_t length);
 int flash_sector_copy_and_verify (const struct flash *flash, uint32_t dest_addr, uint32_t src_addr,
 	size_t length);
 
-int cerb_flash_copy_to_blank (const struct flash *flash, uint32_t dest_addr, uint32_t src_addr,
+int flash_copy_to_blank (const struct flash *flash, uint32_t dest_addr, uint32_t src_addr,
 	size_t length);
-int cerb_flash_copy_to_blank_and_verify (const struct flash *flash, uint32_t dest_addr,
+int flash_copy_to_blank_and_verify (const struct flash *flash, uint32_t dest_addr,
 	uint32_t src_addr, size_t length);
 
-int cerb_flash_copy_ext (const struct flash *dest_flash, uint32_t dest_addr,
+int flash_copy_ext (const struct flash *dest_flash, uint32_t dest_addr,
 	const struct flash *src_flash, uint32_t src_addr, size_t length);
 int flash_sector_copy_ext (const struct flash *dest_flash, uint32_t dest_addr,
 	const struct flash *src_flash, uint32_t src_addr, size_t length);
 int flash_verify_copy_ext (const struct flash *flash1, uint32_t addr1, const struct flash *flash2,
 	uint32_t addr2, size_t length);
 
-int cerb_flash_copy_ext_and_verify (const struct flash *dest_flash, uint32_t dest_addr,
+int flash_copy_ext_and_verify (const struct flash *dest_flash, uint32_t dest_addr,
 	const struct flash *src_flash, uint32_t src_addr, size_t length);
 int flash_sector_copy_ext_and_verify (const struct flash *dest_flash, uint32_t dest_addr,
 	const struct flash *src_flash, uint32_t src_addr, size_t length);
 
-int cerb_flash_copy_ext_to_blank (const struct flash *dest_flash, uint32_t dest_addr,
+int flash_copy_ext_to_blank (const struct flash *dest_flash, uint32_t dest_addr,
 	const struct flash *src_flash, uint32_t src_addr, size_t length);
-int cerb_flash_copy_ext_to_blank_and_verify (const struct flash *dest_flash, uint32_t dest_addr,
+int flash_copy_ext_to_blank_and_verify (const struct flash *dest_flash, uint32_t dest_addr,
 	const struct flash *src_flash, uint32_t src_addr, size_t length);
 
-/* 为了兼容原有 Cerberus 代码，这里用宏把旧名字映射到新实现 */
-#define flash_copy                         cerb_flash_copy
-#define flash_copy_and_verify              cerb_flash_copy_and_verify
-#define flash_copy_to_blank                cerb_flash_copy_to_blank
-#define flash_copy_to_blank_and_verify     cerb_flash_copy_to_blank_and_verify
-#define flash_copy_ext                     cerb_flash_copy_ext
-#define flash_copy_ext_and_verify          cerb_flash_copy_ext_and_verify
-#define flash_copy_ext_to_blank            cerb_flash_copy_ext_to_blank
-#define flash_copy_ext_to_blank_and_verify cerb_flash_copy_ext_to_blank_and_verify
 #define	FLASH_UTIL_ERROR(code)		ROT_ERROR (ROT_MODULE_FLASH_UTIL, code)
 
 /**

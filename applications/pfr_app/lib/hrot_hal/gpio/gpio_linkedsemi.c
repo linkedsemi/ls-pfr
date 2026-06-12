@@ -17,6 +17,7 @@
 #include "platform/platform_gpio_ctrl.h"
 #include "zephyr/logging/log_core.h"
 #include <spi_filter.h>
+#include "flash/flash_linkedsemi.h"
 
 /*
  * Board devicetree provides linkedsemi,pfr-gpio-common for PFR GPIO.

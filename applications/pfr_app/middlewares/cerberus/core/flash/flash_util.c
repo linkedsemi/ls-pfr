@@ -1319,7 +1319,7 @@ int flash_verify_copy (const struct flash *flash, uint32_t addr1, uint32_t addr2
  *
  * @return 0 if the data was successfully copied or an error code.
  */
-int cerb_flash_copy_and_verify (const struct flash *flash, uint32_t dest_addr, uint32_t src_addr,
+int flash_copy_and_verify (const struct flash *flash, uint32_t dest_addr, uint32_t src_addr,
 	size_t length)
 {
 	return flash_copy_data_region (flash, dest_addr, flash, src_addr, length,
@@ -1361,7 +1361,7 @@ int flash_sector_copy_and_verify (const struct flash *flash, uint32_t dest_addr,
  *
  * @return 0 if the data was successfully copied or an error code.
  */
-int cerb_flash_copy_to_blank (const struct flash *flash, uint32_t dest_addr, uint32_t src_addr,
+int flash_copy_to_blank (const struct flash *flash, uint32_t dest_addr, uint32_t src_addr,
 	size_t length)
 {
 	return flash_copy_data_region (flash, dest_addr, flash, src_addr, length, NULL, 0);
@@ -1382,7 +1382,7 @@ int cerb_flash_copy_to_blank (const struct flash *flash, uint32_t dest_addr, uin
  *
  * @return 0 if the data was successfully copied or an error code.
  */
-int cerb_flash_copy_to_blank_and_verify (const struct flash *flash, uint32_t dest_addr,
+int flash_copy_to_blank_and_verify (const struct flash *flash, uint32_t dest_addr,
 	uint32_t src_addr, size_t length)
 {
 	return flash_copy_data_region (flash, dest_addr, flash, src_addr, length, NULL, 1);
@@ -1404,7 +1404,7 @@ int cerb_flash_copy_to_blank_and_verify (const struct flash *flash, uint32_t des
  *
  * @return 0 if the data was successfully copied or an error code.
  */
-int cerb_flash_copy_ext (const struct flash *dest_flash, uint32_t dest_addr,
+int flash_copy_ext (const struct flash *dest_flash, uint32_t dest_addr,
 	const struct flash *src_flash, uint32_t src_addr, size_t length)
 {
 	return flash_copy_data_region (dest_flash, dest_addr, src_flash, src_addr, length,
@@ -1489,7 +1489,7 @@ int flash_verify_copy_ext (const struct flash *flash1, uint32_t addr1, const str
  *
  * @return 0 if the data was successfully copied or an error code.
  */
-int cerb_flash_copy_ext_and_verify (const struct flash *dest_flash, uint32_t dest_addr,
+int flash_copy_ext_and_verify (const struct flash *dest_flash, uint32_t dest_addr,
 	const struct flash *src_flash, uint32_t src_addr, size_t length)
 {
 	return flash_copy_data_region (dest_flash, dest_addr, src_flash, src_addr, length,
@@ -1535,7 +1535,7 @@ int flash_sector_copy_ext_and_verify (const struct flash *dest_flash, uint32_t d
  *
  * @return 0 if the data was successfully copied or an error code.
  */
-int cerb_flash_copy_ext_to_blank (const struct flash *dest_flash, uint32_t dest_addr,
+int flash_copy_ext_to_blank (const struct flash *dest_flash, uint32_t dest_addr,
 	const struct flash *src_flash, uint32_t src_addr, size_t length)
 {
 	return flash_copy_data_region (dest_flash, dest_addr, src_flash, src_addr, length, NULL, 0);
@@ -1558,7 +1558,7 @@ int cerb_flash_copy_ext_to_blank (const struct flash *dest_flash, uint32_t dest_
  *
  * @return 0 if the data was successfully copied or an error code.
  */
-int cerb_flash_copy_ext_to_blank_and_verify (const struct flash *dest_flash, uint32_t dest_addr,
+int flash_copy_ext_to_blank_and_verify (const struct flash *dest_flash, uint32_t dest_addr,
 	const struct flash *src_flash, uint32_t src_addr, size_t length)
 {
 	return flash_copy_data_region (dest_flash, dest_addr, src_flash, src_addr, length, NULL, 1);

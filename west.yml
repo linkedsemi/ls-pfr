@@ -11,13 +11,13 @@ manifest:
   remotes:
     - name: zephyr-openbmc
       url-base: http://10.10.20.8:8000/zephyr-openbmc
-    - name: software
-      url-base: http://10.10.20.8:8000/sw
+    - name: linkedsemi
+      url-base: https://github.com/linkedsemi
 
   projects:
     # Zephyr RTOS
     - name: zephyr
-      remote: software
+      remote: linkedsemi
       # revision: linkedsemi
       revision: b71d1df934bc666f1daf6cfdb72cc97df9e29c0d
       import:
@@ -27,7 +27,7 @@ manifest:
 
     # LinkedSemi SoC HAL
     - name: LS_SDK
-      remote: software
+      remote: linkedsemi
       # revision: qsh
       revision: 8bcf16b431a43849c08ca5709575c2bf3d2b9728
       path: modules/hal/linkedsemi
@@ -36,7 +36,7 @@ manifest:
 
     # mbedTLS
     - name: mbedtls
-      remote: software
+      remote: linkedsemi
       revision: 2557565462470c5c040c2be91cb6caa2c962126c
       path: modules/crypto/mbedtls
       groups:
@@ -54,14 +54,14 @@ manifest:
     #   path: modules/lib/wolfssh
 
     - name: zephyr_pfr_tpm
-      url: http://10.10.20.8:8000/zephyr/zephyr_pfr_tpm
+      remote: linkedsemi
       # revision: master
       revision: 0679486bf529c942613bc3447a725fb956cb059e
       path: modules/lib/zephyr_pfr_tpm
 
     - name: wolfssl
+      remote: linkedsemi
       path: modules/lib/wolfssl
-      url: http://10.10.20.8:8000/sw/wolfssl.git
       # revision: linkedsemi
       revision: 89450e806ffa6cedd4f12fbf725acd990ac38320
 
