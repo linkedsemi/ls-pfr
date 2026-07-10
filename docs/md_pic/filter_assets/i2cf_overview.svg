@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 520">
+  <defs>
+    <linearGradient id="bg2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0fdf4"/>
+      <stop offset="100%" stop-color="#ecfeff"/>
+    </linearGradient>
+    <linearGradient id="hostGrad2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="inGrad2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2dd4bf"/>
+      <stop offset="100%" stop-color="#0d9488"/>
+    </linearGradient>
+    <linearGradient id="ipGrad2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#14b8a6"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="outGrad2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5eead4"/>
+      <stop offset="100%" stop-color="#0891b2"/>
+    </linearGradient>
+    <linearGradient id="targetGrad2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="100%" stop-color="#16a34a"/>
+    </linearGradient>
+    <linearGradient id="mcuGrad2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <marker id="arrow2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#334155"/>
+    </marker>
+    <marker id="arrowOrange2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#d97706"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="520" fill="url(#bg2)" rx="16"/>
+
+  <text x="460" y="42" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#0f172a">I2C Filter (I2CF) Overview</text>
+  <text x="460" y="66" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#64748b">LS1020 x4 I2CF | i2cf@4009xxxx</text>
+
+  <rect x="40" y="120" width="120" height="72" rx="12" fill="url(#hostGrad2)"/>
+  <text x="100" y="148" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="600" fill="#ffffff">Host I2C</text>
+  <text x="100" y="168" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#e2e8f0">BMC / PCH</text>
+
+  <rect x="200" y="120" width="120" height="72" rx="12" fill="url(#inGrad2)"/>
+  <text x="260" y="148" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="600" fill="#ffffff">I2CF In</text>
+  <text x="260" y="168" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#ccfbf1">SCLI / SDAI</text>
+
+  <text x="445" y="86" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="600" fill="#475569">LS1020 Chip</text>
+  <rect x="352" y="92" width="186" height="248" rx="16" fill="#f0fdf4" fill-opacity="0.55" stroke="#64748b" stroke-width="2"/>
+
+  <rect x="365" y="110" width="160" height="112" rx="14" fill="url(#ipGrad2)"/>
+  <text x="445" y="140" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#ffffff">Filter IP</text>
+  <text x="445" y="162" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#ccfbf1">16 Addr Slots / 256-bit Cmd</text>
+  <text x="445" y="182" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#99f6e4">Monitor / Filter Mode</text>
+  <rect x="387" y="194" width="116" height="18" rx="4" fill="#134e4a" opacity="0.35"/>
+  <text x="445" y="207" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#ecfdf5">Deny by Default</text>
+
+  <rect x="560" y="120" width="120" height="72" rx="12" fill="url(#outGrad2)"/>
+  <text x="620" y="148" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="600" fill="#ffffff">I2CF Out</text>
+  <text x="620" y="168" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#ecfeff">SCLO / SDAO</text>
+
+  <rect x="720" y="120" width="120" height="72" rx="12" fill="url(#targetGrad2)"/>
+  <text x="780" y="148" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="600" fill="#ffffff">Target</text>
+  <text x="780" y="168" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#dcfce7">EEPROM etc.</text>
+
+  <line x1="160" y1="156" x2="198" y2="156" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow2)"/>
+  <line x1="320" y1="156" x2="358" y2="156" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow2)"/>
+  <line x1="520" y1="156" x2="558" y2="156" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow2)"/>
+  <line x1="680" y1="156" x2="718" y2="156" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow2)"/>
+
+  <rect x="375" y="268" width="140" height="64" rx="12" fill="url(#mcuGrad2)"/>
+  <text x="445" y="296" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="600" fill="#ffffff">MCU</text>
+  <text x="445" y="316" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#fef3c7">I2C Master Mode</text>
+
+  <path d="M515 300 L600 192" fill="none" stroke="#d97706" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#arrowOrange2)"/>
+  <text x="572" y="238" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#b45309">Drive Out Side</text>
+
+  <text x="60" y="368" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#334155">Key Features</text>
+
+  <rect x="60" y="382" width="190" height="56" rx="10" fill="#ffffff" stroke="#a7f3d0"/>
+  <text x="72" y="404" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#0f766e">Addr Whitelist</text>
+  <text x="72" y="424" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#64748b">Up to 16 x 7-bit addr</text>
+
+  <rect x="265" y="382" width="190" height="56" rx="10" fill="#ffffff" stroke="#a7f3d0"/>
+  <text x="277" y="404" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#0f766e">Cmd Whitelist</text>
+  <text x="277" y="424" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#64748b">256-bit bitmap per addr</text>
+
+  <rect x="470" y="382" width="190" height="56" rx="10" fill="#ffffff" stroke="#a7f3d0"/>
+  <text x="482" y="404" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#0f766e">Deny Default</text>
+  <text x="482" y="424" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#64748b">Unlisted addr/cmd blocked</text>
+
+  <text x="60" y="468" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#334155">Work Modes</text>
+
+  <rect x="60" y="482" width="250" height="28" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <circle cx="76" cy="496" r="6" fill="#22c55e"/>
+  <text x="90" y="500" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334155">Monitor: wlist off, pass, report event</text>
+
+  <rect x="335" y="482" width="250" height="28" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <circle cx="351" cy="496" r="6" fill="#ef4444"/>
+  <text x="365" y="500" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334155">Filter: wlist on, block illegal access</text>
+
+  <rect x="610" y="482" width="250" height="28" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <circle cx="626" cy="496" r="6" fill="#f59e0b"/>
+  <text x="640" y="500" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334155">Master: MCU via Out side bus</text>
+</svg>
